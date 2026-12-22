@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -42,11 +43,13 @@ sealed class DiscordInstall
 
 static class Logic
 {
+    const string VER          = "1.14.13.1";
     const string RELEASE_API  = "https://api.github.com/repos/Abdal7afez/LammaCord/releases/latest";
     const string UA           = "LammaCord-Installer/1.14.13.0 (+https://github.com/Abdal7afez/LammaCord)";
     const string ASAR         = "desktop.asar";
     const string CHECKSUMS    = "checksums.txt";
     const string OPENASAR_URL = "https://github.com/GooseMod/OpenAsar/releases/download/nightly/app.asar";
+    static bool _payloadReady;
 
     public static void InitNetwork()
     {
@@ -71,13 +74,97 @@ static class Logic
                 appData = Path.Combine(
                     Environment.GetEnvironmentVariable("USERPROFILE") ?? @"C:\Users\Default",
                     "AppData", "Roaming");
-            return Path.Combine(appData, "LammaCord");
+            return Path.Combine(appData, "Equicord");
         }
     }
 
-    public static string AsarTarget { get { return Path.Combine(DataDir, "equicord.asar"); } }
+    static string PayloadDir
+    {
+        get
+        {
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Path.Combine(local, "LammaCord", "InstallerPayload");
+        }
+    }
 
-    public static bool IsInstalled { get { return File.Exists(AsarTarget); } }
+    static string InstallerCli { get { return Path.Combine(PayloadDir, "EquilotlCli.exe"); } }
+
+    static void EnsurePayload()
+    {
+        if (_payloadReady && File.Exists(InstallerCli)) return;
+        var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("LammaCord.Payload.zip");
+        if (resource == null) throw new Exception("ملفات التثبيت غير موجودة داخل الملف التنفيذي");
+
+        if (Directory.Exists(PayloadDir)) Directory.Delete(PayloadDir, true);
+        Directory.CreateDirectory(PayloadDir);
+        var root = Path.GetFullPath(PayloadDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        using (resource)
+        using (var archive = new ZipArchive(resource, ZipArchiveMode.Read))
+        {
+            foreach (var entry in archive.Entries)
+            {
+                var target = Path.GetFullPath(Path.Combine(PayloadDir, entry.FullName));
+                if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("ملف غير صالح داخل حزمة التثبيت");
+                if (string.IsNullOrEmpty(entry.Name))
+                {
+                    Directory.CreateDirectory(target);
+                    continue;
+                }
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                using (var input = entry.Open())
+                using (var output = File.Create(target)) input.CopyTo(output);
+            }
+        }
+        if (!File.Exists(InstallerCli) || !File.Exists(Path.Combine(PayloadDir, "dist", "desktop", "patcher.js")))
+            throw new Exception("تعذّر استخراج ملفات التثبيت");
+        _payloadReady = true;
+    }
+
+    static void RunInstallerCli(string resourcesPath, string action)
+    {
+        EnsurePayload();
+        var installPath = Path.GetFullPath(resourcesPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var leaf = Path.GetFileName(installPath);
+        if (leaf.Equals("resources", StringComparison.OrdinalIgnoreCase))
+        {
+            installPath = Directory.GetParent(installPath).FullName;
+            leaf = Path.GetFileName(installPath);
+        }
+        if (leaf.StartsWith("app-", StringComparison.OrdinalIgnoreCase))
+            installPath = Directory.GetParent(installPath).FullName;
+        var start = new ProcessStartInfo
+        {
+            FileName = InstallerCli,
+            Arguments = action + " -location \"" + installPath.Replace("\"", "") + "\"",
+            WorkingDirectory = PayloadDir,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden
+        };
+        start.EnvironmentVariables["EQUICORD_DIRECTORY"] = Path.Combine(PayloadDir, "dist", "desktop");
+        start.EnvironmentVariables["EQUICORD_USER_DATA_DIR"] = DataDir;
+        start.EnvironmentVariables["EQUICORD_DEV_INSTALL"] = "1";
+        using (var process = Process.Start(start))
+        {
+            if (process == null) throw new Exception("تعذّر تشغيل أداة تثبيت Discord");
+            process.WaitForExit();
+            if (process.ExitCode != 0)
+                throw new Exception("فشلت أداة تثبيت Discord (" + process.ExitCode + "). أعد تثبيت Discord ثم حاول مجدداً.");
+        }
+    }
+
+    public static string InstallMarker { get { return Path.Combine(DataDir, "LammaCord.installed"); } }
+
+    public static bool IsInstalled
+    {
+        get
+        {
+            if (File.Exists(InstallMarker)) return true;
+            foreach (var install in FindDiscord()) if (install.IsPatched) return true;
+            return false;
+        }
+    }
 
     public static List<DiscordInstall> FindDiscord()
     {
@@ -112,7 +199,7 @@ static class Logic
                 {
                     Name          = names[i],
                     ResourcesPath = res,
-                    IsPatched     = File.Exists(Path.Combine(res, ASAR)),
+                    IsPatched     = File.Exists(Path.Combine(res, "lammacord.installed")),
                     DisplayPath   = baseDir,
                 });
             }
@@ -138,7 +225,7 @@ static class Logic
     public static string LocalVersion()
     {
         if (!IsInstalled) return "—";
-        try { return File.GetLastWriteTime(AsarTarget).ToString("yyyy-MM-dd"); }
+        try { return File.GetLastWriteTime(InstallMarker).ToString("yyyy-MM-dd"); }
         catch { return "مثبَّت"; }
     }
 
@@ -250,47 +337,30 @@ static class Logic
 
     public static void Install(string res, Action<string> status, Action<int> progress)
     {
-        status("جارٍ جلب معلومات آخر إصدار...");
+        status("جارٍ تجهيز ملفات LammaCord...");
         progress(5);
-        string tag, checksumUrl; long sz;
-        var url = GetAsarUrl(out tag, out sz, out checksumUrl);
-        if (string.IsNullOrEmpty(url))
-            throw new Exception("لم يُعثر على ملف " + ASAR + " في أحدث إصدار");
-        ValidateDownloadUrl(url);
-
-        status(string.Format("تحميل {0}  ({1:F1} MB)...", tag, sz / 1048576.0));
-        progress(10);
-        Directory.CreateDirectory(DataDir);
-        var tmp = Path.Combine(Path.GetTempPath(),
-            "LammaCord_" + Guid.NewGuid().ToString("N") + ".asar");
-        Download(url, tmp, (pct, dl, tot) =>
-        {
-            status(string.Format("تحميل: {0:F1}/{1:F1} MB  ({2}%)",
-                dl / 1048576.0, tot / 1048576.0, pct));
-            progress(10 + (int)(pct * 0.60));
-        });
-
-        status("جارٍ التحقق من سلامة الملف...");
-        progress(75);
-        var expectedHash = FetchExpectedHash(checksumUrl, ASAR);
-        if (!string.IsNullOrEmpty(expectedHash))
-        {
-            var actualHash = ComputeSha256(tmp);
-            if (!string.Equals(expectedHash, actualHash, StringComparison.OrdinalIgnoreCase))
-            {
-                try { File.Delete(tmp); } catch { }
-                throw new Exception("فشل التحقق من SHA-256 — الملف تالف أو تم التلاعب به");
-            }
-        }
-
-        status("تطبيق التعديل على Discord...");
-        progress(82);
+        status("تطبيق LammaCord على Discord...");
+        progress(20);
         KillDiscord(res);
-        File.Copy(tmp, Path.Combine(res, ASAR), true);
-        File.Copy(tmp, AsarTarget, true);
-        try { File.Delete(tmp); } catch { }
+        RunInstallerCli(res, "-install");
+        Directory.CreateDirectory(DataDir);
+        File.WriteAllText(InstallMarker, VER);
+        File.WriteAllText(Path.Combine(res, "lammacord.installed"), VER);
         progress(100);
         status("✓ تم التثبيت — أعد تشغيل Discord لتفعيل LammaCord");
+    }
+
+    public static void Repair(string res, Action<string> status, Action<int> progress)
+    {
+        status("جارٍ إصلاح تثبيت LammaCord...");
+        progress(10);
+        KillDiscord(res);
+        RunInstallerCli(res, "-repair");
+        Directory.CreateDirectory(DataDir);
+        File.WriteAllText(InstallMarker, VER);
+        File.WriteAllText(Path.Combine(res, "lammacord.installed"), VER);
+        progress(100);
+        status("✓ تم الإصلاح — أعد تشغيل Discord");
     }
 
     public static void Uninstall(string res, Action<string> status, Action<int> progress)
@@ -298,30 +368,22 @@ static class Logic
         status("جارٍ إزالة LammaCord...");
         progress(20);
         KillDiscord(res);
-        progress(50);
-        var f = Path.Combine(res, ASAR);
-        if (File.Exists(f)) File.Delete(f);
-        progress(80);
-        if (File.Exists(AsarTarget)) File.Delete(AsarTarget);
+        progress(40);
+        RunInstallerCli(res, "-uninstall");
+        if (File.Exists(InstallMarker)) File.Delete(InstallMarker);
+        var perInstallMarker = Path.Combine(res, "lammacord.installed");
+        if (File.Exists(perInstallMarker)) File.Delete(perInstallMarker);
         progress(100);
         status("✓ تمت الإزالة — أعد تشغيل Discord");
     }
 
     public static void InstallOpenAsar(string res, Action<string> status, Action<int> progress)
     {
-        status("جارٍ إغلاق Discord...");
+        status("جارٍ تثبيت OpenAsar...");
         progress(5);
         KillDiscord(res);
-        status("جارٍ تنزيل OpenAsar...");
-        progress(10);
-        ValidateDownloadUrl(OPENASAR_URL);
-        var tmp = Path.Combine(Path.GetTempPath(),
-            "openasar_" + Guid.NewGuid().ToString("N") + ".asar");
-        Download(OPENASAR_URL, tmp, (p, dl, tot) => progress(10 + (int)(p * 0.85)));
-        status("تطبيق OpenAsar...");
-        progress(97);
-        File.Copy(tmp, Path.Combine(res, "app.asar"), true);
-        try { File.Delete(tmp); } catch { }
+        progress(25);
+        RunInstallerCli(res, "-install-openasar");
         progress(100);
         status("✓ تم تثبيت OpenAsar — أعد تشغيل Discord");
     }
@@ -661,7 +723,7 @@ sealed class InstallerForm : Form
         pathInner.Controls.Add(btnOpen);
 
         // Bottom row: path (left) + status (right) — placed below button to avoid overlap
-        pathInner.Controls.Add(MakeLabel(ShortenPath(Logic.AsarTarget),
+        pathInner.Controls.Add(MakeLabel(ShortenPath(Logic.InstallMarker),
             12, 52, Color.FromArgb(180, 190, 210), 9f, FontStyle.Regular, pathInner, 580, 18));
         _lblFileStatus = MakeLabel(T("يتم التحقق...", "Checking..."), 505, 68, TEXT_MUTED, 9f, FontStyle.Bold, pathInner);
         pathInner.Controls.Add(_lblFileStatus);
@@ -1036,7 +1098,7 @@ sealed class InstallerForm : Form
     void OnRepair(object sender, EventArgs e)
     {
         string t; if (!TryGetTarget(out t) || !ConfirmKill(t)) return;
-        RunAsync(() => Logic.Install(t, s => Msg(s), v => Prog(v)));
+        RunAsync(() => Logic.Repair(t, s => Msg(s), v => Prog(v)));
     }
 
     void OnRemove(object sender, EventArgs e)

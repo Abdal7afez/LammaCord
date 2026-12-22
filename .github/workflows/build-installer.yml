@@ -5,6 +5,7 @@ on:
         branches: [main]
         paths:
             - "installer/LammaCord-Installer.cs"
+            - "installer/build.ps1"
             - "installer/LammaCord.manifest"
             - "installer/icon.ico"
             - "installer/logo.png"
@@ -49,6 +50,25 @@ jobs:
                   $src  = $src -replace '(const string VER\s*=\s*")[^"]+(")', "`${1}$ver4`${2}"
                   [System.IO.File]::WriteAllText($cs, $src, [System.Text.Encoding]::UTF8)
                   Write-Host "Version set to $ver4 in LammaCord-Installer.cs"
+
+            - uses: pnpm/action-setup@v4
+              with:
+                  version: 10.33.0
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+
+            - name: Build local desktop payload
+              shell: pwsh
+              run: |
+                  pnpm install --frozen-lockfile
+                  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                  pnpm buildStandalone
+                  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                  node scripts/runInstaller.mjs -- --version
+                  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
             - name: Generate icon.ico
               shell: pwsh
@@ -135,26 +155,17 @@ jobs:
               id: compile
               shell: pwsh
               run: |
-                  $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+                  & .\installer\build.ps1
+                  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
                   $dir = "${{ github.workspace }}\installer"
-
-                  $result = & $csc /nologo /target:winexe /platform:anycpu /optimize+ /utf8output `
-                      "/win32manifest:$dir\LammaCord.manifest" `
-                      "/win32icon:$dir\icon.ico" `
-                      /reference:System.Windows.Forms.dll `
-                      /reference:System.Drawing.dll `
-                      "/out:$dir\LammaCordSetup.exe" `
-                      "$dir\LammaCord-Installer.cs" 2>&1
-
-                  $result | Write-Host
-
                   if (-not (Test-Path "$dir\LammaCordSetup.exe")) {
                       Write-Error "Compilation failed — LammaCordSetup.exe not produced"
                       exit 1
                   }
 
-                  $size = [math]::Round((Get-Item "$dir\LammaCordSetup.exe").Length/1KB, 1)
-                  Write-Host "LammaCordSetup.exe: $size KB"
+                  $size = [math]::Round((Get-Item "$dir\LammaCordSetup.exe").Length/1MB, 1)
+                  Write-Host "LammaCordSetup.exe: $size MB"
                   echo "exe_path=$dir\LammaCordSetup.exe" >> $env:GITHUB_OUTPUT
 
             - name: Upload artifact
