@@ -67,14 +67,14 @@ function Switches() {
             },
             reactKey: "NoTrack::disableAnalytics",
             key: null!,
-            title: "Block Discord Analytics",
-            description: NoTrack.settings.def.disableAnalytics.description,
+            title: t("حظر تحليلات Discord", "Block Discord Analytics"),
+            description: t("يمنع Discord من جمع بيانات التحليلات.", NoTrack.settings.def.disableAnalytics.description),
             restartRequired: NoTrack.settings.def.disableAnalytics.restartNeeded,
         },
         IS_DISCORD_DESKTOP && {
             key: "disableBackgroundOptimization",
-            title: "Disable Background Optimization",
-            description: "Keeps the app window updating even when it is not fully focused. Solves Discord unloading / disconnecting",
+            title: t("تعطيل تحسين الخلفية", "Disable Background Optimization"),
+            description: t("يبقي نافذة التطبيق محدّثة عند عدم التركيز عليها، ويمنع تعليق Discord أو انقطاعه.", "Keeps the app window updating even when it is not fully focused. Solves Discord unloading / disconnecting"),
             restartRequired: true
         },
         (!IS_WEB && !IS_DISCORD_DESKTOP || !IS_WINDOWS) && {
@@ -240,7 +240,7 @@ function EquicordSettings() {
                 </SpecialCard>
             )}
 
-            <Heading className={Margins.top16}>Quick Actions</Heading>
+            <Heading className={Margins.top16}>{t("إجراءات سريعة", "Quick Actions")}</Heading>
             <Paragraph className={Margins.bottom16}>
                 Common actions you might want to perform. These shortcuts give you quick access to frequently used features without navigating through menus.
             </Paragraph>
@@ -288,7 +288,7 @@ function EquicordSettings() {
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>Client Settings</Heading>
+            <Heading className={Margins.top20}>{t("إعدادات العميل", "Client Settings")}</Heading>
             <Paragraph className={Margins.bottom16}>
                 Configure how Equicord behaves and integrates with Discord. These settings affect the Discord client's appearance and behavior.
             </Paragraph>

@@ -28,6 +28,7 @@ import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import { useAwaiter } from "@utils/react";
+import { t } from "@utils/lammaCordI18n";
 import { getRepo, isNewer, UpdateLogger } from "@utils/updater";
 import { React } from "@webpack/common";
 
@@ -48,19 +49,19 @@ function EquibopSection() {
     return (
         <Flex className={Margins.bottom20} flexDirection="column" gap="1em">
             <Card variant="brand">
-                <Heading tag="h3" className={Margins.bottom8}>Equibop & Equicord</Heading>
-                <Paragraph>Equibop and Equicord are two separate things. This updater is for Equicord.</Paragraph>
+                <Heading tag="h3" className={Margins.bottom8}>Equibop وEquicord</Heading>
+                <Paragraph>{t("Equibop وEquicord تطبيقان منفصلان. أداة التحديث هذه مخصصة لـEquicord.", "Equibop and Equicord are two separate things. This updater is for Equicord.")}</Paragraph>
                 <Paragraph className={Margins.top8}>
-                    You receive separate popups for Equibop updates. You can also manually update by installing the <Link href="https://equibop.org/install">latest version</Link>.
+                    {t("ستظهر إشعارات منفصلة لتحديثات Equibop. ويمكنك التحديث يدوياً بتثبيت ", "You receive separate popups for Equibop updates. You can also manually update by installing the ")}<Link href="https://equibop.org/install">{t("أحدث إصدار", "latest version")}</Link>.
                 </Paragraph>
             </Card>
 
             {isEquibopOutdated && (
                 <Card variant="warning">
-                    <Heading tag="h3" className={Margins.bottom8}>Equibop Outdated</Heading>
+                    <Heading tag="h3" className={Margins.bottom8}>{t("إصدار Equibop قديم", "Equibop Outdated")}</Heading>
                     <Flex flexDirection="column" gap="0.5em">
-                        <Paragraph>Your version of Equibop is outdated!</Paragraph>
-                        <Button variant="link" onClick={() => VesktopNative.app.openUpdater()}>Open Equibop Updater</Button>
+                        <Paragraph>{t("إصدار Equibop لديك قديم!", "Your version of Equibop is outdated!")}</Paragraph>
+                        <Button variant="link" onClick={() => VesktopNative.app.openUpdater()}>{t("فتح أداة تحديث Equibop", "Open Equibop Updater")}</Button>
                     </Flex>
                 </Card>
             )}
@@ -86,22 +87,22 @@ function Updater() {
     return (
         <SettingsTab>
             <EquibopSection />
-            <Heading className={Margins.top16}>Update Preferences</Heading>
+            <Heading className={Margins.top16}>{t("تفضيلات التحديث", "Update Preferences")}</Heading>
             <Paragraph className={Margins.bottom20}>
-                Control how Equicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available.
+                {t("تحكم في طريقة تحديث Equicord. يمكنك تفعيل التحديث التلقائي في الخلفية أو تلقي إشعار عند توفر تحديثات.", "Control how Equicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available.")}
             </Paragraph>
 
             <div className="vc-settings-switches">
                 <FormSwitch
-                    title="Automatically update"
-                    description="When enabled, Equicord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes."
+                    title={t("التحديث تلقائياً", "Automatically update")}
+                    description={t("عند التفعيل، سينزّل Equicord التحديثات ويثبتها في الخلفية دون طلب تأكيد. أعد تشغيل Discord لتطبيق التغييرات.", "When enabled, Equicord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes.")}
                     value={settings.autoUpdate}
                     onChange={(v: boolean) => settings.autoUpdate = v}
                     hideBorder
                 />
                 <FormSwitch
-                    title="Get notified when an automatic update completes"
-                    description="Receive a notification when Equicord finishes downloading an update in the background, so you know when to restart Discord."
+                    title={t("إشعار عند اكتمال التحديث التلقائي", "Get notified when an automatic update completes")}
+                    description={t("ستتلقى إشعاراً بعد اكتمال تنزيل التحديث لتعرف متى تعيد تشغيل Discord.", "Receive a notification when Equicord finishes downloading an update in the background, so you know when to restart Discord.")}
                     value={settings.autoUpdateNotification}
                     onChange={(v: boolean) => settings.autoUpdateNotification = v}
                     disabled={!settings.autoUpdate}
@@ -111,15 +112,15 @@ function Updater() {
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>Repository</Heading>
+            <Heading className={Margins.top20}>{t("المستودع", "Repository")}</Heading>
             <Paragraph className={Margins.bottom8}>
-                This is the GitHub repository where Equicord fetches updates from.
+                {t("مستودع GitHub الذي يجلب منه Equicord التحديثات.", "This is the GitHub repository where Equicord fetches updates from.")}
             </Paragraph>
             <Paragraph color="text-subtle">
                 {repoPending
                     ? repo
                     : err
-                        ? "Failed to retrieve - check console"
+                        ? t("تعذر الجلب — راجع سجل المطور", "Failed to retrieve - check console")
                         : (
                             <Link href={repo}>
                                 {repo.split("/").slice(-2).join("/")}
@@ -131,7 +132,7 @@ function Updater() {
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>Updates</Heading>
+            <Heading className={Margins.top20}>{t("التحديثات", "Updates")}</Heading>
             {isNewer ? <Newer {...commonProps} /> : <Updatable {...commonProps} />}
         </SettingsTab>
     );

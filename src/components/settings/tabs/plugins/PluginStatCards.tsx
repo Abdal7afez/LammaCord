@@ -8,18 +8,19 @@ import "./styles.css";
 
 import { Text } from "@components/Text";
 import { Tooltip } from "@webpack/common";
+import { t } from "@utils/lammaCordI18n";
 
 export function StockPluginsCard({ totalStockPlugins, enabledStockPlugins }) {
     return (
         <div className="vc-plugin-stats vc-stockplugins-stats-card">
             <div className="vc-plugin-stats-card-container">
                 <div className="vc-plugin-stats-card-section">
-                    <Text size="md" weight="semibold">Enabled Plugins</Text>
+                    <Text size="md" weight="semibold">{t("الإضافات المفعّلة", "Enabled Plugins")}</Text>
                     <Text size="xl" weight="bold">{enabledStockPlugins}</Text>
                 </div>
                 <div className="vc-plugin-stats-card-divider"></div>
                 <div className="vc-plugin-stats-card-section">
-                    <Text size="md" weight="semibold">Total Plugins</Text>
+                    <Text size="md" weight="semibold">{t("إجمالي الإضافات", "Total Plugins")}</Text>
                     <Text size="xl" weight="bold">{totalStockPlugins}</Text>
                 </div>
             </div>
@@ -33,7 +34,7 @@ export function UserPluginsCard({ totalUserPlugins, enabledUserPlugins }) {
             <div className="vc-plugin-stats vc-stockplugins-stats-card">
                 <div className="vc-plugin-stats-card-container ">
                     <div className="vc-plugin-stats-card-section">
-                        <Text size="md" weight="semibold">Total Userplugins</Text>
+                        <Text size="md" weight="semibold">{t("إجمالي إضافات المستخدم", "Total Userplugins")}</Text>
                         <Tooltip
                             text={
                                 <img
@@ -59,12 +60,12 @@ export function UserPluginsCard({ totalUserPlugins, enabledUserPlugins }) {
             <div className="vc-plugin-stats vc-stockplugins-stats-card">
                 <div className="vc-plugin-stats-card-container">
                     <div className="vc-plugin-stats-card-section">
-                        <Text size="md" weight="semibold">Enabled Userplugins</Text>
+                        <Text size="md" weight="semibold">{t("إضافات المستخدم المفعّلة", "Enabled Userplugins")}</Text>
                         <Text size="xl" weight="bold">{enabledUserPlugins}</Text>
                     </div>
                     <div className="vc-plugin-stats-card-divider"></div>
                     <div className="vc-plugin-stats-card-section">
-                        <Text size="md" weight="semibold">Total Userplugins</Text>
+                        <Text size="md" weight="semibold">{t("إجمالي إضافات المستخدم", "Total Userplugins")}</Text>
                         <Text size="xl" weight="bold">{totalUserPlugins}</Text>
                     </div>
                 </div>

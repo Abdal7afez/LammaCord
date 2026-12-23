@@ -67,19 +67,19 @@ function ReloadRequiredCard({ required, enabledPlugins, openWarningModal, resetC
         <Card className={classes(cl("info-card"), required && "vc-warning-card")}>
             {required ? (
                 <>
-                    <Heading tag="h4">Restart required!</Heading>
+                    <Heading tag="h4">{t("يلزم إعادة التشغيل!", "Restart required!")}</Heading>
                     <Paragraph className={cl("dep-text")}>
                         Restart now to apply new plugins and their settings
                     </Paragraph>
                     <Button variant="primary" className={cl("restart-button")} onClick={() => location.reload()}>
-                        Restart
+                        {t("إعادة التشغيل", "Restart")}
                     </Button>
                 </>
             ) : (
                 <>
-                    <Heading tag="h4">Plugin Management</Heading>
-                    <Paragraph>Press the cog wheel or info icon to get more info on a plugin</Paragraph>
-                    <Paragraph>Plugins with a cog wheel have settings you can modify!</Paragraph>
+                    <Heading tag="h4">{t("إدارة الإضافات", "Plugin Management")}</Heading>
+                    <Paragraph>{t("اضغط على رمز الترس أو المعلومات لمعرفة المزيد عن الإضافة", "Press the cog wheel or info icon to get more info on a plugin")}</Paragraph>
+                    <Paragraph>{t("يمكنك تعديل إعدادات الإضافات التي يظهر بجانبها رمز الترس", "Plugins with a cog wheel have settings you can modify!")}</Paragraph>
                 </>
             )}
             {enabledPlugins.length > 0 && !required && (
@@ -91,7 +91,7 @@ function ReloadRequiredCard({ required, enabledPlugins, openWarningModal, resetC
                         return openWarningModal(null, undefined, false, enabledPlugins.length, resetCheckAndDo);
                     }}
                 >
-                    Disable All Plugins
+                    {t("تعطيل كل الإضافات", "Disable All Plugins")}
                 </Button>
             )}
         </Card>
@@ -419,7 +419,7 @@ export default function PluginSettings() {
             </div>
 
             <Heading tag="h4" className={classes(Margins.top20, Margins.bottom8)}>
-                Filters
+                {t("عوامل التصفية", "Filters")}
             </Heading>
 
             <ErrorBoundary noop>
@@ -437,33 +437,33 @@ export default function PluginSettings() {
                     <Select
                         options={[
                             { label: t("عرض الكل", "Show All"), value: SearchStatus.ALL, default: true },
-                            { label: "Show Favorites", value: SearchStatus.FAVORITES },
+                            { label: t("عرض المفضلة", "Show Favorites"), value: SearchStatus.FAVORITES },
                             { label: t("عرض المفعَّلة", "Show Enabled"), value: SearchStatus.ENABLED },
                             { label: t("عرض المعطَّلة", "Show Disabled"), value: SearchStatus.DISABLED },
-                            { label: "Show Equicord", value: SearchStatus.EQUICORD },
+                            { label: t("عرض إضافات Equicord", "Show Equicord"), value: SearchStatus.EQUICORD },
                             { label: t("عرض Vencord", "Show Vencord"), value: SearchStatus.VENCORD },
                             { label: t("عرض الجديدة", "Show New"), value: SearchStatus.NEW },
-                            hasUserPlugins && { label: "Show UserPlugins", value: SearchStatus.USER_PLUGINS },
+                            hasUserPlugins && { label: t("عرض إضافات المستخدم", "Show UserPlugins"), value: SearchStatus.USER_PLUGINS },
                             { label: t("عرض إضافات API", "Show API Plugins"), value: SearchStatus.API_PLUGINS },
                         ].filter(isTruthy)}
                         serialize={String}
                         select={status => setSearchValue(prev => ({ ...prev, status }))}
                         isSelected={v => v === searchValue.status}
                         closeOnSelect={true}
-                        placeholder="Filter by Type"
+                        placeholder={t("تصفية حسب النوع", "Filter by Type")}
                     />
                     <SearchableSelect
                         options={PluginTags.map(tag => ({ label: tag, value: tag }))}
                         value={searchValue.tags}
                         onChange={tags => setSearchValue(prev => ({ ...prev, tags }))}
                         closeOnSelect={false}
-                        placeholder="Filter by Tags"
+                        placeholder={t("تصفية حسب الوسوم", "Filter by Tags")}
                         multi
                     />
                 </div>
             </ErrorBoundary>
 
-            <Heading tag="h4" className={Margins.top20}>Plugins</Heading>
+            <Heading tag="h4" className={Margins.top20}>{t("الإضافات", "Plugins")}</Heading>
 
             {plugins.length || requiredPlugins.length
                 ? (
@@ -471,7 +471,7 @@ export default function PluginSettings() {
                         <div className={cl("grid")}>
                             {visiblePlugins.length
                                 ? visiblePlugins
-                                : <Paragraph>No plugins meet the search criteria.</Paragraph>
+                                : <Paragraph>{t("لا توجد إضافات تطابق البحث.", "No plugins meet the search criteria.")}</Paragraph>
                             }
                         </div>
                         {visibleCount < plugins.length && (
@@ -485,13 +485,13 @@ export default function PluginSettings() {
             <Divider className={Margins.top20} />
 
             <Heading tag="h4" className={classes(Margins.top20, Margins.bottom8)}>
-                Required Plugins
+                {t("الإضافات المطلوبة", "Required Plugins")}
             </Heading>
 
             <div className={cl("grid")}>
                 {requiredPlugins.length
                     ? requiredPlugins
-                    : <Paragraph>No plugins meet the search criteria.</Paragraph>
+                    : <Paragraph>{t("لا توجد إضافات تطابق البحث.", "No plugins meet the search criteria.")}</Paragraph>
                 }
             </div>
         </SettingsTab >
@@ -501,7 +501,7 @@ export default function PluginSettings() {
 export function PluginDependencyList({ deps }: { deps: string[]; }) {
     return (
         <>
-            <Paragraph>This plugin is required by:</Paragraph>
+            <Paragraph>{t("تعتمد الإضافات التالية على هذه الإضافة:", "This plugin is required by:")}</Paragraph>
             {deps.map((dep: string) => <Paragraph key={dep} className={cl("dep-text")}>{dep}</Paragraph>)}
         </>
     );
