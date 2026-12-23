@@ -6,11 +6,12 @@
 
 import { NoticeColors, showNotice } from "@api/Notices";
 import { hasAnyVisibleSettings, isPluginEnabled, pluginRequiresRestart, startDependenciesRecursive, startPlugin, stopPlugin } from "@api/PluginManager";
-import { Settings } from "@api/Settings";
+import { Settings, useSettings } from "@api/Settings";
 import { CogWheel, InfoIcon } from "@components/Icons";
 import { AddonCard } from "@components/settings/AddonCard";
 import { classNameFactory } from "@utils/css";
 import { Logger } from "@utils/Logger";
+import { PLUGIN_TRANSLATIONS } from "@utils/pluginTranslations";
 import { Plugin } from "@utils/types";
 import { React, showToast } from "@webpack/common";
 
@@ -30,6 +31,9 @@ interface PluginCardProps extends React.HTMLProps<HTMLDivElement> {
 }
 
 export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, onMouseLeave, isNew }: PluginCardProps) {
+    useSettings(["plugins.Settings.arabicMode"]);
+    const arabicMode = Settings.plugins.Settings?.arabicMode ?? true;
+    const displayDescription = (!arabicMode && PLUGIN_TRANSLATIONS[plugin.name]?.description) || plugin.description;
     const settings = Settings.plugins[plugin.name];
     const pluginMeta = PluginMeta[plugin.name];
     const isEquicordPlugin = pluginMeta.folderName.startsWith("src/equicordplugins/") ?? false;
@@ -135,7 +139,7 @@ export function PluginCard({ plugin, disabled, onRestartNeeded, onMouseEnter, on
             name={plugin.name}
             sourceBadge={sourceBadge}
             tooltip={tooltip}
-            description={plugin.description}
+            description={displayDescription}
             isNew={isNew}
             enabled={isEnabled()}
             setEnabled={toggleEnabled}
