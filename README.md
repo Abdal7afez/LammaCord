@@ -8,14 +8,13 @@
 
 ### النسخة العربية المطورة من Equicord
 
-**تجربة ديسكورد فائقة الأداء، بتخصيصات حصرية من تطوير**
-**LOSTSTR و krym511 و 𝚁𝙰𝚈𝙼𝙾𝙽𝙳♞ و Abo Ahmed و S99 و iosiph و .fmo**
+**تجربة ديسكورد فائقة الأداء، بتخصيصات حصرية من تطوير Abdal7afez**
 
 ---
 
 [![GitHub Release](https://img.shields.io/github/v/release/Abdal7afez/LammaCord?style=flat&color=5865F2&label=إصدار)](https://github.com/Abdal7afez/LammaCord/releases/latest)
 [![Tests](https://github.com/Abdal7afez/LammaCord/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Abdal7afez/LammaCord/actions/workflows/test.yml)
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.gg/QamdqDNEDa)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.gg/8x9YTuG24)
 [![License](https://img.shields.io/github/license/Abdal7afez/LammaCord?color=green&label=رخصة)](LICENSE)
 [![Security Verified](https://img.shields.io/badge/security-verified-brightgreen?style=flat&logo=shield&logoColor=white)](https://github.com/Abdal7afez/LammaCord)
 
@@ -90,7 +89,7 @@
 - 🔒 **أمان مُحقَّق** — فحص أمني شامل وصفر ثغرات في التبعيات
 - 🔄 **تحديثات مستمرة** — مزامنة دورية مع المصدر الأصلي مع تطبيق التحسينات
 
-للتواصل والدعم، انضم إلى سيرفر الديسكورد: **[discord.gg/QamdqDNEDa](https://discord.gg/QamdqDNEDa)**
+للتواصل والدعم، انضم إلى سيرفر الديسكورد: **[discord.gg/8x9YTuG24](https://discord.gg/8x9YTuG24)**
 
 ---
 
@@ -98,13 +97,7 @@
 
 | العضو | الدور |
 |-------|-------|
-| **LOSTSTR** | مطور رئيسي — بناء المشروع وإدارته |
-| **krym511** | داعم رئيسي — دعم ومساهمة في التطوير |
-| **iosiph** | مساهم في التطوير |
-| **𝚁𝙰𝚈𝙼𝙾𝙽𝙳♞** | مساهم في التطوير |
-| **Abo Ahmed** | مساهم في التطوير |
-| **S99** | مساهم في التطوير |
-| **.fmo** | مساهم في التطوير |
+| **Abdal7afez** | المطور والداعم الحالي للمشروع |
 
 ---
 
@@ -202,11 +195,9 @@ pnpm buildWeb
 
 <div align="center">
 
-### شكر خاص لـ krym511
+### مطوّر المشروع وداعمه
 
-شكراً جزيلاً لـ **krym511** على دعمه المتواصل لهذا المشروع منذ البداية.
-دعمه وإيمانه بهذا المشروع كان له دور كبير في استمراره وتطوره.
-هذا المشروع لم يكن ليصل لما وصل إليه بدونك، شكراً يا صديق. 🙌
+يتولى **[Abdal7afez](https://github.com/Abdal7afez)** تطوير LammaCord ودعمها حالياً. 🙌
 
 </div>
 
@@ -225,7 +216,7 @@ pnpm buildWeb
 - 💙 **التبرع بأي مبلغ** عبر [PayPal](https://paypal.me/AbdalhafezAhmed) — يساعدني على الاستمرار في التطوير
 - ⭐ **Star** للمستودع على GitHub
 - 📢 مشاركة المشروع مع أصدقائك
-- 💬 الانضمام لسيرفر الديسكورد والمساهمة في التطوير: **[discord.gg/QamdqDNEDa](https://discord.gg/QamdqDNEDa)**
+- 💬 الانضمام لسيرفر الديسكورد والمساهمة في التطوير: **[discord.gg/8x9YTuG24](https://discord.gg/8x9YTuG24)**
 - 🐛 الإبلاغ عن أي مشكلة أو اقتراح عبر [Issues](https://github.com/Abdal7afez/LammaCord/issues)
 
 دعمكم هو ما يجعلنا نستمر في تطوير وتحسين هذا المشروع! 💪
@@ -272,9 +263,9 @@ Discord هي علامة تجارية مسجلة لشركة Discord Inc.، ولا
 ## 📜 Credits & License | الحقوق والترخيص
 
 > [!IMPORTANT]
-> **English:** This project is a fork of the original [Equicord](https://github.com/Equicord/Equicord) project. All credits for the core engine and framework belong to the original creators. This version is a specialized Arabic distribution managed by LOSTSTR under the name **LammaCord**.
+> **English:** This project is a fork of the original [Equicord](https://github.com/Equicord/Equicord) project. All credits for the core engine and framework belong to the original creators. This Arabic distribution is maintained by [Abdal7afez](https://github.com/Abdal7afez) under the name **LammaCord**.
 >
-> **العربية:** هذا المشروع هو اشتقاق (Fork) من مشروع [Equicord](https://github.com/Equicord/Equicord) الأصلي. كل الحقوق والتقدير للمحرك الأساسي تعود للمطورين الأصليين. هذه النسخة هي توزيعة عربية مخصصة تحت إدارة LOSTSTR بمشاركة الفريق: **krym511** و **𝚁𝙰𝚈𝙼𝙾𝙽𝙳♞** و **Abo Ahmed** و **S99** و **iosiph**.
+> **العربية:** هذا المشروع اشتقاق من [Equicord](https://github.com/Equicord/Equicord)، وتعود حقوق المحرك والإطار الأساسي إلى مطوريه الأصليين. يتولى [Abdal7afez](https://github.com/Abdal7afez) صيانة توزيعة LammaCord العربية حالياً.
 
 ### Key Enhancements in this Version | التحسينات في هذه النسخة
 
@@ -283,14 +274,14 @@ Discord هي علامة تجارية مسجلة لشركة Discord Inc.، ولا
 - 🛡️ **Security & Metadata Optimizations** | تحسينات أمنية وإضافة البيانات الوصفية الرسمية
 - 🤝 **Dedicated Arabic Support** | دعم فني مخصص للمجتمع العربي
 
-**Maintained by:** [LOSTSTR](https://github.com/LOSTSTR)<br>
+**Maintained by:** [Abdal7afez](https://github.com/Abdal7afez)<br>
 **Original Project:** [Equicord](https://github.com/Equicord/Equicord)
 
 ---
 
 <div align="center">
 
-**LammaCord** • Made with ❤️ by LOSTSTR & Team • [GPL-3.0 License](LICENSE)
+**LammaCord** • Made with ❤️ by Abdal7afez • [GPL-3.0 License](LICENSE)
 
 [⬆ العودة للأعلى](#)
 

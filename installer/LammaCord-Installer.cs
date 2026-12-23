@@ -436,7 +436,7 @@ sealed class InstallerForm : Form
     static readonly Color WARN_TTL   = Color.FromArgb(255, 190,  40);
     static readonly Color WARN_BODY  = Color.FromArgb(230, 210, 180);
 
-    const string DISCORD_URL = "https://discord.gg/kDJYqWX3S3";
+    const string DISCORD_URL = "https://discord.gg/8x9YTuG24";
     const string GITHUB_URL  = "https://github.com/Abdal7afez/LammaCord";
     const string VER         = "1.15.22.5";
 
@@ -979,13 +979,7 @@ sealed class InstallerForm : Form
             rowY += 22;
         };
 
-        addMember("LOSTSTR",     T("مطور رئيسي — بناء المشروع وإدارته",        "Lead developer — project build & management"), ACCENT,  "★");
-        addMember("krym511",     T("داعم رئيسي — دعم ومساهمة في التطوير",      "Main supporter — support & development"),      SUCCESS, "◆");
-        addMember("iosiph",      T("مساهم في التطوير",                           "Contributor"),                                  BLUE,    "●");
-        addMember("RAYMOND",     T("مساهم في التطوير",                           "Contributor"),                                  BLUE,    "●");
-        addMember("Abo Ahmed",   T("مساهم في التطوير",                           "Contributor"),                                  BLUE,    "●");
-        addMember("S99",         T("مساهم في التطوير",                           "Contributor"),                                  BLUE,    "●");
-        addMember(".fmo",        T("مساهم في التطوير",                           "Contributor"),                                  BLUE,    "●");
+        addMember("Abdal7afez", T("المطور والداعم الحالي للمشروع", "Current project developer and supporter"), ACCENT, "★");
 
         teamI.Controls.Add(MakeLink("GitHub  ↗", 580, 200, 9f, teamI, GITHUB_URL));
         teamI.Controls.Add(MakeLink("Discord  ↗", 496, 200, 9f, teamI, DISCORD_URL));

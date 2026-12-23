@@ -58,7 +58,7 @@ export function InviteButton({
             {...props}
             onClick={async e => {
                 e.preventDefault();
-                openInviteModal("QamdqDNEDa").catch(() =>
+                openInviteModal("8x9YTuG24").catch(() =>
                     showToast({ text: "Invalid or expired invite" }),
                 );
             }}

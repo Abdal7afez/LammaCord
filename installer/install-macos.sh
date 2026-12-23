@@ -2,14 +2,14 @@
 # ─────────────────────────────────────────────────────────────────────
 #  LammaCord — macOS Installer
 #  https://github.com/Abdal7afez/LammaCord
-#  للدعم الفني: discord.gg/kDJYqWX3S3
+#  للدعم الفني: discord.gg/8x9YTuG24
 # ─────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
 REPO="Abdal7afez/LammaCord"
 ASAR="desktop.asar"
 RELEASE_API="https://api.github.com/repos/${REPO}/releases/latest"
-DISCORD_URL="https://discord.gg/kDJYqWX3S3"
+DISCORD_URL="https://discord.gg/8x9YTuG24"
 DATA_DIR="${HOME}/Library/Application Support/LammaCord"
 
 # ── Colors ────────────────────────────────────────────────────────────
@@ -25,7 +25,7 @@ banner() {
   echo ""
   echo -e "${CA}${B}  ╔══════════════════════════════════════════════╗${R}"
   echo -e "${CA}${B}  ║        ✦  LammaCord  •  macOS Installer        ║${R}"
-  echo -e "${CA}${B}  ║     للدعم: discord.gg/kDJYqWX3S3            ║${R}"
+  echo -e "${CA}${B}  ║     للدعم: discord.gg/8x9YTuG24            ║${R}"
   echo -e "${CA}${B}  ╚══════════════════════════════════════════════╝${R}"
   echo ""
 }

@@ -8,14 +8,13 @@
 
 ### The Arabic-Enhanced Discord Client Mod
 
-**A high-performance Discord experience with exclusive customizations by**<br>
-**LOSTSTR · krym511 · 𝚁𝙰𝚈𝙼𝙾𝙽𝙳♞ · Abo Ahmed · S99 · iosiph**
+**A high-performance Discord experience with exclusive customizations by Abdal7afez**
 
 ---
 
 [![GitHub Release](https://img.shields.io/github/v/release/Abdal7afez/LammaCord?style=flat&color=5865F2&label=Release)](https://github.com/Abdal7afez/LammaCord/releases/latest)
 [![Tests](https://github.com/Abdal7afez/LammaCord/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Abdal7afez/LammaCord/actions/workflows/test.yml)
-[![Discord](https://img.shields.io/badge/Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.gg/QamdqDNEDa)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?style=flat&logo=discord&logoColor=white)](https://discord.gg/8x9YTuG24)
 [![License](https://img.shields.io/github/license/Abdal7afez/LammaCord?color=green&label=License)](LICENSE)
 [![Security Verified](https://img.shields.io/badge/security-verified-brightgreen?style=flat&logo=shield&logoColor=white)](https://github.com/Abdal7afez/LammaCord)
 
@@ -84,7 +83,7 @@
 - 🔒 **Security verified** — comprehensive security audit with zero dependency vulnerabilities
 - 🔄 **Continuously updated** — daily upstream sync with Equicord, always staying current
 
-Join our community: **[discord.gg/QamdqDNEDa](https://discord.gg/QamdqDNEDa)**
+Join our community: **[discord.gg/8x9YTuG24](https://discord.gg/8x9YTuG24)**
 
 ---
 
@@ -92,12 +91,7 @@ Join our community: **[discord.gg/QamdqDNEDa](https://discord.gg/QamdqDNEDa)**
 
 | Member | Role |
 |--------|------|
-| **LOSTSTR** | Lead developer — architecture, infrastructure, and project management |
-| **krym511** | Core supporter — sustained support and development contributions |
-| **iosiph** | Contributor |
-| **𝚁𝙰𝚈𝙼𝙾𝙽𝙳♞** | Contributor |
-| **Abo Ahmed** | Contributor |
-| **S99** | Contributor |
+| **Abdal7afez** | Current project developer and supporter |
 
 ---
 
@@ -210,11 +204,9 @@ After building, find the ZIP file in the `dist` folder and load it as an extensi
 
 <div align="center">
 
-### A special thanks to krym511
+### Project developer and supporter
 
-A heartfelt thank you to **krym511** for their unwavering support since day one.<br>
-Their belief in this project has been instrumental in its growth.<br>
-This project would not be where it is today without you. 🙌
+**[Abdal7afez](https://github.com/Abdal7afez)** currently develops and supports LammaCord. 🙌
 
 </div>
 
@@ -233,7 +225,7 @@ If LammaCord has been useful to you, you can support us by:
 - 💙 **Donating** via [PayPal](https://paypal.me/AbdalhafezAhmed) — helps fund continued development
 - ⭐ **Starring** the repository on GitHub
 - 📢 **Sharing** the project with friends
-- 💬 **Joining** the Discord server and contributing: **[discord.gg/QamdqDNEDa](https://discord.gg/QamdqDNEDa)**
+- 💬 **Joining** the Discord server and contributing: **[discord.gg/8x9YTuG24](https://discord.gg/8x9YTuG24)**
 - 🐛 **Reporting** bugs or suggestions via [Issues](https://github.com/Abdal7afez/LammaCord/issues)
 
 Your support is what keeps this project alive and improving! 💪
@@ -280,7 +272,7 @@ If your account is critically important to you, it's safest to avoid all client 
 ## 📜 Credits & License
 
 > [!IMPORTANT]
-> This project is a fork of the original [Equicord](https://github.com/Equicord/Equicord) project. All credits for the core engine and framework belong to the original creators. This version is a specialized Arabic distribution managed by LOSTSTR under the name **LammaCord**, with contributions from **krym511**, **𝚁𝙰𝚈𝙼𝙾𝙽𝙳♞**, **Abo Ahmed**, **S99**, and **iosiph**.
+> This project is a fork of the original [Equicord](https://github.com/Equicord/Equicord) project. All credits for the core engine and framework belong to its original creators. This Arabic distribution is currently maintained by [Abdal7afez](https://github.com/Abdal7afez) under the name **LammaCord**.
 
 ### Key enhancements in this version
 
@@ -289,14 +281,14 @@ If your account is critically important to you, it's safest to avoid all client 
 - 🛡️ **Security & metadata optimizations** — hardened dependency chain
 - 🤝 **Dedicated Arabic support** — community-focused technical support
 
-**Maintained by:** [LOSTSTR](https://github.com/LOSTSTR)<br>
+**Maintained by:** [Abdal7afez](https://github.com/Abdal7afez)<br>
 **Original project:** [Equicord](https://github.com/Equicord/Equicord)
 
 ---
 
 <div align="center">
 
-**LammaCord** • Made with ❤️ by LOSTSTR & Team • [GPL-3.0 License](LICENSE)
+**LammaCord** • Made with ❤️ by Abdal7afez • [GPL-3.0 License](LICENSE)
 
 [⬆ Back to top](#)
 
