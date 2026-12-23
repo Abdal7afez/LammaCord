@@ -88,13 +88,13 @@ const MAX_UPLOADS = 10;
 
 const settings = definePluginSettings({
     enableEmojiBypass: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Allows sending fake emojis (also bypasses missing permission to use custom emojis)"),
+        description: t("يسمح بإرسال إيموجي وهمية، ويتجاوز عدم امتلاك صلاحية استخدام إيموجي مخصصة", "Allows sending fake emojis (also bypasses missing permission to use custom emojis)"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true
     },
     emojiSize: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Size of the emojis when sending"),
+        description: t("حجم الإيموجي عند الإرسال", "Size of the emojis when sending"),
         type: OptionType.SELECT,
         default: DEFAULT_EMOJI_SIZE,
         options: mediaSizes.map(size => ({
@@ -103,19 +103,19 @@ const settings = definePluginSettings({
         }))
     },
     transformEmojis: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Whether to transform fake emojis into real ones"),
+        description: t("تحويل الإيموجي الوهمية إلى حقيقية", "Whether to transform fake emojis into real ones"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true
     },
     enableStickerBypass: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Allows sending fake stickers (also bypasses missing permission to use stickers)"),
+        description: t("يسمح بإرسال ملصقات وهمية، ويتجاوز عدم امتلاك صلاحية استخدام الملصقات", "Allows sending fake stickers (also bypasses missing permission to use stickers)"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true
     },
     stickerSize: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Size of the stickers when sending"),
+        description: t("حجم الملصقات عند الإرسال", "Size of the stickers when sending"),
         type: OptionType.SELECT,
         default: DEFAULT_STICKER_SIZE,
         options: mediaSizes.map(size => ({
@@ -124,45 +124,45 @@ const settings = definePluginSettings({
         }))
     },
     transformStickers: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Whether to transform fake stickers into real ones"),
+        description: t("تحويل الملصقات الوهمية إلى حقيقية", "Whether to transform fake stickers into real ones"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true
     },
     transformCompoundSentence: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Whether to transform fake stickers and emojis in compound sentences (sentences with more content than just the fake emoji or sticker link)"),
+        description: t("تحويل الملصقات والإيموجي الوهمية داخل الجمل التي تحتوي على نص إضافي", "Whether to transform fake stickers and emojis in compound sentences (sentences with more content than just the fake emoji or sticker link)"),
         type: OptionType.BOOLEAN,
         default: false
     },
     enableStreamQualityBypass: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Allow streaming in nitro quality"),
+        description: t("السماح بالبث بجودة Nitro", "Allow streaming in nitro quality"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true
     },
     enableClipsBypass: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Allow using Clips without Nitro"),
+        description: t("السماح باستخدام Clips دون Nitro", "Allow using Clips without Nitro"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true
     },
     useStickerHyperLinks: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Whether to use hyperlinks when sending fake stickers"),
+        description: t("استخدام روابط تشعبية عند إرسال الملصقات الوهمية", "Whether to use hyperlinks when sending fake stickers"),
         type: OptionType.BOOLEAN,
         default: true
     },
     useEmojiHyperLinks: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Whether to use hyperlinks when sending fake emojis"),
+        description: t("استخدام روابط تشعبية عند إرسال الإيموجي الوهمية", "Whether to use hyperlinks when sending fake emojis"),
         type: OptionType.BOOLEAN,
         default: true
     },
     hyperLinkText: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "What text the hyperlink should use. {{NAME}} will be replaced with the emoji/sticker name."),
+        description: t("النص الذي سيظهر في الرابط. سيُستبدل {{NAME}} باسم الإيموجي أو الملصق.", "What text the hyperlink should use. {{NAME}} will be replaced with the emoji/sticker name."),
         type: OptionType.STRING,
         default: "{{NAME}}"
     },
     disableEmbedPermissionCheck: {
-        description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Whether to disable the embed permission check when sending fake emojis and stickers"),
+        description: t("تعطيل التحقق من صلاحية التضمين عند إرسال الإيموجي والملصقات الوهمية", "Whether to disable the embed permission check when sending fake emojis and stickers"),
         type: OptionType.BOOLEAN,
         default: false
     },
@@ -313,7 +313,7 @@ function showCannotEmbedNotice() {
 export default definePlugin({
     name: "FakeNitro",
     authors: [Devs.Arjix, Devs.D3SOX, Devs.Ven, Devs.fawn, Devs.captain, Devs.Nuckyz, Devs.AutumnVN, Devs.sadan],
-    description: t("يتيح إرسال إيموجي وهمية (يتخطى أيضاً قيود الصلاحيات)", "Allows you to send fake emojis/stickers, use nitro themes, and stream in nitro quality"),
+    description: t("يتيح إرسال إيموجي وملصقات مدفوعة، واستخدام سمات Nitro، والبث بجودة Nitro", "Allows you to send fake emojis/stickers, use nitro themes, and stream in nitro quality"),
     tags: ["Emotes", "Appearance", "Customisation", "Chat"],
     dependencies: ["MessageEventsAPI"],
     isModified: true,
