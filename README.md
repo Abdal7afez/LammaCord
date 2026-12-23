@@ -233,12 +233,13 @@ pnpm buildWeb
 
 ## 📊 Star History
 
-<a href="https://star-history.com/#Abdal7afez/LammaCord&Timeline">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Abdal7afez/LammaCord&type=Timeline&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Abdal7afez/LammaCord&type=Timeline" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=Abdal7afez/LammaCord&type=Timeline" />
-  </picture>
+
+<a href="https://www.star-history.com/?type=timeline&repos=Abdal7afez%2FLammaCord">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Abdal7afez/LammaCord&type=timeline&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Abdal7afez/LammaCord&type=timeline&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Abdal7afez/LammaCord&type=timeline&legend=top-left" />
+ </picture>
 </a>
 
 ---
