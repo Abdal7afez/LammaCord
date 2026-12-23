@@ -25,6 +25,7 @@ import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { Divider } from "@components/Divider";
 import ErrorBoundary from "@components/ErrorBoundary";
+import { FormSwitch } from "@components/FormSwitch";
 import { Heading } from "@components/Heading";
 import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
@@ -147,6 +148,7 @@ function ExcludedPluginsList({ search }: { search: string; }) {
 export default function PluginSettings() {
     const settings = useSettings();
     useSettings(["plugins.Settings.arabicMode"]);
+    const arabicMode = settings.plugins.Settings?.arabicMode ?? true;
     const changeRef = useRef<ChangeList<string>>(null);
     const changes = changeRef.current ??= new ChangeList<string>();
 
@@ -383,6 +385,22 @@ export default function PluginSettings() {
 
     return (
         <SettingsTab>
+            <FormSwitch
+                title={t("اللغة العربية", "Arabic language")}
+                description={t("فعّل المفتاح لعرض الترجمات العربية، وأوقفه للعودة إلى الإنجليزية. ستُعاد تحميل Discord لتطبيق التغيير.", "Turn on Arabic translations or switch back to English. Discord will reload to apply the change.")}
+                value={arabicMode}
+                hideBorder
+                onChange={value => {
+                    settings.plugins.Settings.arabicMode = value;
+                    promptToRestart("reload", {
+                        title: t("تغيير اللغة", "Change language"),
+                        subtitle: t("أعد تحميل Discord لتطبيق اللغة الجديدة.", "Reload Discord to apply the new language."),
+                        confirmText: t("إعادة التحميل الآن", "Reload now"),
+                        cancelText: t("لاحقاً", "Later")
+                    });
+                }}
+            />
+
             <ReloadRequiredCard required={changes.hasChanges} enabledPlugins={enabledPlugins} openWarningModal={openWarningModal} resetCheckAndDo={resetCheckAndDo} />
 
             <div className={cl("stats-container")}>

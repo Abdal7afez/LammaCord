@@ -94,7 +94,7 @@ const settings = definePluginSettings({
     arabicMode: {
         type: OptionType.BOOLEAN,
         description: "Arabic Mode / وضع اللغة العربية — Show plugin names and descriptions in Arabic. Disable to switch to English.",
-        default: false
+        default: true
     },
     settingsLocation: {
         type: OptionType.SELECT,
