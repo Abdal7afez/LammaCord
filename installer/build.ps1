@@ -1,3 +1,7 @@
+param(
+    [string]$OutputPath = (Join-Path $PSScriptRoot 'LammaCordSetup.exe')
+)
+
 $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $root = Split-Path -Parent $PSScriptRoot
 $dir = $PSScriptRoot
@@ -22,12 +26,12 @@ try {
         /reference:System.Drawing.dll `
         /reference:System.IO.Compression.dll `
         "/resource:$zip,LammaCord.Payload.zip" `
-        "/out:$dir\LammaCordSetup.exe" `
+        "/out:$OutputPath" `
         "$dir\LammaCord-Installer.cs" 2>&1
     $result | Out-File "$dir\build.log" -Encoding utf8
     if ($LASTEXITCODE -ne 0) { throw "Compilation failed (csc exit $LASTEXITCODE). See $dir\build.log" }
-    if (-not (Test-Path "$dir\LammaCordSetup.exe")) { throw 'Compilation failed: LammaCordSetup.exe was not produced.' }
-    $info = Get-Item "$dir\LammaCordSetup.exe"
+    if (-not (Test-Path -LiteralPath $OutputPath)) { throw "Compilation failed: $OutputPath was not produced." }
+    $info = Get-Item -LiteralPath $OutputPath
     "SUCCESS: $($info.Length) bytes, $($info.LastWriteTime)" | Add-Content "$dir\build.log"
 } finally {
     Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
