@@ -10,13 +10,14 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "ImageLink",
-    get description() { return t("لا يُخفي روابط الصور في الرسائل حتى لو كانت المحتوى الوحيد", "Does not hide image links in messages even if they are the only content"); },
+    description: t("لا يُخفي روابط الصور في الرسائل حتى لو كانت المحتوى الوحيد", "Never hide image links in messages, even if it's the only content"),
     tags: ["Media", "Appearance"],
     authors: [Devs.Kyuuhachi, Devs.Sqaaakoi],
 
     patches: [
         {
-            find: "unknownUserMentionPlaceholder:",
+            // small util file
+            find: "linkCount:0,onlyLinks:!1",
             replacement: {
                 // SimpleEmbedTypes.has(embed.type) && isEmbedInline(embed)
                 match: /\i\.has\(\i\.type\)&&\(0,\i\.\i\)\(\i\)/,

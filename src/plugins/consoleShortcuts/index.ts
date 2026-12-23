@@ -17,6 +17,7 @@
 */
 
 import { loadLazyChunks } from "@debug/loadLazyChunks";
+import { testPatch } from "@debug/testPatch";
 import { Devs } from "@utils/constants";
 import { getCurrentChannel, getCurrentGuild } from "@utils/discord";
 import { runtimeHashMessageKey } from "@utils/intlHash";
@@ -135,6 +136,7 @@ function makeShortcuts() {
         canonicalizeMatch,
         canonicalizeReplace,
         canonicalizeReplacement,
+        testPatch,
         runtimeHashMessageKey,
         fakeRender: (component: ComponentType, props: any) => {
             const prevWin = fakeRenderWin?.deref();
@@ -243,7 +245,7 @@ const webpackModulesProbablyLoaded = Webpack.onceReady.then(() => sleep(1000));
 
 export default definePlugin({
     name: "ConsoleShortcuts",
-    get description() { return t("يضيف اختصارات مختصرة للعديد من الأشياء في الـ window. شغّل `shortcutList` للاطلاع على القائمة.", "Adds shorter aliases for many window things. Run `shortcutList` for the list."); },
+    description: t("يضيف اختصارات مختصرة للعديد من الأشياء في الـ window. شغّل `shortcutList` للاطلاع على القائمة.", "Adds shorter Aliases for many things on the window. Run `shortcutList` for a list."),
     authors: [Devs.Ven],
     tags: ["Developers", "Console", "Shortcuts", "Utility"],
     startAt: StartAt.Init,

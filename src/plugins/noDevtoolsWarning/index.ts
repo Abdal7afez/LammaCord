@@ -22,14 +22,14 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NoDevtoolsWarning",
-    get description() { return t("يعطّل تحذير 'HOLD UP' في الكونسول، ويمنع Discord من إخفاء التوكن لتجنب تسجيل الخروج العشوائي.", "Disables the 'HOLD UP' warning in the console and prevents Discord from hiding your token to avoid random logouts."); },
+    description: t("يعطّل تحذير 'HOLD UP' في الكونسول، ويمنع Discord من إخفاء التوكن لتجنب تسجيل الخروج العشوائي.", "Disables the 'HOLD UP' banner in the console. As a side effect, also prevents Discord from hiding your token, which prevents random logouts."),
     authors: [Devs.Ven],
     tags: ["Developers", "Console"],
     patches: [{
         find: "setDevtoolsCallbacks",
         replacement: {
-            match: /if\(null!=\i&&"0.0.0"===\i\.app\.getVersion\(\)\)/,
-            replace: "if(true)"
+            match: /if\(null==\i\|\|"0\.0\.0"!==\i\.app\.getVersion\(\)\)/,
+            replace: "if(false)"
         }
     }]
 });

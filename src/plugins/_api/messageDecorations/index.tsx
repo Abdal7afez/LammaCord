@@ -24,7 +24,7 @@ import managedStyle from "./style.css?managed";
 
 export default definePlugin({
     name: "MessageDecorationsAPI",
-    get description() { return t("واجهة برمجية لإضافة زخارف على الرسائل", "API to add decorations to messages"); },
+    description: t("واجهة برمجية لإضافة زخارف على الرسائل", "API to add decorations to messages"),
     authors: [Devs.TheSun],
 
     managedStyle,

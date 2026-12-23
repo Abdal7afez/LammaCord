@@ -30,9 +30,18 @@ import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { ConnectedAccount, User } from "@vencord/discord-types";
 import { findByCodeLazy, findByPropsLazy } from "@webpack";
-import { Tooltip, UserProfileStore } from "@webpack/common";
+import { Tooltip, useEffect, UserProfileStore, useState } from "@webpack/common";
 
 import { VerifiedIcon } from "./VerifiedIcon";
+
+interface ConnectionPlatform {
+    getPlatformUserUrl(connection: ConnectedAccount): string;
+    icon: { lightSVG: string, darkSVG: string; };
+}
+
+interface GithubOrg {
+    login: string;
+}
 
 const useLegacyPlatformType: (platform: string) => string = findByCodeLazy(".TWITTER_LEGACY:");
 const platforms: { get(type: string): ConnectionPlatform; } = findByPropsLazy("isSupported", "getByUrl");
@@ -48,24 +57,78 @@ const getSpacingPx = (spacing: Spacing | undefined) => (spacing ?? Spacing.COMPA
 const settings = definePluginSettings({
     iconSize: {
         type: OptionType.NUMBER,
-        description: t("حجم الأيقونة (بكسل)", "Icon size (pixels)"),
-        default: 32
+        description: t("حجم الأيقونة (بكسل)", "Icon size (px)"),
+        default: 32,
+        min: 1
     },
     iconSpacing: {
         type: OptionType.SELECT,
-        description: t("هامش الأيقونة", "Icon spacing"),
+        description: t("حجم الأيقونة (بكسل)", "Icon margin"),
         default: Spacing.COZY,
         options: [
             { label: "Compact", value: Spacing.COMPACT },
             { label: "Cozy", value: Spacing.COZY }, // US Spelling :/
             { label: "Roomy", value: Spacing.ROOMY }
         ]
+    },
+    showGithubOrgs: {
+        type: OptionType.BOOLEAN,
+        description: t("حجم الأيقونة (بكسل)", "Show GitHub organizations the user is a member of"),
+        default: true
+    },
+    showOnModal: {
+        type: OptionType.BOOLEAN,
+        description: t("حجم الأيقونة (بكسل)", "Show connected accounts in the full-size profile modal"),
+        default: true
     }
 });
 
-interface ConnectionPlatform {
-    getPlatformUserUrl(connection: ConnectedAccount): string;
-    icon: { lightSVG: string, darkSVG: string; };
+async function fetchGithubOrgs(username: string): Promise<GithubOrg[]> {
+    try {
+        const res = await fetch(`https://api.github.com/users/${encodeURIComponent(username)}/orgs`);
+        if (!res.ok) return [];
+        return await res.json();
+    } catch {
+        return [];
+    }
+}
+
+function GithubOrgIcons({ username, size, iconSrc }: { username: string, size: number, iconSrc: string; }) {
+    const [orgs, setOrgs] = useState<GithubOrg[]>([]);
+
+    useEffect(() => {
+        let cancelled = false;
+        fetchGithubOrgs(username).then(data => {
+            if (!cancelled) setOrgs(data);
+        });
+        return () => { cancelled = true; };
+    }, [username]);
+
+    if (!orgs.length) return null;
+
+    return (
+        <>
+            {orgs.map(org => (
+                <Tooltip text={org.login} key={org.login}>
+                    {tooltipProps => (
+                        <a
+                            {...tooltipProps}
+                            className="vc-user-connection"
+                            href={`https://github.com/${org.login}`}
+                            target="_blank"
+                            rel="noreferrer"
+                        >
+                            <img
+                                src={iconSrc}
+                                alt={org.login}
+                                style={{ width: size, height: size }}
+                            />
+                        </a>
+                    )}
+                </Tooltip>
+            ))}
+        </>
+    );
 }
 
 const profilePopoutComponent = ErrorBoundary.wrap(
@@ -113,55 +176,63 @@ function CompactConnectionComponent({ connection, theme }: { connection: Connect
     const TooltipIcon = url ? LinkIcon : CopyIcon;
 
     return (
-        <Tooltip
-            text={
-                <span className="vc-sc-tooltip">
-                    <span className="vc-sc-connection-name">{connection.name}</span>
-                    {connection.verified && <VerifiedIcon />}
-                    <TooltipIcon height={16} width={16} className="vc-sc-tooltip-icon" />
-                </span>
-            }
-            key={connection.id}
-        >
-            {tooltipProps =>
-                url
-                    ? <a
-                        {...tooltipProps}
-                        className="vc-user-connection"
-                        href={url}
-                        target="_blank"
-                        rel="noreferrer"
-                        onClick={e => {
-                            if (isPluginEnabled(OpenInAppPlugin.name)) {
-                                // handleLink will .preventDefault() if applicable
-                                OpenInAppPlugin.handleLink(e.currentTarget, e);
-                            }
-                        }}
-                    >
-                        {img}
-                    </a>
-                    : <button
-                        {...tooltipProps}
-                        className="vc-user-connection"
-                        onClick={() => {
-                            if (connection.type === "xbox") {
-                                VencordNative.native.openExternal(`https://www.xbox.com/en-US/play/user/${encodeURIComponent(connection.name)}`);
-                            } else {
-                                copyWithToast(connection.name);
-                            }
-                        }}
-                    >
-                        {img}
-                    </button>
-
-            }
-        </Tooltip>
+        <>
+            <Tooltip
+                text={
+                    <span className="vc-sc-tooltip">
+                        <span className="vc-sc-connection-name">{connection.name}</span>
+                        {connection.verified && <VerifiedIcon />}
+                        <TooltipIcon height={16} width={16} className="vc-sc-tooltip-icon" />
+                    </span>
+                }
+                key={connection.id}
+            >
+                {tooltipProps =>
+                    url
+                        ? <a
+                            {...tooltipProps}
+                            className="vc-user-connection"
+                            href={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={e => {
+                                if (isPluginEnabled(OpenInAppPlugin.name)) {
+                                    // handleLink will .preventDefault() if applicable
+                                    OpenInAppPlugin.handleLink(e.currentTarget, e);
+                                }
+                            }}
+                        >
+                            {img}
+                        </a>
+                        : <button
+                            {...tooltipProps}
+                            className="vc-user-connection"
+                            onClick={() => {
+                                if (connection.type === "xbox") {
+                                    VencordNative.native.openExternal(`https://www.xbox.com/en-US/play/user/${encodeURIComponent(connection.name)}`);
+                                } else {
+                                    copyWithToast(connection.name);
+                                }
+                            }}
+                        >
+                            {img}
+                        </button>
+                }
+            </Tooltip>
+            {connection.type === "github" && settings.store.showGithubOrgs && (
+                <GithubOrgIcons
+                    username={connection.name}
+                    size={settings.store.iconSize}
+                    iconSrc={theme === "light" ? platform.icon.lightSVG : platform.icon.darkSVG}
+                />
+            )}
+        </>
     );
 }
 
 export default definePlugin({
     name: "ShowConnections",
-    get description() { return t("يعرض الحسابات المرتبطة في الملف الشخصي الصغير", "Shows linked accounts in the mini profile"); },
+    description: t("حجم الأيقونة (بكسل)", "Show connected accounts in user popouts and the DM sidebar"),
     tags: ["Friends", "Appearance"],
     authors: [Devs.TheKodeToad],
     settings,
@@ -169,9 +240,25 @@ export default definePlugin({
     patches: [
         {
             // Same find as ReviewDB
-            find: "#{intl::USER_PROFILE_FRIEND_REQUEST_TOAST}",
+            find: '"UserProfilePopout");',
             replacement: {
                 match: /userId:\i\.id,guild:\i\}\)(?=])/,
+                replace: "$&,$self.profilePopoutComponent(arguments[0])"
+            }
+        },
+        {
+            find: ".MODAL_V2,onClose:",
+            predicate: () => settings.store.showOnModal,
+            replacement: {
+                match: /!\i&&\(\i\|\|\i\).{0,250}profileAppConnections\}\)\}\)/,
+                replace: "$self.profilePopoutComponent(arguments[0]),",
+            }
+        },
+        {
+            // Same as FakeNitro
+            find: '.getByName("fork_and_knife")',
+            replacement: {
+                match: /targetUserId:\i\.id.{0,60}?]}\)(?=])/,
                 replace: "$&,$self.profilePopoutComponent(arguments[0])"
             }
         }

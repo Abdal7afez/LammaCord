@@ -58,7 +58,7 @@ function ReplyTimestamp({
 
 export default definePlugin({
     name: "ReplyTimestamp",
-    get description() { return t("يعرض الوقت على معاينات الرسائل المردود عليها", "Shows the timestamp on replied message previews"); },
+    description: t("يعرض الوقت على معاينات الرسائل المردود عليها", "Shows a timestamp on replied-message previews"),
     tags: ["Chat", "Appearance"],
     authors: [Devs.Kyuuhachi],
 

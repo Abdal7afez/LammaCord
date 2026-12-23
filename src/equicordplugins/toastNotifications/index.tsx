@@ -6,16 +6,16 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { Button } from "@components/Button";
-import { EquicordDevs } from "@utils/constants";
+import { Devs, EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { makeRange, OptionType } from "@utils/types";
 import { Channel, Message } from "@vencord/discord-types";
-import { findByPropsLazy, findStore } from "@webpack";
-import { ChannelStore, IconUtils, MessageStore, NavigationRouter, PresenceStore, RelationshipStore, SelectedChannelStore, StreamerModeStore, UserStore } from "@webpack/common";
+import { UserNotificationSetting } from "@vencord/discord-types/enums";
+import { findByPropsLazy } from "@webpack";
+import { ChannelStore, IconUtils, MessageStore, NavigationRouter, PresenceStore, RelationshipStore, SelectedChannelStore, StreamerModeStore, UserGuildSettingsStore, UserStore } from "@webpack/common";
 
 import { setContainerPosition, showNotification, teardownNotifications } from "./components/Notifications";
 
-const MuteStore = findByPropsLazy("isSuppressEveryoneEnabled");
 const SelectedChannelActionCreators = findByPropsLazy("selectPrivateChannel");
 const ChannelRTCActions = findByPropsLazy("updateChatOpen", "toggleParticipants");
 
@@ -24,16 +24,10 @@ const ID_REGEX = /^\d{17,20}$/;
 let ignoredUsers: string[] = [];
 let notifyFor: string[] = [];
 
-enum NotificationLevel {
-    ALL_MESSAGES = 0,
-    ONLY_MENTIONS = 1,
-    NO_MESSAGES = 2
-}
-
 export const settings = definePluginSettings({
     position: {
         type: OptionType.SELECT,
-        description: t("موضع الإشعار المنبثق.", "Toast notification position."),
+        description: t("موضع الإشعار المنبثق.", "The position of the toast notification."),
         options: [
             {
                 label: "Bottom Left",
@@ -57,30 +51,30 @@ export const settings = definePluginSettings({
     },
     timeout: {
         type: OptionType.SLIDER,
-        description: t("مدة عرض الإشعارات بالثواني.", "Notification display duration in seconds."),
+        description: t("موضع الإشعار المنبثق.", "Time in seconds notifications will be shown for."),
         default: 5,
         markers: makeRange(1, 15, 1)
     },
     opacity: {
         type: OptionType.SLIDER,
-        description: t("شفافية الإشعار المرئي.", "Visual notification opacity."),
+        description: t("موضع الإشعار المنبثق.", "The visible opacity of the notification."),
         default: 100,
         markers: makeRange(10, 100, 10)
     },
     maxNotifications: {
         type: OptionType.SLIDER,
-        description: t("الحد الأقصى لعدد الإشعارات المعروضة في وقت واحد.", "Maximum number of notifications shown at once."),
+        description: t("موضع الإشعار المنبثق.", "Maximum number of notifications displayed at once."),
         default: 3,
         markers: makeRange(1, 5, 1)
     },
     disableInStreamerMode: {
         type: OptionType.BOOLEAN,
-        description: t("لا تعرض الإشعارات عند تفعيل وضع البث.", "Don't show notifications when streamer mode is active."),
+        description: t("موضع الإشعار المنبثق.", "Do not show notifications when streamer mode is enabled."),
         default: true
     },
     respectDoNotDisturb: {
         type: OptionType.BOOLEAN,
-        description: t("لا تعرض الإشعارات عندما تكون حالتك 'عدم الإزعاج'.", "Don't show notifications when your status is 'Do Not Disturb'."),
+        description: t("موضع الإشعار المنبثق.", "Do not show notifications when your status is Do Not Disturb."),
         default: false
     },
     directMessages: {
@@ -95,19 +89,19 @@ export const settings = definePluginSettings({
     },
     friendServerNotifications: {
         type: OptionType.BOOLEAN,
-        description: t("عرض إشعارات عندما يرسل الأصدقاء رسائل في سيرفرات مشتركة معك.", "Show notifications when friends send messages in mutual servers."),
+        description: t("موضع الإشعار المنبثق.", "Show notifications when friends send messages in servers they share with you."),
         default: true
     },
     ignoreUsers: {
         type: OptionType.STRING,
-        description: t("قائمة معرّفات المستخدمين (مفصولة بفواصل) لتجاهل الإشعارات الخاصة بهم.", "Comma-separated list of user IDs to ignore notifications from."),
+        description: t("موضع الإشعار المنبثق.", "A list of user IDs (separate by commas) to ignore displaying notifications for."),
         onChange: () => { ignoredUsers = parseIdList(settings.store.ignoreUsers); },
         default: "",
         placeholder: "000000000000000000,111111111111111111,222222222222222222"
     },
     notifyFor: {
         type: OptionType.STRING,
-        description: t("قائمة معرّفات القنوات (مفصولة بفواصل) لتلقي الإشعارات منها دائماً.", "Comma-separated list of channel IDs to always receive notifications from."),
+        description: t("موضع الإشعار المنبثق.", "A list of channel IDs (separate by commas) to always receive notifications from."),
         onChange: () => { notifyFor = parseIdList(settings.store.notifyFor); },
         default: "",
         placeholder: "000000000000000000,111111111111111111,222222222222222222"
@@ -121,9 +115,9 @@ export const settings = definePluginSettings({
 
 export default definePlugin({
     name: "ToastNotifications",
-    get description() { return t("يعرض إشعارات منبثقة، قابلة للتهيئة للرسائل المباشرة والمجموعات والأصدقاء وقنوات السيرفر.", "Shows toast notifications, configurable for DMs, groups, friends, and server channels."); },
+    description: t("موضع الإشعار المنبثق.", "Show a pop-up toast notification, configurable for DMs, group, friends, or guild channels."),
     tags: ["Appearance", "Customisation", "Notifications"],
-    authors: [EquicordDevs.Skully, EquicordDevs.Ethan, EquicordDevs.Buzzy],
+    authors: [EquicordDevs.Skully, Devs.Ethan, EquicordDevs.Buzzy],
     settings,
     flux: {
         MESSAGE_CREATE({ message }: { message: Message; }) {
@@ -148,7 +142,7 @@ export default definePlugin({
                 if (
                     (!settings.store.directMessages && channel.isDM()) // If DM notifications are disabled.
                     || (!settings.store.groupMessages && channel.isGroupDM()) // If group DM notifications are disabled.
-                    || MuteStore.isChannelMuted(null, channel.id) // If the user has muted the DM/group channel.
+                    || UserGuildSettingsStore.isChannelMuted(null, channel.id) // If the user has muted the DM/group channel.
                 ) return;
             }
 
@@ -209,19 +203,19 @@ function shouldNotifyForGuildMessage(message: Message, channel: Channel): boolea
     if (settings.store.friendServerNotifications && RelationshipStore.isFriend(message.author.id)) return true;
 
     // Respect the user's mute state for the guild/category/channel.
-    if (MuteStore.isGuildOrCategoryOrChannelMuted(channel.guild_id, channel.id)) return false;
+    if (UserGuildSettingsStore.isGuildOrCategoryOrChannelMuted(channel.guild_id, channel.id)) return false;
 
     // Resolve the user's configured notification level for the channel/guild.
-    const userGuildSettings = findStore("UserGuildSettingsStore").getAllSettings().userGuildSettings[channel.guild_id];
+    const userGuildSettings = UserGuildSettingsStore.getAllSettings().userGuildSettings[channel.guild_id];
     if (!userGuildSettings) return false;
 
     const channelOverride = userGuildSettings.channel_overrides?.[channel.id];
-    const level: NotificationLevel = (channelOverride && typeof channelOverride === "object" && "message_notifications" in channelOverride)
+    const level: UserNotificationSetting = (channelOverride && typeof channelOverride === "object" && "message_notifications" in channelOverride)
         ? channelOverride.message_notifications
-        : (typeof userGuildSettings.message_notifications === "number" ? userGuildSettings.message_notifications : NotificationLevel.NO_MESSAGES);
+        : (typeof userGuildSettings.message_notifications === "number" ? userGuildSettings.message_notifications : UserNotificationSetting.NO_MESSAGES);
 
-    if (level === NotificationLevel.NO_MESSAGES) return false;
-    if (level === NotificationLevel.ALL_MESSAGES) return true;
+    if (level === UserNotificationSetting.NO_MESSAGES) return false;
+    if (level === UserNotificationSetting.ALL_MESSAGES) return true;
 
     // Otherwise we only notify if the user was mentioned.
     return message.content.includes(`<@${UserStore.getCurrentUser().id}>`);

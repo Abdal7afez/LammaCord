@@ -95,48 +95,48 @@ function KeybindRecorder() {
 
 const settings = definePluginSettings({
     keybind: {
-        description: t("تفعيل/تعطيل أداة التمييز", "Enable/disable the highlighter tool"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Toggle Highlighter"),
         type: OptionType.COMPONENT,
         default: DEFAULT_KEYBIND,
         component: KeybindRecorder
     },
     showClasses: {
-        description: t("عرض أسماء فئات CSS للعنصر في التلميح", "Show CSS class names of the element in the tooltip"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Display the element's CSS class names in the tooltip"),
         type: OptionType.BOOLEAN,
         default: false
     },
     showId: {
-        description: t("عرض خاصية ID للعنصر في التلميح", "Show the ID attribute of the element in the tooltip"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Display the element's ID attribute in the tooltip"),
         type: OptionType.BOOLEAN,
         default: false
     },
     showFont: {
-        description: t("عرض عائلة الخط وحجمه المحسوب", "Show the computed font family and size"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Display the computed font family and font size"),
         type: OptionType.BOOLEAN,
         default: false
     },
     showPadding: {
-        description: t("عرض قيم الحشو للعنصر", "Show the padding values of the element"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Display the element's padding values"),
         type: OptionType.BOOLEAN,
         default: false
     },
     showMargin: {
-        description: t("عرض قيم الهامش للعنصر", "Show the margin values of the element"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Display the element's margin values"),
         type: OptionType.BOOLEAN,
         default: false
     },
     showBorderRadius: {
-        description: t("عرض قيم نصف قطر حدود العنصر", "Show the border radius values of the element"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Display the element's border-radius values"),
         type: OptionType.BOOLEAN,
         default: false
     },
     showPosition: {
-        description: t("عرض نوع موضع CSS ومؤشر Z للعنصر", "Show the CSS position type and Z-index of the element"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Display the element's CSS position type and z-index"),
         type: OptionType.BOOLEAN,
         default: false
     },
     showDisplay: {
-        description: t("عرض نوع العرض مع خصائص flex أو grid للعنصر", "Show the display type along with flex or grid properties of the element"),
+        description: t("تفعيل/تعطيل أداة التمييز", "Display the element's display type along with flex or grid properties"),
         type: OptionType.BOOLEAN,
         default: false
     }
@@ -218,6 +218,8 @@ function formatBoxValue(value: string): string | null {
     return value;
 }
 
+const escapeHtml = (str: string) => str.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
 function buildTooltipContent(el: Element, computed: CSSStyleDeclaration, rect: DOMRect): string {
     const tag = el.tagName.toLowerCase();
     const colorVar = getColorVar(el) ?? computed.color;
@@ -225,46 +227,44 @@ function buildTooltipContent(el: Element, computed: CSSStyleDeclaration, rect: D
 
     let html = `<span class="${cl("tag")}">&lt;${tag}&gt;</span> `;
     html += `<span class="${cl("size")}">${Math.round(rect.width)}x${Math.round(rect.height)}</span>`;
-    html += `<div class="${cl("color")}"><span class="${cl("swatch")}" style="--c:${computed.color}"></span>${colorVar}</div>`;
+    html += `<div class="${cl("color")}"><span class="${cl("swatch")}" style="--c:${computed.color}"></span>${escapeHtml(colorVar)}</div>`;
     html += `<div class="${cl("hex")}">${hex}</div>`;
 
-    const { store } = settings;
-
-    if (store.showId) {
+    if (settings.store.showId) {
         const { id } = el;
-        if (id) html += `<div class="${cl("info")}"><span class="${cl("label")}">id:</span> #${id}</div>`;
+        if (id) html += `<div class="${cl("info")}"><span class="${cl("label")}">id:</span> #${escapeHtml(id)}</div>`;
     }
 
-    if (store.showClasses) {
+    if (settings.store.showClasses) {
         const classes = el.className;
         if (classes && typeof classes === "string") {
             const truncated = classes.length > 60 ? classes.slice(0, 60) + "…" : classes;
-            html += `<div class="${cl("info")}"><span class="${cl("label")}">class:</span> ${truncated}</div>`;
+            html += `<div class="${cl("info")}"><span class="${cl("label")}">class:</span> ${escapeHtml(truncated)}</div>`;
         }
     }
 
-    if (store.showFont) {
+    if (settings.store.showFont) {
         const font = computed.fontFamily.split(",")[0].replace(/["']/g, "");
         const size = computed.fontSize;
-        html += `<div class="${cl("info")}"><span class="${cl("label")}">font:</span> ${font} ${size}</div>`;
+        html += `<div class="${cl("info")}"><span class="${cl("label")}">font:</span> ${escapeHtml(font)} ${size}</div>`;
     }
 
-    if (store.showPadding) {
+    if (settings.store.showPadding) {
         const padding = formatBoxValue(computed.padding);
         if (padding) html += `<div class="${cl("info")}"><span class="${cl("label")}">padding:</span> ${padding}</div>`;
     }
 
-    if (store.showMargin) {
+    if (settings.store.showMargin) {
         const margin = formatBoxValue(computed.margin);
         if (margin) html += `<div class="${cl("info")}"><span class="${cl("label")}">margin:</span> ${margin}</div>`;
     }
 
-    if (store.showBorderRadius) {
+    if (settings.store.showBorderRadius) {
         const radius = formatBoxValue(computed.borderRadius);
         if (radius) html += `<div class="${cl("info")}"><span class="${cl("label")}">radius:</span> ${radius}</div>`;
     }
 
-    if (store.showPosition) {
+    if (settings.store.showPosition) {
         const pos = computed.position;
         if (pos !== "static") {
             const zIndex = computed.zIndex !== "auto" ? ` z:${computed.zIndex}` : "";
@@ -272,7 +272,7 @@ function buildTooltipContent(el: Element, computed: CSSStyleDeclaration, rect: D
         }
     }
 
-    if (store.showDisplay) {
+    if (settings.store.showDisplay) {
         const { display } = computed;
         let extra = "";
         if (display === "flex" || display === "inline-flex") {
@@ -449,7 +449,7 @@ function onToggle(e: KeyboardEvent) {
 
 export default definePlugin({
     name: "ElementHighlighter",
-    get description() { return t("تمييز عناصر الواجهة وفحصها بسهولة.", "Highlight and inspect UI elements with ease."); },
+    description: t("تفعيل/تعطيل أداة التمييز", "Highlight and inspect elements easily."),
     tags: ["Developers"],
     authors: [Devs.prism],
     settings,

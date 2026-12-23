@@ -22,7 +22,7 @@ const NOTIFICATION_AUDIO_URL = "https://raw.githubusercontent.com/Equicord/Equib
 const settings = definePluginSettings({
     autoJoin: {
         type: OptionType.BOOLEAN,
-        description: t("الانضمام للقناة فوراً عند توفر مقعد بدلاً من عرض إشعار", "Automatically join the channel when a slot becomes available instead of showing a notification"),
+        description: t("الانضمام للقناة فوراً عند توفر مقعد بدلاً من عرض إشعار", "Join the channel immediately instead of showing a notice."),
         default: false,
     },
     notificationSound: {
@@ -64,7 +64,7 @@ function promptVoiceChannel(channel: Channel | null | undefined): boolean {
 
 export default definePlugin({
     name: "WaitForSlot",
-    get description() { return t("ينضم تلقائياً إلى قناة صوتية ممتلئة عند توفر مقعد.", "Automatically joins a full voice channel when a slot becomes available."); },
+    description: t("الانضمام للقناة فوراً عند توفر مقعد بدلاً من عرض إشعار", "Automatically join a full voice channel when a slot opens."),
     tags: ["Servers", "Utility", "Voice"],
     authors: [EquicordDevs.omaw, Devs.prism],
     settings,

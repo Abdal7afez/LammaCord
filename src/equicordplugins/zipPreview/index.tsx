@@ -15,7 +15,7 @@ import { clearZipPreviewCache, getAttachmentFileName, isZipFile, ZipPreviewAttac
 
 export default definePlugin({
     name: "ZipPreview",
-    get description() { return t("يعرض محتويات ملفات ZIP مباشرةً داخل مرفقات الرسائل", "Displays the contents of ZIP files directly inside message attachments."); },
+    description: t("يعرض محتويات ملفات ZIP مباشرةً داخل مرفقات الرسائل", "Previews ZIP contents inside file attachments."),
     tags: ["Chat", "Utility"],
     authors: [EquicordDevs.justjxke],
     managedStyle,

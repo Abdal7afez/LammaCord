@@ -5,7 +5,7 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
-import { BaseText } from "@components/BaseText";
+import { Text } from "@components/Text";
 import { t } from "@utils/lammaCordI18n";
 import { OptionType } from "@utils/types";
 import { useEffect, UserStore, useState } from "@webpack/common";
@@ -13,79 +13,79 @@ import { useEffect, UserStore, useState } from "@webpack/common";
 const settings = definePluginSettings({
     showEquicordDonor: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "Enable showing Equicord Donor badges in chat."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "Enable to show Equicord Donor badges in chat."),
         hidden: true,
         default: true
     },
     EquicordDonorPosition: {
         type: OptionType.NUMBER,
-        description: t("موضع شارات Equicord Donor.", "Position of Equicord Donor badges."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "The position of the Equicord Donor badges."),
         hidden: true,
         default: 0
     },
     showEquicordContributor: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل عرض شارات Equicord Contributor في الشات.", "Enable showing Equicord Contributor badges in chat."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "Enable to show Equicord Contributor badges in chat."),
         hidden: true,
         default: true
     },
     EquicordContributorPosition: {
         type: OptionType.NUMBER,
-        description: t("موضع شارة Equicord Contributor.", "Position of Equicord Contributor badge."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "The position of the Equicord Contributor badge."),
         hidden: true,
         default: 1
     },
     showVencordDonor: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل عرض شارات Vencord Donor في الشات.", "Enable showing Vencord Donor badges in chat."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "Enable to show Vencord donor badges in chat."),
         hidden: true,
         default: true
     },
     VencordDonorPosition: {
         type: OptionType.NUMBER,
-        description: t("موضع شارات Vencord Donor.", "Position of Vencord Donor badges."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "The position of the Vencord Donor badges."),
         hidden: true,
         default: 4
     },
     showVencordContributor: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل عرض شارات Vencord Contributor في الشات.", "Enable showing Vencord Contributor badges in chat."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "Enable to show Vencord contributor badges in chat."),
         hidden: true,
         default: true
     },
     VencordContributorPosition: {
         type: OptionType.NUMBER,
-        description: t("موضع شارة Vencord Contributor.", "Position of Vencord Contributor badge."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "The position of the Vencord Contributor badge."),
         hidden: true,
         default: 5
     },
     showDiscordProfile: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل عرض شارات ملف Discord الشخصي في الشات.", "Enable showing Discord profile badges in chat."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "Enable to show Discord profile badges in chat."),
         hidden: true,
         default: true
     },
     DiscordProfilePosition: {
         type: OptionType.NUMBER,
-        description: t("موضع شارات ملف Discord الشخصي.", "Position of Discord profile badges."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "The position of the Discord profile badges."),
         hidden: true,
         default: 6
     },
     showDiscordNitro: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل عرض شارات Discord نيترو في الشات.", "Enable showing Discord Nitro badges in chat."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "Enable to show Discord Nitro badges in chat."),
         hidden: true,
         default: true
     },
     DiscordNitroPosition: {
         type: OptionType.NUMBER,
-        description: t("موضع شارة Discord نيترو.", "Position of Discord Nitro badge."),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "The position of the Discord Nitro badge."),
         hidden: true,
         default: 7
     },
     badgeSettings: {
         type: OptionType.COMPONENT,
-        description: t("إعداد تخطيط الشارات وظهورها", "Configure badge layout and visibility"),
+        description: t("تفعيل عرض شارات Equicord Donor في الشات.", "Setup badge layout and visibility"),
         component: () => <BadgeSettings />
     }
 });
@@ -170,10 +170,10 @@ const BadgeSettings = () => {
 
     return (
         <>
-            <BaseText>Drag the badges to reorder them, you can click to enable/disable a specific badge type.</BaseText>
+            <Text>Drag the badges to reorder them, you can click to enable/disable a specific badge type.</Text>
             <div className="vc-sbic-badge-settings">
                 <img className="vc-sbic-settings-avatar" src={UserStore.getCurrentUser().getAvatarURL()}></img>
-                <BaseText className="vc-sbic-settings-username">{(UserStore.getCurrentUser() as any).globalName}</BaseText>
+                <Text className="vc-sbic-settings-username">{(UserStore.getCurrentUser() as any).globalName}</Text>
                 {images
                     .sort((a, b) => a.position - b.position)
                     .map((image, index) => (

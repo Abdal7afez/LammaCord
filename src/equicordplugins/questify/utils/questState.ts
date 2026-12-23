@@ -10,8 +10,8 @@ import { QuestStore } from "@webpack/common";
 
 import { getQuestifySettings, useQuestifySettings } from "../settings/access";
 import { ignoredQuestIDsKey } from "../settings/def";
-import { getActiveAutoCompletes, getAutoCompleteQuestTarget, getQuestAutoCompleteEntry } from "./completion";
-import { type QuestIncludedTypes, questMatchesIncludedTypes } from "./filtering";
+import { getActiveAutoCompletes, getAutoCompleteQuestTarget, getQuestAutoCompleteEntry, hasEnabledAutoCompleteQuestTask } from "./completion";
+import { isQuestExemptFromRelevancy, isQuestHiddenByRelevancy, isQuestNotificationPrevented } from "./filtering";
 
 export interface QuestTask {
     type: QuestTaskType;
@@ -43,6 +43,11 @@ const questProgressTaskPriority = [
     QuestTaskType.PLAY_ON_XBOX,
 ] as const satisfies readonly QuestTaskType[];
 
+interface QuestPanelCreative {
+    type: number;
+    quest?: Quest;
+}
+
 interface QuestPanelPercentCompleteOptions {
     quest?: Quest | null;
     percentCompleteText?: string;
@@ -51,6 +56,11 @@ interface QuestPanelPercentCompleteOptions {
 interface QuestPanelPercentCompleteResult {
     percentComplete: number;
     percentCompleteText?: string;
+}
+
+interface QuestEmbedProgressResult {
+    completedRatio: number;
+    completedRatioDisplay?: string;
 }
 
 interface QuestProgressEntry {
@@ -151,12 +161,31 @@ function getCurrentIgnoredQuestIds(): string[] {
 }
 
 function getAutoCompleteShowcaseQuest(): Quest | null {
+    const entries = getActiveAutoCompletes();
+    const runningEntries = entries.filter(entry => entry.status === "running");
+
+    if (runningEntries.length === 0) {
+        for (const entry of entries) {
+            const quest = QuestStore.getQuest(entry.questId);
+
+            if (quest) {
+                showcasedAutoCompleteQuestId = quest.id;
+
+                return quest;
+            }
+        }
+
+        showcasedAutoCompleteQuestId = null;
+
+        return null;
+    }
+
     let bestQuest: Quest | null = null;
     let bestTimeRemaining = Infinity;
     let currentQuest: Quest | null = null;
     let currentTimeRemaining = Infinity;
 
-    for (const entry of getActiveAutoCompletes()) {
+    for (const entry of runningEntries) {
         const quest = QuestStore.getQuest(entry.questId);
 
         if (!quest) {
@@ -207,8 +236,14 @@ function getMostRecentlyCompletedUnclaimedQuest(): Quest | null {
         })[0] ?? null;
 }
 
-export function getQuestPanelOverride(quest: Quest | null): Quest | null {
-    const panelState = useQuestifySettings(["disableQuestsEverything", "disableAccountPanelPromo", "disableAccountPanelQuestProgress"]);
+export function getQuestPanelOverride(creative: QuestPanelCreative, questType: number): QuestPanelCreative | null {
+    const panelState = useQuestifySettings([
+        "disableQuestsEverything",
+        "disableAccountPanelPromo",
+        "disableAccountPanelQuestProgress",
+        "hiddenQuestCombinations",
+        "hiddenQuestTerms",
+    ]);
 
     if (panelState.disableQuestsEverything) {
         return null;
@@ -218,13 +253,21 @@ export function getQuestPanelOverride(quest: Quest | null): Quest | null {
         return null;
     }
 
+    const creativeQuest = creative?.quest ? refreshQuest(creative.quest) : null;
+    const hideCreativeQuest = creativeQuest != null
+        && isQuestHiddenByRelevancy(creativeQuest, panelState.hiddenQuestCombinations, panelState.hiddenQuestTerms);
+
     if (panelState.disableAccountPanelQuestProgress) {
-        return quest;
+        return hideCreativeQuest ? null : creative;
     }
 
     const nextQuest = getAutoCompleteShowcaseQuest() ?? getMostRecentlyCompletedUnclaimedQuest();
 
-    return nextQuest ?? (panelState.disableAccountPanelPromo ? null : quest);
+    if (nextQuest) {
+        return { ...creative, type: questType, quest: nextQuest };
+    }
+
+    return panelState.disableAccountPanelPromo || hideCreativeQuest ? null : creative;
 }
 
 export function shouldForceQuestPanelVisible(quest: Quest | null): boolean {
@@ -275,6 +318,14 @@ export function getQuestPanelPercentComplete({
     };
 }
 
+export function getQuestEmbedProgress(quest: Quest | null): QuestEmbedProgressResult | null {
+    const progress = getQuestPanelPercentComplete({ quest, percentCompleteText: " " });
+
+    return progress
+        ? { completedRatio: progress.percentComplete, completedRatioDisplay: progress.percentCompleteText }
+        : null;
+}
+
 export function getQuestStatus(
     quest: Quest,
     ignoredQuestIds: ReadonlyArray<string>,
@@ -304,17 +355,49 @@ export function getQuestStatus(
     return QuestStatus.Unknown;
 }
 
+export function isQuestHidden(quest: Quest, ignoredQuestIds: ReadonlyArray<string> = getCurrentIgnoredQuestIds()): boolean {
+    const settings = getQuestifySettings();
+
+    if (settings.disableQuestsEverything) {
+        return false;
+    }
+
+    if (isQuestHiddenByRelevancy(quest, settings.hiddenQuestCombinations, settings.hiddenQuestTerms)) {
+        return true;
+    }
+
+    const questStatus = getQuestStatus(quest, ignoredQuestIds);
+    const autoCompleteExempt = isQuestExemptFromRelevancy(quest)
+        || questStatus === QuestStatus.Claimed
+        || questStatus === QuestStatus.Expired;
+
+    return settings.hiddenQuestStatuses.some(status => status === questStatus)
+        || (settings.hideNonAutoCompletableQuests && !autoCompleteExempt && !hasEnabledAutoCompleteQuestTask(quest));
+}
+
+export function shouldRestoreExpiredQuest(quest: Quest): boolean {
+    const settings = getQuestifySettings();
+
+    return !settings.disableQuestsEverything
+        && settings.hiddenQuestStatuses.includes("EXPIRED")
+        && getQuestStatus(quest, getCurrentIgnoredQuestIds()) === QuestStatus.Expired;
+}
+
 export function countIncludedUnclaimedQuests(
     quests: Quest[],
     ignoredQuestIds: ReadonlyArray<string>,
-    includedTypes: QuestIncludedTypes,
 ): number {
+    const settings = getQuestifySettings();
     let count = 0;
 
     for (const quest of quests) {
         const questStatus = getQuestStatus(quest, ignoredQuestIds);
 
-        if (questMatchesIncludedTypes(quest, includedTypes) && questStatus === QuestStatus.Unclaimed) {
+        if (
+            questStatus === QuestStatus.Unclaimed
+            && !isQuestHidden(quest, ignoredQuestIds)
+            && !isQuestNotificationPrevented(quest, settings.preventNotificationCombinations, settings.preventNotificationTerms)
+        ) {
             count++;
         }
     }

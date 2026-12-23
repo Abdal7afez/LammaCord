@@ -17,8 +17,8 @@ const settings = definePluginSettings({
         get description() { return t("البادئة التي تسبق نص 'محوّل من'", "The prefix that precedes the 'forwarded from' text"); },
         type: OptionType.SELECT,
         options: [
-            { label: t(">", ">"), value: ">", default: true },
-            { label: t("-#", "-#"), value: "-#" }
+            { label: t(">", ">"), value: t(">", ">"), default: true },
+            { label: t("-#", "-#"), value: t("-#", "-#") }
         ]
     }
 });

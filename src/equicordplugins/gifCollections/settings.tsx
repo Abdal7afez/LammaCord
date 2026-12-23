@@ -6,12 +6,14 @@
 
 import { DataStore } from "@api/index";
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import { Divider } from "@components/Divider";
 import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
+import { Text } from "@components/Text";
 import { t } from "@utils/lammaCordI18n";
 import { OptionType } from "@utils/types";
-import { Alerts, Button, useState } from "@webpack/common";
+import { Alerts, useState } from "@webpack/common";
 
 import { DATA_COLLECTION_NAME, getCollections, refreshCacheCollection } from "./utils/collectionManager";
 import { cl } from "./utils/misc";
@@ -25,13 +27,13 @@ export const SortingOptions = {
 
 export const settings = definePluginSettings({
     itemPrefix: {
-        description: t("البادئة لعناصر GIF.", "Prefix for GIF items."),
+        description: t("البادئة لعناصر GIF.", "The prefix for gif items."),
         type: OptionType.STRING,
         default: "gc-item:",
         restartNeeded: true,
     },
     collectionPrefix: {
-        description: t("البادئة للمجموعات.", "Prefix for collections."),
+        description: t("البادئة لعناصر GIF.", "The prefix for collections."),
         type: OptionType.STRING,
         default: "gc:",
         restartNeeded: true,
@@ -43,7 +45,7 @@ export const settings = definePluginSettings({
         restartNeeded: true,
     },
     stopWarnings: {
-        description: t("تخطي مربعات تأكيد الحذف.", "Skip delete confirmation dialogs."),
+        description: t("البادئة لعناصر GIF.", "Skip deletion confirmation dialogs."),
         type: OptionType.BOOLEAN,
         default: false,
     },
@@ -53,30 +55,30 @@ export const settings = definePluginSettings({
         default: false,
     },
     preventDuplicates: {
-        description: t("منع إضافة نفس GIF إلى المجموعة أكثر من مرة.", "Prevent adding the same GIF to a collection more than once."),
+        description: t("البادئة لعناصر GIF.", "Prevent adding the same GIF to a collection multiple times."),
         type: OptionType.BOOLEAN,
         default: false,
     },
     defaultEmptyCollectionImage: {
-        description: t("الصورة المعروضة عندما تكون المجموعة فارغة.", "Image shown when a collection is empty."),
+        description: t("البادئة لعناصر GIF.", "The image shown when a collection has no images."),
         type: OptionType.STRING,
         default: "https://c.tenor.com/YEG33HsLEaIAAAAC/parksandrec-oops.gif",
     },
     collectionsSortType: {
-        description: t("نوع الترتيب للمجموعات.", "Sort type for collections."),
+        description: t("البادئة لعناصر GIF.", "The type of sorting for collections."),
         type: OptionType.NUMBER,
         default: SortingOptions.NAME,
         hidden: true,
     },
     collectionsSortOrder: {
-        description: t("ترتيب الفرز للمجموعات.", "Sort order for collections."),
+        description: t("البادئة لعناصر GIF.", "The order of sorting for collections."),
         type: OptionType.STRING,
         default: "asc",
         hidden: true,
     },
     collectionsSort: {
         type: OptionType.COMPONENT,
-        description: t("تحديد طريقة ترتيب المجموعات.", "Choose how to sort collections."),
+        description: t("البادئة لعناصر GIF.", "Decide how to sort collections."),
         component: SortSettingsComponent,
     },
     importGifs: {
@@ -88,7 +90,7 @@ export const settings = definePluginSettings({
                     title: "Are you sure?",
                     body: "Importing collections will overwrite your current collections.",
                     confirmText: "Import",
-                    confirmColor: Button.Colors.RED,
+                    confirmColor: "danger",
                     cancelText: "Nevermind",
                     onConfirm: () => uploadGifCollections(),
                 }) : uploadGifCollections()}>
@@ -112,7 +114,7 @@ export const settings = definePluginSettings({
                     title: "Are you sure?",
                     body: "Resetting collections will remove all your collections.",
                     confirmText: "Reset",
-                    confirmColor: Button.Colors.RED,
+                    confirmColor: "danger",
                     cancelText: "Nevermind",
                     onConfirm: async () => {
                         await DataStore.set(DATA_COLLECTION_NAME, []);
@@ -129,7 +131,7 @@ function RadioOption({ name, value, checked, onChange, label }: { name: string; 
         <div className={cl("sort-option")}>
             <label className={cl("sort-label")}>
                 <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className={cl("sort-input")} />
-                {label}
+                <Text className={cl("sort-text")} tag="div" size="sm">{label}</Text>
             </label>
         </div>
     );

@@ -6,14 +6,15 @@
 
 import * as DataStore from "@api/DataStore";
 import { definePluginSettings } from "@api/Settings";
-import { HeadingSecondary } from "@components/Heading";
+import { Button } from "@components/Button";
+import { Heading } from "@components/Heading";
 import { OpenExternalIcon } from "@components/Icons";
 import { Paragraph } from "@components/Paragraph";
 import { copyToClipboard } from "@utils/clipboard";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
 import { OptionType } from "@utils/types";
-import { Button, Toasts } from "@webpack/common";
+import { showToast } from "@webpack/common";
 
 import { authorizeUser, deauthorizeUser } from "./auth";
 
@@ -23,42 +24,36 @@ export const settings = definePluginSettings({
     hideWarningCard: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("يخفي بطاقة التحذير في أعلى تبويب مكتبة الثيمات", "Hides the warning card at the top of the theme library tab"),
+        description: t("يخفي بطاقة التحذير في أعلى تبويب مكتبة الثيمات", "Hide the warning card displayed at the top of the theme library tab"),
         restartNeeded: false,
     },
     buttons: {
         type: OptionType.COMPONENT,
-        description: t("أزرار مكتبة الثيمات", "Theme library buttons"),
+        description: t("يخفي بطاقة التحذير في أعلى تبويب مكتبة الثيمات", "ThemeLibrary Buttons"),
         component: () => {
             const handleClick = async () => {
                 const token = await DataStore.get("ThemeLibrary_uniqueToken");
 
-                if (!token) return Toasts.show({
-                    message: "No token to copy, try authorizing first!",
-                    id: Toasts.genId(),
-                    type: Toasts.Type.FAILURE,
-                    options: {
-                        duration: 2.5e3,
-                        position: Toasts.Position.BOTTOM
-                    }
+                if (!token) return showToast({
+                    text: "No token to copy, try authorizing first!",
+                    variant: "critical",
+                    duration: 2.5e3,
+                    position: "bottom"
                 });
 
                 copyToClipboard(token);
 
-                Toasts.show({
-                    message: "Copied to Clipboard!",
-                    id: Toasts.genId(),
-                    type: Toasts.Type.SUCCESS,
-                    options: {
-                        duration: 2.5e3,
-                        position: Toasts.Position.BOTTOM
-                    }
+                showToast({
+                    text: "Copied to Clipboard!",
+                    variant: "success",
+                    duration: 2.5e3,
+                    position: "bottom"
                 });
             };
 
             return (
                 <section>
-                    <HeadingSecondary style={{ marginTop: 0, marginBottom: 8 }}>ThemeLibrary Auth</HeadingSecondary>
+                    <Heading tag="h3" style={{ marginTop: 0, marginBottom: 8 }}>ThemeLibrary Auth</Heading>
                     <div className={cl("button-grid")}>
                         <Button onClick={() => authorizeUser()}>
                             Authorize with ThemeLibrary
@@ -66,11 +61,11 @@ export const settings = definePluginSettings({
                         <Button onClick={handleClick}>
                             Copy ThemeLibrary Token
                         </Button>
-                        <Button color={Button.Colors.RED} onClick={() => deauthorizeUser()}>
+                        <Button variant="dangerPrimary" onClick={() => deauthorizeUser()}>
                             Deauthorize ThemeLibrary
                         </Button>
                     </div>
-                    <HeadingSecondary style={{ marginTop: 8, marginBottom: 8 }}>Theme Removal</HeadingSecondary>
+                    <Heading tag="h3" style={{ marginTop: 8, marginBottom: 8 }}>Theme Removal</Heading>
                     <Paragraph style={{ marginTop: 0, marginBottom: 8 }}> All Theme Authors are given credit in the theme info, no source has been modified, if you wish your theme to be removed anyway, open an Issue by clicking below.</Paragraph>
                     <div className={cl("button-grid")}>
                         <Button onClick={() => VencordNative.native.openExternal("https://github.com/Faf4a/plugins/issues/new?labels=removal&projects=&template=request_removal.yml&title=Theme+Removal")}>

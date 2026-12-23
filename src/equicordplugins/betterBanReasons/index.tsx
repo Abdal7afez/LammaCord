@@ -7,13 +7,14 @@
 import "./styles.css";
 
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import { Heading } from "@components/Heading";
 import { DeleteIcon, PlusIcon } from "@components/Icons";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
-import { Button, Select, TextInput, useState } from "@webpack/common";
+import { Select, TextInput, useState } from "@webpack/common";
 
 const cl = classNameFactory("vc-bbr-");
 
@@ -61,10 +62,9 @@ function ReasonsComponent() {
                     />
                     <Button
                         className={cl("remove-button")}
-                        color={Button.Colors.TRANSPARENT}
+                        variant="secondary"
                         onClick={() => update(reasons.filter((_, j) => j !== i))}
-                        look={Button.Looks.FILLED}
-                        size={Button.Sizes.MIN}
+                        size="min"
                     >
                         <DeleteIcon />
                     </Button>
@@ -83,8 +83,8 @@ function ReasonsComponent() {
                 <Button
                     onClick={() => update([...reasons, { text: "" }])}
                     className={cl("add-button")}
-                    size={Button.Sizes.LARGE}
-                    color={Button.Colors.TRANSPARENT}
+                    size="medium"
+                    variant="secondary"
                 >
                     <PlusIcon /> Add another reason
                 </Button>
@@ -95,20 +95,20 @@ function ReasonsComponent() {
 
 const settings = definePluginSettings({
     reasons: {
-        description: t("أسباب الحظر المخصصة الخاصة بك", "Your custom ban reasons"),
+        description: t("أسباب الحظر المخصصة الخاصة بك", "Your custom reasons"),
         type: OptionType.COMPONENT,
         default: [] as BanReason[],
         component: ReasonsComponent,
     },
     isTextInputDefault: {
         type: OptionType.BOOLEAN,
-        description: t('يعرض حقل نص بدلاً من قائمة الاختيار افتراضياً (مكافئ للنقر على "أخرى")', 'Show text input instead of dropdown by default (equivalent to clicking "Other")')
+        description: t("أسباب الحظر المخصصة الخاصة بك", "Shows a text input instead of a select menu by default. (Equivalent to clicking the \"Other\" option)")
     }
 });
 
 export default definePlugin({
     name: "BetterBanReasons",
-    get description() { return t("أنشئ أسباباً مخصصة لاستخدامها في نافذة الحظر، أو اعرض حقل نص افتراضياً بدلاً من الخيارات", "Create custom reasons for the ban dialog, or show a text input by default instead of the dropdown"); },
+    description: t("أسباب الحظر المخصصة الخاصة بك", "Create custom reasons to use in the Discord ban modal, and/or show a text input by default instead of the options."),
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Inbestigator, EquicordDevs.yonn2222],
 

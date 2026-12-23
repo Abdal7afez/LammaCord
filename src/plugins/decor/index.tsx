@@ -17,8 +17,8 @@ import { useAuthorizationStore } from "./lib/stores/AuthorizationStore";
 import { useCurrentUserDecorationsStore } from "./lib/stores/CurrentUserDecorationsStore";
 import { useUserDecorAvatarDecoration, useUsersDecorationsStore } from "./lib/stores/UsersDecorationsStore";
 import { settings } from "./settings";
-import { setAvatarDecorationModalPreview, setDecorationGridDecoration, setDecorationGridItem } from "./ui/components";
-import DecorSection from "./ui/components/DecorSection";
+import { setAvatarDecorationModalPreview, setDecorationGridDecoration, setDecorationGridItem, setDecorationTilePreview, setProfileEditorSection } from "./ui/components";
+import DecorSection, { DecorProfileEditorSection } from "./ui/components/DecorSection";
 
 export interface AvatarDecoration {
     asset: string;
@@ -27,9 +27,10 @@ export interface AvatarDecoration {
 
 export default definePlugin({
     name: "Decor",
-    get description() { return t("أنشئ واستخدم زخارف أفاتار مخصصة خاصة بك، أو اختر من بين القوالب الجاهزة.", "Create and use your own custom avatar decorations, or choose from ready-made templates."); },
+    description: t("أنشئ واستخدم زخارف أفاتار مخصصة خاصة بك، أو اختر من بين القوالب الجاهزة.", "Create and use your own custom avatar decorations, or pick your favorite from the presets."),
     tags: ["Appearance", "Customisation"],
     authors: [Devs.FieryFlames],
+    isModified: true,
     patches: [
         // Patch MediaResolver to return correct URL for Decor avatar decorations
         {
@@ -41,23 +42,53 @@ export default definePlugin({
         },
         // Patch profile customization settings to include Decor section
         {
-            find: "DefaultCustomizationSections",
+            find: "PROFILE_SIDEBAR_ITEM_WYSIWYG,",
             replacement: {
                 match: /(?<=#{intl::USER_SETTINGS_AVATAR_DECORATION}\)},"decoration"\),)/,
                 replace: "$self.DecorSection(),"
             }
+        },
+        // Profile editor: add a Decor section after Avatar & Decoration
+        {
+            find: "UserProfileModalV2EditingPanel",
+            replacement: [
+                // Get the section wrapper
+                {
+                    match: /function (\i)\(\i\){let{heading:\i,description:\i,children:\i,/,
+                    replace: "$self.ProfileEditorSection=$1;$&"
+                },
+                {
+                    match: /avatarDecorationErrorMessage:\i\}\),/,
+                    replace: "$&$self.DecorProfileEditorSection(),"
+                }
+            ]
+        },
+        {
+            find: "showPending:!0,avatarDecorationOverride:",
+            replacement: [
+                // Get the decoration tile preview
+                {
+                    match: /function (\i)\(\i\){let{user:\i,guildId:\i,isEmpty:/,
+                    replace: "$self.DecorationTilePreview=$1;$&"
+                },
+                // Always preview what the tile has, so Decor decorations never leak into it
+                {
+                    match: /(avatarDecorationOverride:\i\?\i:)\i\?(\i):void 0/,
+                    replace: "$1$2"
+                }
+            ]
         },
         // Decoration modal module
         {
             find: "80,onlyAnimateOnHoverOrFocus:!",
             replacement: [
                 {
-                    match: /(?<==)\i=>{let{children.{20,200}isSelected:\i.{0,5}\}=\i/,
-                    replace: "$self.DecorationGridItem=$&",
+                    match: /(?=function (\i)\(\i\){let{children.{20,200}isSelected:\i,\.\.\.\i\}=\i)/,
+                    replace: "$self.DecorationGridItem=$1;",
                 },
                 {
-                    match: /(?<==)\i=>{let{user:\i,avatarDecoration/,
-                    replace: "$self.DecorationGridDecoration=$&",
+                    match: /(?<=(?:(\i)=)?)(?:\i=>|function (\i)\(\i\)){let{user:\i,avatarDecoration/,
+                    replace: (m, arrowFunctionName, functionName) => `$self.DecorationGridDecoration=${arrowFunctionName ?? functionName}${arrowFunctionName ? "" : ";"}${m}`,
                 },
                 // Remove NEW label from decor avatar decorations
                 {
@@ -78,7 +109,7 @@ export default definePlugin({
                 // Use added hook
                 {
                     match: /(?<={avatarDecoration:).{1,20}?(?=,)(?<=avatarDecorationOverride:(\i).+?)/,
-                    replace: "$1??vcDecorAvatarDecoration??($&)"
+                    replace: "$1===void 0?vcDecorAvatarDecoration??($&):$1"
                 },
                 // Make memo depend on added hook
                 {
@@ -89,7 +120,7 @@ export default definePlugin({
         },
         // Current user area, at bottom of channels/dm list
         {
-            find: ".DISPLAY_NAME_STYLES_COACHMARK)",
+            find: "#{intl::USER_PROFILE_ACCOUNT_POPOUT_BUTTON_A11Y_LABEL}",
             replacement: [
                 // Use Decor avatar decoration hook
                 {
@@ -99,7 +130,6 @@ export default definePlugin({
             ]
         },
         ...[
-            "#{intl::GUILD_COMMUNICATION_DISABLED_ICON_TOOLTIP_BODY}", // Messages
             "#{intl::COLLECTIBLES_NAMEPLATE_PREVIEW_A11Y}", // Nameplate preview
             "#{intl::COLLECTIBLES_PROFILE_PREVIEW_A11Y}", // Avatar preview
         ].map(find => ({
@@ -114,7 +144,7 @@ export default definePlugin({
             find: "#{intl::PREMIUM_UPSELL_PROFILE_AVATAR_DECO_INLINE_UPSELL_DESCRIPTION}",
             replacement: [
                 {
-                    match: /(?<==)\i=>{let{user:\i,guildId:\i,avatarDecoration:/,
+                    match: /(?<==)function\(\i\){let{user:\i,guildId:\i,avatarDecoration:/,
                     replace: "$self.AvatarDecorationModalPreview=$&"
                 }
             ]
@@ -139,6 +169,14 @@ export default definePlugin({
 
     set DecorationGridDecoration(e: any) {
         setDecorationGridDecoration(e);
+    },
+
+    set ProfileEditorSection(e: any) {
+        setProfileEditorSection(e);
+    },
+
+    set DecorationTilePreview(e: any) {
+        setDecorationTilePreview(e);
     },
 
     set AvatarDecorationModalPreview(e: any) {
@@ -167,5 +205,6 @@ export default definePlugin({
         }
     },
 
+    DecorProfileEditorSection: ErrorBoundary.wrap(DecorProfileEditorSection, { noop: true }),
     DecorSection: ErrorBoundary.wrap(DecorSection, { noop: true })
 });

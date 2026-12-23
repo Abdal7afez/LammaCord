@@ -20,16 +20,15 @@ import { addMessageAccessory, removeMessageAccessory } from "@api/MessageAccesso
 import { updateMessage } from "@api/MessageUpdater";
 import { definePluginSettings } from "@api/Settings";
 import { getUserSettingLazy } from "@api/UserSettings";
-import { BaseText } from "@components/BaseText";
+import { Button } from "@components/Button";
+import { Span } from "@components/Span";
 import { Devs } from "@utils/constants.js";
 import { t } from "@utils/lammaCordI18n";
-import { classes } from "@utils/misc";
 import { Queue } from "@utils/Queue";
 import definePlugin, { OptionType } from "@utils/types";
 import { Channel, Message } from "@vencord/discord-types";
 import { findComponentByCodeLazy, findComponentLazy, findCssClassesLazy } from "@webpack";
 import {
-    Button,
     ChannelStore,
     Constants,
     GuildStore,
@@ -48,11 +47,12 @@ const messageCache = new Map<string, {
     fetched: boolean;
 }>();
 
+const getCacheKey = (channelId: string, messageId: string) => `${channelId}:${messageId}`;
+
 const Embed = findComponentLazy(m => m.prototype?.renderSuppressButton);
 const ChannelMessage = findComponentByCodeLazy("childrenExecutedCommand:", ".hideAccessories");
 let AutoModEmbed: ComponentType<any> = () => null;
 
-const SearchResultClasses = findCssClassesLazy("message", "searchResult");
 const EmbedClasses = findCssClassesLazy("embedAuthorIcon", "embedAuthor", "embedAuthor", "embedMargin");
 
 const MessageDisplayCompact = getUserSettingLazy("textAndImages", "messageDisplayCompact")!;
@@ -76,11 +76,11 @@ const messageFetchQueue = new Queue();
 
 const settings = definePluginSettings({
     messageBackgroundColor: {
-        description: t("لون خلفية الرسائل في الـ Embeds المتقدمة", "Background color of messages in rich embeds"),
+        description: t("لون خلفية الرسائل في الـ Embeds المتقدمة", "Background color for messages in rich embeds"),
         type: OptionType.BOOLEAN
     },
     automodEmbeds: {
-        description: t("استخدام تضمينات الـ automod بدلاً من التضمينات الغنية (أصغر حجماً لكن بمعلومات أقل)", "Use automod embeds instead of rich embeds (smaller but with less information)"),
+        description: t("لون خلفية الرسائل في الـ Embeds المتقدمة", "Use automod embeds instead of rich embeds (smaller but less info)"),
         type: OptionType.SELECT,
         options: [
             {
@@ -99,7 +99,7 @@ const settings = definePluginSettings({
         ]
     },
     listMode: {
-        description: t("استخدام قائمة المعرّفات كقائمة سوداء أو بيضاء", "Use the ID list as a blacklist or whitelist"),
+        description: t("لون خلفية الرسائل في الـ Embeds المتقدمة", "Whether to use ID list as blacklist or whitelist"),
         type: OptionType.SELECT,
         options: [
             {
@@ -114,7 +114,8 @@ const settings = definePluginSettings({
         ]
     },
     idList: {
-        description: t("معرّفات السيرفر/القناة/المستخدم لإدراجها في القائمة السوداء أو البيضاء (مفصولة بفواصل)", "Server/channel/user IDs to include in the blacklist or whitelist (comma-separated)"),
+        displayName: "ID List",
+        description: t("لون خلفية الرسائل في الـ Embeds المتقدمة", "Guild/channel/user IDs to blacklist or whitelist (separate with comma)"),
         type: OptionType.STRING,
         default: "",
         multiline: true,
@@ -129,17 +130,19 @@ const settings = definePluginSettings({
     }
 });
 
-async function fetchMessage(channelID: string, messageID: string) {
-    const cached = messageCache.get(messageID);
+async function fetchMessage(channelId: string, messageId: string) {
+    const cacheKey = getCacheKey(channelId, messageId);
+
+    const cached = messageCache.get(cacheKey);
     if (cached) return cached.message;
 
-    messageCache.set(messageID, { fetched: false });
+    messageCache.set(cacheKey, { fetched: false });
 
     const res = await RestAPI.get({
-        url: Constants.Endpoints.MESSAGES(channelID),
+        url: Constants.Endpoints.MESSAGES(channelId),
         query: {
             limit: 1,
-            around: messageID
+            around: messageId
         },
         retries: 2
     }).catch(() => null);
@@ -147,10 +150,12 @@ async function fetchMessage(channelID: string, messageID: string) {
     const msg = res?.body?.[0];
     if (!msg) return;
 
-    const message: Message = MessageStore.getMessages(msg.channel_id).receiveMessage(msg).get(msg.id);
+    if (msg.id !== messageId) return;
+
+    const message = MessageStore.getMessages(msg.channel_id).receiveMessage(msg).get(msg.id);
     if (!message) return;
 
-    messageCache.set(message.id, {
+    messageCache.set(cacheKey, {
         message,
         fetched: true
     });
@@ -229,31 +234,37 @@ function MessageEmbedAccessory({ message }: { message: Message; }) {
 
     const accessories = [] as (JSX.Element | null)[];
 
-    for (const [_, channelID, messageID] of message.content!.matchAll(messageLinkRegex)) {
-        if (embeddedBy.includes(messageID) || embeddedBy.length > 2) {
+    const seen = new Set<string>();
+    let count = 0;
+    for (const [_, channelId, messageId] of message.content!.matchAll(messageLinkRegex)) {
+        if (embeddedBy.includes(messageId) || embeddedBy.length > 2 || seen.has(messageId) || count >= 5) {
             continue;
         }
 
-        const linkedChannel = ChannelStore.getChannel(channelID);
+        seen.add(messageId);
+        count++;
+
+        const linkedChannel = ChannelStore.getChannel(channelId);
         if (!linkedChannel || (!linkedChannel.isPrivate() && !PermissionStore.can(PermissionsBits.VIEW_CHANNEL, linkedChannel))) {
             continue;
         }
 
         const { listMode, idList } = settings.store;
 
-        const isListed = [linkedChannel.guild_id, channelID, message.author.id].some(id => id && idList.includes(id));
+        const isListed = [linkedChannel.guild_id, channelId, message.author.id].some(id => id && idList.includes(id));
 
         if (listMode === "blacklist" && isListed) continue;
         if (listMode === "whitelist" && !isListed) continue;
 
-        let linkedMessage = messageCache.get(messageID)?.message;
+        const cacheKey = getCacheKey(channelId, messageId);
+        let linkedMessage = messageCache.get(cacheKey)?.message;
         if (!linkedMessage) {
-            linkedMessage ??= MessageStore.getMessage(channelID, messageID);
+            linkedMessage ??= MessageStore.getMessage(channelId, messageId);
             if (linkedMessage) {
-                messageCache.set(messageID, { message: linkedMessage, fetched: true });
+                messageCache.set(cacheKey, { message: linkedMessage, fetched: true });
             } else {
 
-                messageFetchQueue.unshift(() => fetchMessage(channelID, messageID)
+                messageFetchQueue.unshift(() => fetchMessage(channelId, messageId)
                     .then(m => m && updateMessage(message.channel_id, message.id))
                 );
                 continue;
@@ -295,15 +306,20 @@ function ChannelMessageEmbedAccessory({ message, channel }: MessageEmbedProps): 
                 rawDescription: "",
                 color: "var(--background-base-lower)",
                 author: {
-                    name: <BaseText size="xs" weight="medium" tag="span">
+                    name: <Span size="xs" weight="medium">
                         <span>{channelLabel} - </span>
                         {Parser.parse(channel.isDM() ? `<@${dmReceiver.id}>` : `<#${channel.id}>`)}
-                    </BaseText>,
+                    </Span>,
                     iconProxyURL: iconUrl
                 }
             }}
             renderDescription={() => (
-                <div key={message.id} className={classes(SearchResultClasses.message, settings.store.messageBackgroundColor && SearchResultClasses.searchResult)}>
+                <div key={message.id} style={!settings.store.messageBackgroundColor ? undefined : {
+                    backgroundColor: "var(--background-base-lower)",
+                    border: "1px solid var(--border-subtle)",
+                    borderRadius: "8px",
+                    paddingBottom: "8px",
+                }}>
                     <ChannelMessage
                         id={`message-link-embeds-${message.id}`}
                         message={message}
@@ -328,7 +344,7 @@ function AutomodEmbedAccessory(props: MessageEmbedProps): JSX.Element | null {
     return <AutoModEmbed
         channel={channel}
         childrenAccessories={
-            <BaseText size="xs" weight="medium" color="text-muted" tag="span" className={`${EmbedClasses.embedAuthor} ${EmbedClasses.embedMargin}`}>
+            <Span size="xs" weight="medium" color="text-muted" className={`${EmbedClasses.embedAuthor} ${EmbedClasses.embedMargin}`}>
                 {iconUrl && <img src={iconUrl} className={EmbedClasses.embedAuthorIcon} alt="" />}
                 <span>
                     <span>{channelLabel} - </span>
@@ -337,7 +353,7 @@ function AutomodEmbedAccessory(props: MessageEmbedProps): JSX.Element | null {
                         : Parser.parse(`<#${channel.id}>`)
                     }
                 </span>
-            </BaseText>
+            </Span>
         }
         compact={compact}
         content={
@@ -350,7 +366,7 @@ function AutomodEmbedAccessory(props: MessageEmbedProps): JSX.Element | null {
                     const { width, height } = computeWidthAndHeight(a.width, a.height);
                     return (
                         <div key={idx}>
-                            <img src={a.url} width={width} height={height} />
+                            <img src={a.proxyURL ?? a.url} width={width} height={height} />
                         </div>
                     );
                 })}
@@ -364,7 +380,7 @@ function AutomodEmbedAccessory(props: MessageEmbedProps): JSX.Element | null {
 
 export default definePlugin({
     name: "MessageLinkEmbeds",
-    get description() { return t("يُضيف معاينة لروابط الرسائل المحاطة بـ <>", "Adds a preview for message links wrapped in <>"); },
+    description: t("لون خلفية الرسائل في الـ Embeds المتقدمة", "Adds a preview to messages that link another message"),
     tags: ["Chat", "Appearance"],
     authors: [Devs.TheSun, Devs.Ven, Devs.RyanCaoDev],
     dependencies: ["MessageAccessoriesAPI", "MessageUpdaterAPI", "UserSettingsAPI"],

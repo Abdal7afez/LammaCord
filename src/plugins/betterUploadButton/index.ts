@@ -23,7 +23,7 @@ import definePlugin from "@utils/types";
 export default definePlugin({
     name: "BetterUploadButton",
     authors: [Devs.fawn, Devs.Ven],
-    get description() { return t("رفع ملف بنقرة واحدة، وفتح القائمة بنقرة اليمين", "Upload a file with one click, open the menu with right click"); },
+    description: t("رفع ملف بنقرة واحدة، وفتح القائمة بنقرة اليمين", "Upload with a single click, open menu with right click"),
     tags: ["Utility", "Shortcuts"],
     patches: [
         {

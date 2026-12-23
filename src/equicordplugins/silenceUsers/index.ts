@@ -13,22 +13,16 @@ import { FluxDispatcher } from "@webpack/common";
 const settings = definePluginSettings({
     mutedUserIds: {
         type: OptionType.STRING,
-        description: t("معرّفات مستخدمي Discord مفصولة بفواصل لكتم إشعاراتهم وشاراتهم.", "Comma-separated Discord user IDs to silence their notifications and badges."),
+        description: t("معرّفات مستخدمي Discord مفصولة بفواصل لكتم إشعاراتهم وشاراتهم.", "Comma-separated Discord user IDs to silence pings and server badges."),
         default: "",
         restartNeeded: false,
     },
 });
 
-let cachedMutedIds: Set<string> = new Set();
-let cachedMutedIdsRaw = "";
-
 function getMutedIds(): Set<string> {
-    const raw = settings.plain.mutedUserIds;
-    if (raw !== cachedMutedIdsRaw) {
-        cachedMutedIdsRaw = raw;
-        cachedMutedIds = new Set(raw.split(",").map(id => id.trim()).filter(Boolean));
-    }
-    return cachedMutedIds;
+    const { mutedUserIds } = settings.store;
+    const ids = mutedUserIds.split(",").map(id => id.trim()).filter(Boolean);
+    return new Set(ids);
 }
 
 function interceptor(event: any) {
@@ -62,8 +56,9 @@ function interceptor(event: any) {
 
 export default definePlugin({
     name: "SilenceUsers",
-    get description() { return t("يكتم تنبيهات @mention وعدادات شارات السيرفر من مستخدمين محددين. لا تتأثر الرسائل العادية والرسائل المباشرة.", "Silences @mention notifications and server badge counts from specific users. Regular messages and DMs are unaffected."); },
+    description: t("معرّفات مستخدمي Discord مفصولة بفواصل لكتم إشعاراتهم وشاراتهم.", "Silences @mention pings and server badge counts from specific users. Regular messages and DMs are untouched."),
     authors: [EquicordDevs.dka],
+    tags: ["Notifications"],
     settings,
     start() {
         FluxDispatcher.addInterceptor(interceptor);

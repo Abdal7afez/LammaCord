@@ -7,7 +7,7 @@
 import "./styles.css";
 
 import { findGroupChildrenByChildId } from "@api/ContextMenu";
-import { addServerListElement, removeServerListElement, ServerListRenderPosition } from "@api/ServerList";
+import { addServerListElement, removeServerListElement, ServerListItem, ServerListRenderPosition } from "@api/ServerList";
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs, EquicordDevs } from "@utils/constants";
@@ -15,7 +15,7 @@ import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { Channel } from "@vencord/discord-types";
-import { Menu, openModal,Tooltip, useEffect, useState } from "@webpack/common";
+import { Menu, openModal, useEffect, useState } from "@webpack/common";
 
 import { Boo, clearChannelFromGhost, getBooCount, getGhostedChannels, onBooCountChange } from "./Boo";
 import { getChannelDisplayName, GhostedUsersModal } from "./GhostedUsersModal";
@@ -26,7 +26,7 @@ export const cl = classNameFactory("vc-boo-");
 export const settings = definePluginSettings({
     showIndicator: {
         type: OptionType.BOOLEAN,
-        description: t("يعرض عداد الأشباح أعلى قائمة السيرفرات", "Show ghost counter above the server list"),
+        description: t("يعرض عداد الأشباح أعلى قائمة السيرفرات", "Show the ghost counter at the top of the server list"),
         default: true,
         restartNeeded: false
     },
@@ -38,12 +38,12 @@ export const settings = definePluginSettings({
     },
     ignoreGroupDms: {
         type: OptionType.BOOLEAN,
-        description: t("استبعاد جميع رسائل المجموعات من التشبيح", "Exclude all group DMs from ghosting"),
+        description: t("يعرض عداد الأشباح أعلى قائمة السيرفرات", "Exclude all group dms from ghosting"),
         default: false
     },
     exemptedChannels: {
         type: OptionType.STRING,
-        description: t("قائمة معرّفات القنوات المعفاة من التشبيح مفصولة بفواصل (انقر بزر الماوس الأيمن على قناة رسائل مباشرة لنسخ معرّفها)", "Comma-separated list of channel IDs exempt from ghosting (right-click a DM channel to copy its ID)"),
+        description: t("يعرض عداد الأشباح أعلى قائمة السيرفرات", "Comma-separated list of channel IDs to exempt from ghosting (right-click a DM channel to copy its ID)"),
         default: "",
         restartNeeded: false
     },
@@ -69,7 +69,6 @@ export const settings = definePluginSettings({
 
 function BooIndicator() {
     const [count, setCount] = useState(getBooCount());
-    const [showJumpscare, setShowJumpscare] = useState(false);
 
     useEffect(() => {
         const unsubscribe = onBooCountChange(newCount => {
@@ -81,7 +80,7 @@ function BooIndicator() {
         };
     }, []);
 
-    if (!settings.store.showIndicator && !showJumpscare) return null;
+    if (!settings.store.showIndicator) return null;
 
     const handleClick = () => {
         const ghostedChannels = getGhostedChannels();
@@ -109,24 +108,20 @@ function BooIndicator() {
         return `${ghostedChannels.length} Ghosted Users`;
     };
 
+    const Icon = () => (<IconGhost fill="currentColor"/>);
+
     return (
         <>
             {settings.store.showIndicator && getGhostedChannels().length > 0 && (
-                <div id={cl("container")}>
-                    <Tooltip text={getTooltipText()} position="right">
-                        {({ onMouseEnter, onMouseLeave }) => (
-                            <div
-                                id={cl("container")}
-                                className={cl("clickable")}
-                                onMouseEnter={onMouseEnter}
-                                onMouseLeave={onMouseLeave}
-                                onClick={handleClick}
-                            >
-                                {count} <IconGhost fill="currentColor" />
-                            </div>
-                        )}
-                    </Tooltip>
-                </div>
+                <ServerListItem
+                    id={cl("container")}
+                    icon={Icon}
+                    tooltip={getTooltipText()}
+                    badge={{
+                        count: count
+                    }}
+                    onClick={handleClick}
+                />
             )}
         </>
     );
@@ -145,9 +140,9 @@ function makeContextItem(props) {
 
 export default definePlugin({
     name: "Ghosted",
-    get description() { return t("يظهر شبح لطيف إذا لم تردّ على رسائلهم المباشرة", "Shows a ghost if you haven't replied to their DMs"); },
+    description: t("يعرض عداد الأشباح أعلى قائمة السيرفرات", "A cute ghost will appear if you don't answer their DMs"),
     tags: ["Chat", "Utility"],
-    authors: [EquicordDevs.vei, Devs.sadan, EquicordDevs.justjxke, EquicordDevs.iamme],
+    authors: [EquicordDevs.vei, Devs.sadan, EquicordDevs.justjxke, Devs.iamme],
     settings,
     dependencies: ["AudioPlayerAPI", "ServerListAPI"],
     contextMenus: {
@@ -181,9 +176,7 @@ export default definePlugin({
 
     renderIndicator() {
         return (
-            <ErrorBoundary noop>
-                <BooIndicator />
-            </ErrorBoundary>
+            <BooIndicator />
         );
     },
 

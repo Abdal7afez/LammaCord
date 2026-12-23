@@ -24,10 +24,11 @@ import { definePluginSettings } from "@api/Settings";
 import { CogWheel } from "@components/Icons";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
+import { sleep } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
 import { Guild } from "@vencord/discord-types";
-import { findByCodeLazy, findByPropsLazy, findStoreLazy, mapMangledModuleLazy } from "@webpack";
-import { ChannelStore, Menu, UserStore } from "@webpack/common";
+import { findByCodeLazy, findByPropsLazy, mapMangledModuleLazy } from "@webpack";
+import { ChannelStore, CollapsedVoiceChannelStore, Menu, SortedGuildStore, UserStore } from "@webpack/common";
 
 const { updateGuildNotificationSettings } = findByPropsLazy("updateGuildNotificationSettings");
 const { toggleShowAllChannels } = mapMangledModuleLazy(".onboardExistingMember(", {
@@ -37,17 +38,16 @@ const { toggleShowAllChannels } = mapMangledModuleLazy(".onboardExistingMember("
     }
 });
 const isOptInEnabledForGuild = findByCodeLazy(".COMMUNITY)||", ".isOptInEnabled(");
-const CollapsedVoiceChannelStore = findStoreLazy("CollapsedVoiceChannelStore");
 const collapsedChannels = findByPropsLazy("toggleCollapseGuild");
 
 const settings = definePluginSettings({
     guild: {
-        description: t("يكتم السيرفر تلقائياً", "Automatically mute the server"),
+        description: t("يكتم السيرفر تلقائياً", "Mute Guild automatically"),
         type: OptionType.BOOLEAN,
         default: true
     },
     messages: {
-        description: t("إعدادات إشعارات السيرفر", "Server notification settings"),
+        description: t("يكتم السيرفر تلقائياً", "Server Notification Settings"),
         type: OptionType.SELECT,
         options: [
             { label: "All messages", value: 0 },
@@ -57,54 +57,79 @@ const settings = definePluginSettings({
         ],
     },
     everyone: {
-        description: t("كتم @everyone و @here", "Mute @everyone and @here"),
+        description: t("يكتم السيرفر تلقائياً", "Suppress @everyone and @here"),
         type: OptionType.BOOLEAN,
         default: true
     },
     role: {
-        description: t("كتم جميع إشارات @الرتب", "Mute all @role mentions"),
+        description: t("يكتم السيرفر تلقائياً", "Suppress All Role @mentions"),
         type: OptionType.BOOLEAN,
         default: true
     },
     highlights: {
-        description: t("كتم التمييزات تلقائياً", "Automatically mute highlights"),
+        description: t("يكتم السيرفر تلقائياً", "Suppress Highlights automatically"),
         type: OptionType.BOOLEAN,
         default: true
     },
     events: {
-        description: t("كتم الفعاليات الجديدة تلقائياً", "Automatically mute new events"),
+        description: t("يكتم السيرفر تلقائياً", "Mute New Events automatically"),
         type: OptionType.BOOLEAN,
         default: true
     },
     showAllChannels: {
-        description: t("إظهار جميع القنوات تلقائياً", "Automatically show all channels"),
+        description: t("يكتم السيرفر تلقائياً", "Show all channels automatically"),
         type: OptionType.BOOLEAN,
         default: true
     },
     mobilePush: {
-        description: t("كتم إشعارات الدفع للجوال تلقائياً", "Automatically mute mobile push notifications"),
+        description: t("يكتم السيرفر تلقائياً", "Mute Mobile Push Notifications automatically"),
         type: OptionType.BOOLEAN,
         default: true
     },
     voiceChannels: {
-        description: t("إخفاء الأسماء في قنوات الصوت تلقائياً", "Automatically collapse voice channel names"),
+        description: t("يكتم السيرفر تلقائياً", "Hide names in Voice channels automatically"),
         type: OptionType.BOOLEAN,
         default: false
     }
 });
 
-const makeContextMenuPatch: (shouldAddIcon: boolean) => NavContextMenuPatchCallback = (shouldAddIcon: boolean) => (children, { guild }: { guild: Guild, onClose(): void; }) => {
-    if (!guild) return;
+const makeContextMenuPatch: (shouldAddIcon: boolean) => NavContextMenuPatchCallback = (shouldAddIcon: boolean) => (children, props: { guild?: Guild; folderId?: number; onClose(): void; }) => {
+    const { guild, folderId } = props;
 
-    const group = findGroupChildrenByChildId("privacy", children);
-    group?.push(
-        <Menu.MenuItem
-            label="Apply NewGuildSettings"
-            id="vc-newguildsettings-apply"
-            icon={shouldAddIcon ? CogWheel : void 0}
-            action={() => applyDefaultSettings(guild.id)}
-        />
-    );
+    if (guild) {
+        const group = findGroupChildrenByChildId("privacy", children);
+        if (!group) return;
+
+        group.push(
+            <Menu.MenuItem
+                label="Apply NewGuildSettings"
+                id="vc-newguildsettings-apply"
+                icon={shouldAddIcon ? CogWheel : void 0}
+                leadingAccessory={shouldAddIcon ? { type: "icon", icon: CogWheel } : void 0}
+                action={() => applyDefaultSettings(guild.id)}
+            />
+        );
+    }
+
+    if (folderId) {
+        const folder = SortedGuildStore.getGuildFolderById(folderId);
+
+        children.push(
+            <Menu.MenuItem
+                label="Apply NewGuildSettings to Folder"
+                id="vc-newguildsettings-apply-folder"
+                icon={shouldAddIcon ? CogWheel : void 0}
+                leadingAccessory={shouldAddIcon ? { type: "icon", icon: CogWheel } : void 0}
+                action={async () => {
+                    for (const guildId of folder.guildIds) {
+                        applyDefaultSettings(guildId);
+                        // you will be rate limited really fast so hopefully this avoids that
+                        await sleep(250);
+                    }
+                }}
+            />
+        );
+    }
 };
 
 function applyVoiceNameHidingToGuild(guildId: string) {
@@ -151,7 +176,7 @@ function applyDefaultSettings(guildId: string | null) {
 
 export default definePlugin({
     name: "NewGuildSettings",
-    get description() { return t("يُتيح ضبط الإعدادات الافتراضية لكل خادم تنضم إليه", "Allows setting default settings for every server you join"); },
+    description: t("يكتم السيرفر تلقائياً", "Automatically mute new servers and change various other settings upon joining"),
     tags: ["Servers", "Customisation"],
     searchTerms: ["MuteNewGuild", "mute", "server"],
     authors: [Devs.Glitch, Devs.Nuckyz, Devs.carince, Devs.Mopi, Devs.GabiRP],
@@ -164,14 +189,14 @@ export default definePlugin({
         {
             find: ",acceptInvite(",
             replacement: {
-                match: /INVITE_ACCEPT_SUCCESS.+?,(\i)=\i\?\.guild_id.+?;/,
+                match: /INVITE_ACCEPT_SUCCESS.+?,(\i)=null!=.+?;/,
                 replace: (m, guildId) => `${m}$self.applyDefaultSettings(${guildId});`
             }
         },
         {
             find: "{joinGuild:",
             replacement: {
-                match: /guildId:(\i),lurker:(\i).{0,20}}\)\);/,
+                match: /guildId:(\i),lurker:(\i).{0,20}}\);/,
                 replace: (m, guildId, lurker) => `${m}if(!${lurker})$self.applyDefaultSettings(${guildId});`
             }
         }

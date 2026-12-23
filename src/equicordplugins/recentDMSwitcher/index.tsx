@@ -8,11 +8,12 @@ import "./styles.css";
 
 import * as DataStore from "@api/DataStore";
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import { EquicordDevs, IS_MAC } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { makeRange, OptionType } from "@utils/types";
-import { Button, ChannelRouter, ChannelStore, closeModal, IconUtils, openModal,React, RelationshipStore, SelectedChannelStore, Toasts, UserStore } from "@webpack/common";
+import { ChannelRouter, ChannelStore, closeModal, IconUtils, openModal, React, RelationshipStore, SelectedChannelStore, showToast, UserStore } from "@webpack/common";
 
 const STORAGE_KEY = "RDMSwitch_history";
 
@@ -27,7 +28,7 @@ const cl = classNameFactory("vc-rdms-");
 const settings = definePluginSettings({
     visualStyle: {
         type: OptionType.SELECT,
-        description: t("نمط المؤشر البصري أثناء التنقل", "Visual indicator style while switching"),
+        description: t("نمط المؤشر البصري أثناء التنقل", "Visual indicator style while cycling"),
         options: [
             { label: "Overlay (Alt+Tab style)", value: "overlay", default: true },
             { label: "Toast (status message)", value: "toast" },
@@ -44,40 +45,40 @@ const settings = definePluginSettings({
     },
     amountOfUsers: {
         type: OptionType.SLIDER,
-        description: t("عدد المستخدمين المعروضين في التراكب", "Number of users shown in the overlay"),
+        description: t("نمط المؤشر البصري أثناء التنقل", "Number of users to show in overlay"),
         markers: makeRange(10, 50, 10),
         stickToMarkers: true,
         default: 20,
     },
     overlayRowLength: {
         type: OptionType.SLIDER,
-        description: t("عدد الرسائل المباشرة الأخيرة المعروضة في الصف", "Number of recent DMs shown in the row"),
+        description: t("نمط المؤشر البصري أثناء التنقل", "Number of recent DMs to show in row"),
         markers: [3, 4, 5, 6, 7],
         default: 5
     },
     overlayShowAvatars: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار الصور الشخصية في التراكب", "Show avatars in the overlay"),
+        description: t("نمط المؤشر البصري أثناء التنقل", "Show avatars in overlay"),
         default: true
     },
     toastDurationMs: {
         type: OptionType.SLIDER,
-        description: t("مدة إخفاء الإشعار المنبثق (بالميلي ثانية)", "Toast notification hide duration (in milliseconds)"),
+        description: t("نمط المؤشر البصري أثناء التنقل", "Toast hide delay (ms)"),
         markers: [300, 500, 600, 800, 1000, 1500, 2000],
         default: 600
     },
     clearRdms: {
         type: OptionType.COMPONENT,
-        description: t("أداة اختبار: مسح قائمة RDMS", "Test tool: clear RDMS history"),
+        description: t("نمط المؤشر البصري أثناء التنقل", "Testing utility: Clear RDMS list"),
         component: () => (
             <Button
-                color={Button.Colors.RED}
+                variant="dangerPrimary"
                 onClick={async () => {
                     rmdsDmChannelIds = [];
                     cycleSnapshot = [];
                     cycleIndex = -1;
                     await DataStore.set(STORAGE_KEY, []);
-                    Toasts.show({ id: Toasts.genId(), type: Toasts.Type.SUCCESS, message: "Cleared RDMS history" });
+                    showToast({ text: "Cleared RDMS history", variant: "success" });
                 }}>
                 "Clear RDMS History
             </Button>
@@ -85,7 +86,6 @@ const settings = definePluginSettings({
     }
 });
 
-let activeToastId: string | null = null;
 let overlayModalKey: string | null = null;
 let overlayRerender: (() => void) | null = null;
 
@@ -165,7 +165,6 @@ function endCycleSession() {
 
     cycleSnapshot = [];
     cycleIndex = -1;
-    activeToastId = null;
 
     const visEnd = (settings as any).store?.visualStyle;
     if (visEnd === "overlay") unmountOverlay();
@@ -320,18 +319,12 @@ function showCycleToast() {
     const id = cycleSnapshot[cycleIndex];
     if (!id) return;
     const { name } = getDisplayForChannel(id);
-    if (!activeToastId) activeToastId = Toasts.genId();
-    Toasts.show({
-        id: activeToastId,
-        message: `Switching to: ${name}`,
-        type: Toasts.Type.MESSAGE,
-        options: { position: Toasts.Position.BOTTOM, duration: settings.store.toastDurationMs }
-    });
+    showToast({ text: `Switching to: ${name}`, position: "bottom", duration: settings.store.toastDurationMs });
 }
 
 export default definePlugin({
     name: "RecentDMSwitcher",
-    get description() { return t("التنقل بين الرسائل المباشرة الأكثر استخداماً باستخدام Ctrl+Tab (Ctrl+Shift+Tab للعكس)", "Switch between most used DMs using Ctrl+Tab (Ctrl+Shift+Tab to reverse)"); },
+    description: t("نمط المؤشر البصري أثناء التنقل", "Ctrl+Tab between most recently used DMs (Ctrl+Shift+Tab reverse)"),
     tags: ["Chat", "Utility"],
     authors: [EquicordDevs.mmeta],
     settings,
@@ -370,7 +363,6 @@ export default definePlugin({
         suppressRdmsWhileCycling = false;
         cycleSnapshot = [];
         cycleIndex = -1;
-        activeToastId = null;
 
         const visEnd = (settings as any).store?.visualStyle;
         if (visEnd === "overlay") unmountOverlay();

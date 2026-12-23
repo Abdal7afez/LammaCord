@@ -16,8 +16,9 @@ function preventMiddleClick(e: MouseEvent) {
 
 export default definePlugin({
     name: "NoMiddleClickPaste",
-    get description() { return t("يعطّل اللصق بزر الفأرة الأوسط في Linux - لنظام Linux فقط", "Disables middle-click paste on Linux - Linux only"); },
+    description: t("يعطّل اللصق بزر الفأرة الأوسط في Linux - لنظام Linux فقط", "Disable Linux middle-click paste - Linux only"),
     authors: [Devs.Darxoon],
+    tags: ["Accessibility"],
     hidden: !IS_LINUX,
 
     start() {

@@ -29,7 +29,7 @@ export const reverseExtensionMap = Object.entries(extensionMap).reduce((acc, [ta
 export default definePlugin({
     name: "FixFileExtensions",
     authors: [Devs.thororen],
-    get description() { return t("يصلح امتدادات الملفات بإعادة تسميتها إلى صيغة مدعومة عند الإمكان", "Fixes file extensions by renaming them to a supported format when possible"); },
+    description: t("يصلح امتدادات الملفات بإعادة تسميتها إلى صيغة مدعومة عند الإمكان", "Fixes file extensions by renaming them to a compatible supported format if possible"),
     tags: ["Media", "Utility"],
     reporterTestable: ReporterTestable.None,
     patches: [

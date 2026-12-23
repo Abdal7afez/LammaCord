@@ -10,23 +10,15 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "ProfileSectionsAPI",
-    get description() { return t("واجهة برمجية لإضافة أقسام بالقرب من منطقة 'عضو منذ' في لوحات ملف المستخدم.", "An API for adding sections near the 'Member since' area in user profile panels."); },
+    description: t("واجهة برمجية لإضافة أقسام بالقرب من منطقة 'عضو منذ' في لوحات ملف المستخدم.", "API to add sections near the 'Member Since' area of user profile panels."),
     authors: [Devs.thororen],
     patches: [
         // dm user sidebar
         {
-            find: "#{intl::PROVISIONAL_ACCOUNT}),headingIcon:",
+            find: ".SIDEBAR,disableToolbar:",
             replacement: {
-                match: /(#{intl::USER_PROFILE_MEMBER_SINCE}\),.{0,100}userId:(\i\.id)}\)}\))/,
+                match: /(#{intl::USER_PROFILE_MEMBER_SINCE}\),.{0,100}userId:(\i\.id)\}\)\}\))(?=.{0,200}user:\i,widgets:)/,
                 replace: "$1,Vencord.Api.ProfileSections.renderProfileSections({userId:$2,isSideBar:true})",
-            }
-        },
-        // user profile modal
-        {
-            find: ",applicationRoleConnection:",
-            replacement: {
-                match: /(#{intl::USER_PROFILE_MEMBER_SINCE}\),.{0,100}userId:(\i\.id),.{0,100}}\)}\)),/,
-                replace: "$1,Vencord.Api.ProfileSections.renderProfileSections({userId:$2,isSideBar:false}),",
             }
         },
         // user profile modal v2

@@ -25,9 +25,10 @@ import TypingTweaksPlugin, { buildSeveralUsers } from "@plugins/typingTweaks";
 import { Devs } from "@utils/constants";
 import { getIntlMessage } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
+import { areArraysTheSame } from "@utils/react";
 import definePlugin, { OptionType } from "@utils/types";
 import { findComponentByCodeLazy } from "@webpack";
-import { GuildMemberStore, RelationshipStore, SelectedChannelStore, Tooltip, TypingStore, UserGuildSettingsStore, UserStore, UserSummaryItem, useStateFromStores } from "@webpack/common";
+import { GuildMemberStore, RelationshipStore, SelectedChannelStore, Tooltip, TypingStore, UserGuildSettingsStore, UsernameUtils, UserStore, UserSummaryItem, useStateFromStores } from "@webpack/common";
 
 const ThreeDots = findComponentByCodeLazy("Math.min(1,Math.max(", "dotRadius:");
 
@@ -38,20 +39,15 @@ const enum IndicatorMode {
 
 function getDisplayName(guildId: string, userId: string) {
     const user = UserStore.getUser(userId);
-    return GuildMemberStore.getNick(guildId, userId) ?? (user as any).globalName ?? user.username;
+    return GuildMemberStore.getNick(guildId, userId) ?? UsernameUtils.getName(user);
 }
 
 function TypingIndicator({ channelId, guildId }: { channelId: string; guildId: string; }) {
-    const typingUsers: Record<string, number> = useStateFromStores(
+    const typingUserIds = useStateFromStores(
         [TypingStore],
-        () => ({ ...TypingStore.getTypingUsers(channelId) }),
-        null,
-        (old, current) => {
-            const oldKeys = Object.keys(old);
-            const currentKeys = Object.keys(current);
-
-            return oldKeys.length === currentKeys.length && currentKeys.every(key => old[key] != null);
-        }
+        () => Object.keys(TypingStore.getTypingUsers(channelId)),
+        [channelId],
+        areArraysTheSame
     );
     const currentChannelId = useStateFromStores([SelectedChannelStore], () => SelectedChannelStore.getChannelId());
 
@@ -66,7 +62,7 @@ function TypingIndicator({ channelId, guildId }: { channelId: string; guildId: s
 
     const myId = UserStore.getCurrentUser()?.id;
 
-    const typingUsersArray = Object.keys(typingUsers).filter(id =>
+    const typingUsersArray = typingUserIds.filter(id =>
         id !== myId && !(RelationshipStore.isBlocked(id) && !settings.store.includeBlockedUsers) && !(RelationshipStore.isIgnored(id) && !settings.store.includeIgnoredUsers)
     );
     const [a, b, c] = typingUsersArray;
@@ -136,7 +132,7 @@ function TypingIndicator({ channelId, guildId }: { channelId: string; guildId: s
 const settings = definePluginSettings({
     includeCurrentChannel: {
         type: OptionType.BOOLEAN,
-        description: t("عرض مؤشر الكتابة للقناة المحددة حالياً", "Show the typing indicator for the currently selected channel"),
+        description: t("عرض مؤشر الكتابة للقناة المحددة حالياً", "Whether to show the typing indicator for the currently selected channel"),
         default: true
     },
     includeMutedChannels: {
@@ -167,7 +163,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "TypingIndicator",
-    get description() { return t("يعرض من يكتب في القنوات الأخرى", "Shows who is typing in other channels"); },
+    description: t("عرض مؤشر الكتابة للقناة المحددة حالياً", "Adds an indicator if someone is typing on a channel."),
     tags: ["Notifications", "Appearance", "Servers"],
     authors: [Devs.Nuckyz, Devs.fawn, Devs.Sqaaakoi],
     isModified: true,
@@ -175,18 +171,17 @@ export default definePlugin({
 
     patches: [
         {
-            // Normal channel.
-            find: "UNREAD_IMPORTANT:",
+            find: ".CHANNEL(void 0===",
             replacement: {
                 match: /\.Children\.count.+?:null(?<=,channel:(\i).+?)/,
                 replace: "$&,$self.TypingIndicator($1.id,$1.getGuildId())"
             }
         },
+        // Threads
         {
-            // Thread "spine" that shows in the left.
-            find: "M0 15H2c0 1.6569",
+            find: "collapsedMax:6,voiceStates:",
             replacement: {
-                match: /mentionsCount:\i.+?null(?<=channel:(\i).+?)/,
+                match: /\(\i,\{thread:(\i),countInVoice:.{0,200}?\]\}\)(?=\])/,
                 replace: "$&,$self.TypingIndicator($1.id,$1.getGuildId())"
             }
         }

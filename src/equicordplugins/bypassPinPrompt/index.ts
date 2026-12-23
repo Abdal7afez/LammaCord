@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "BypassPinPrompt",
-    get description() { return t("يتجاوز تأكيد التثبيت وفك التثبيت عند استخدام وظائف التثبيت", "Bypasses the pin and unpin confirmation when using pin functions"); },
+    description: t("يتجاوز تأكيد التثبيت وفك التثبيت عند استخدام وظائف التثبيت", "Bypass the pin prompt when using the pin functions"),
     tags: ["Shortcuts"],
     authors: [Devs.thororen],
     patches: [
@@ -22,7 +22,7 @@ export default definePlugin({
             find,
             replacement: [
                 {
-                    match: /(\i\.\i\.(unpin|pin)Message\(\i,\i\.id\)):\i\.\i\.confirm(Unpin|Pin)\(\i,\i\)/g,
+                    match: /(\i\.\i\.(?:unpin|pin)Message\(\i,\i\.id\)):\i\.\i\.confirm(?:Unpin|Pin)\(\i,\i\)/g,
                     replace: "$1:$1"
                 }
             ]

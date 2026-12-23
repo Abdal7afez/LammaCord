@@ -22,13 +22,13 @@ const presendObject: MessageSendListener = (channelId, msg) => {
 const settings = definePluginSettings({
     quickDisable: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل سريع. يوقف تعديل الرسائل دون الحاجة لإعادة تشغيل العميل.", "Quick disable. Stops message editing without needing to restart the client."),
+        description: t("تعطيل سريع. يوقف تعديل الرسائل دون الحاجة لإعادة تشغيل العميل.", "Quick disable. Turns off message modifying without requiring a client reload."),
         default: false,
     },
 
     blockedWords: {
         type: OptionType.STRING,
-        description: t("الكلمات التي لن يتم تكبيرها (مفصولة بفاصلة).", "Words that will not be capitalized (comma-separated)."),
+        description: t("تعطيل سريع. يوقف تعديل الرسائل دون الحاجة لإعادة تشغيل العميل.", "Words that will not be capitalized (comma separated)."),
         default: "",
     },
     // fixApostrophes is the only one that defaults to enabled because in the version before this one,
@@ -45,17 +45,17 @@ const settings = definePluginSettings({
     },
     fixCapitalization: {
         type: OptionType.BOOLEAN,
-        description: t("تكبير بداية الجمل.", "Capitalize the beginning of sentences."),
+        description: t("تعطيل سريع. يوقف تعديل الرسائل دون الحاجة لإعادة تشغيل العميل.", "Capitalize sentences."),
         default: false,
     },
     fixPunctuation: {
         type: OptionType.BOOLEAN,
-        description: t("إضافة علامات الترقيم للجمل.", "Add punctuation to sentences."),
+        description: t("تعطيل سريع. يوقف تعديل الرسائل دون الحاجة لإعادة تشغيل العميل.", "Punctate sentences."),
         default: false,
     },
     fixPunctuationFrequency: {
         type: OptionType.SLIDER,
-        description: t("تكرار وضع النقطة بالنسبة المئوية (قد يزعج بعض الناس كثيراً).", "Dot frequency percentage (may annoy some people)."),
+        description: t("تعطيل سريع. يوقف تعديل الرسائل دون الحاجة لإعادة تشغيل العميل.", "Percent period frequency (this majorly annoys some people)."),
         markers: makeRange(0, 100, 10),
         stickToMarkers: false,
         default: 100,
@@ -64,7 +64,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "PolishWording",
-    get description() { return t("يُعدّل رسائلك لجعلها أجمل وأفضل نحوياً. راجع الإعدادات", "Modifies your messages to make them prettier and better written. Check the settings"); },
+    description: t("تعطيل سريع. يوقف تعديل الرسائل دون الحاجة لإعادة تشغيل العميل.", "Tweaks your messages to make them look nicer and have better grammar. See settings"),
     dependencies: ["MessageEventsAPI"],
     tags: ["Chat"],
     authors: [Devs.Samwich, EquicordDevs.WKoA],

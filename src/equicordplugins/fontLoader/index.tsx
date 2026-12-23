@@ -6,12 +6,16 @@
 
 import "./styles.css";
 
-import { definePluginSettings, migratePluginSetting } from "@api/Settings";
+import { isPluginEnabled } from "@api/PluginManager";
+import { definePluginSettings } from "@api/Settings";
+import { managedStyleRootNode } from "@api/Styles";
+import { Button } from "@components/Button";
 import { Card } from "@components/Card";
-import { HeadingSecondary, HeadingTertiary } from "@components/Heading";
+import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { debounce } from "@shared/debounce";
 import { EquicordDevs } from "@utils/constants";
+import { createAndAppendStyle } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
 import { Margins } from "@utils/margins";
 import { classes } from "@utils/misc";
@@ -33,13 +37,8 @@ interface GoogleFontMetadata {
     }>;
 }
 
-const createGoogleFontUrl = (family: string, options = "") =>
-    `https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}${options}&display=swap`;
-
-const loadFontStyle = (url: string) => {
-    document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="${url}">`);
-    return document.createElement("style");
-};
+const fontImport = (family: string, weights: string) =>
+    `@import url("https://fonts.googleapis.com/css2?family=${encodeURIComponent(family)}:wght@${weights}&display=swap");`;
 
 async function searchGoogleFonts(query: string) {
     try {
@@ -71,47 +70,35 @@ async function searchGoogleFonts(query: string) {
     }
 }
 
-const preloadFont = (family: string) =>
-    loadFontStyle(createGoogleFontUrl(family, ":wght@400;700"));
+let fontStyle: HTMLStyleElement | null = null;
 
-let styleElement: HTMLStyleElement | null = null;
-
-const applyFont = async (fontFamily: string) => {
+function applyFont(fontFamily: string) {
     if (!fontFamily) {
-        styleElement?.remove();
-        styleElement = null;
+        fontStyle?.remove();
+        fontStyle = null;
         return;
     }
 
-    try {
-        if (!styleElement) {
-            styleElement = document.createElement("style");
-            document.head.appendChild(styleElement);
+    fontStyle ??= createAndAppendStyle("vc-fontloader", managedStyleRootNode);
+    fontStyle.textContent = `
+        ${fontImport(fontFamily, "300;400;500;600;700")}
+        * {
+            --font-primary: '${fontFamily}', sans-serif !important;
+            --font-display: '${fontFamily}', sans-serif !important;
+            --font-headline: '${fontFamily}', sans-serif !important;
+            ${settings.store.applyOnCodeBlocks ? `--font-code: '${fontFamily}', monospace !important;` : ""}
         }
-
-        loadFontStyle(createGoogleFontUrl(fontFamily, ":wght@300;400;500;600;700"));
-        styleElement.textContent = `
-            * {
-                --font-primary: '${fontFamily}', sans-serif !important;
-                --font-display: '${fontFamily}', sans-serif !important;
-                --font-headline: '${fontFamily}', sans-serif !important;
-                ${settings.store.applyOnCodeBlocks ? "--font-code: '${fontFamily}', monospace !important;" : ""}
-            }
-        `;
-    } catch (err) {
-        console.error("Failed to load font:", err);
-    }
-};
+    `;
+}
 
 function GoogleFontSearch({ onSelect }: { onSelect: (font: GoogleFontMetadata) => void; }) {
     const [query, setQuery] = React.useState("");
     const [results, setResults] = React.useState<GoogleFontMetadata[]>([]);
     const [loading, setLoading] = React.useState(false);
-    const previewStyles = React.useRef<HTMLStyleElement[]>([]);
+    const previewStyle = React.useRef<HTMLStyleElement | null>(null);
+    const { selectedFont } = settings.use(["selectedFont"]);
 
-    React.useEffect(() => () => {
-        previewStyles.current.forEach(style => style.remove());
-    }, []);
+    React.useEffect(() => () => previewStyle.current?.remove(), []);
 
     const debouncedSearch = debounce(async (value: string) => {
         setLoading(true);
@@ -122,8 +109,8 @@ function GoogleFontSearch({ onSelect }: { onSelect: (font: GoogleFontMetadata) =
         }
 
         const fonts = await searchGoogleFonts(value);
-        previewStyles.current.forEach(style => style.remove());
-        previewStyles.current = await Promise.all(fonts.map(f => preloadFont(f.family)));
+        previewStyle.current ??= createAndAppendStyle("vc-fontloader-previews", managedStyleRootNode);
+        previewStyle.current.textContent = fonts.map(f => fontImport(f.family, "400;700")).join("\n");
         setResults(fonts);
         setLoading(false);
     }, 300);
@@ -135,8 +122,24 @@ function GoogleFontSearch({ onSelect }: { onSelect: (font: GoogleFontMetadata) =
 
     return (
         <section>
-            <HeadingSecondary>Search Google Fonts</HeadingSecondary>
+            <Heading tag="h3" className={Margins.bottom8}>Search Google Fonts</Heading>
             <Paragraph className={Margins.bottom8}>Click on any font to apply it.</Paragraph>
+
+            {selectedFont && (
+                <div className={classes(Margins.bottom8, "eq-googlefonts-current")}>
+                    <Paragraph>Current font: <strong>{selectedFont}</strong></Paragraph>
+                    <Button
+                        variant="secondary"
+                        size="small"
+                        onClick={() => {
+                            settings.store.selectedFont = "";
+                            applyFont("");
+                        }}
+                    >
+                        Reset Font
+                    </Button>
+                </div>
+            )}
 
             <TextInput
                 value={query}
@@ -154,7 +157,7 @@ function GoogleFontSearch({ onSelect }: { onSelect: (font: GoogleFontMetadata) =
                             onClick={() => onSelect(font)}
                         >
                             <div className="eq-googlefonts-preview" style={{ fontFamily: font.family }}>
-                                <HeadingTertiary>{font.displayName}</HeadingTertiary>
+                                <Heading tag="h4">{font.displayName}</Heading>
                                 <Paragraph>The quick brown fox jumps over the lazy dog</Paragraph>
                             </div>
                             {font.authors?.length && (
@@ -170,51 +173,44 @@ function GoogleFontSearch({ onSelect }: { onSelect: (font: GoogleFontMetadata) =
     );
 }
 
-migratePluginSetting("FontLoader", "applyOnCodeBlocks", "applyOnClodeBlocks");
 const settings = definePluginSettings({
     selectedFont: {
         type: OptionType.STRING,
-        get description() { return t("الخط المحدد حالياً", "Currently selected font"); },
+        description: t("الخط المحدد حالياً", "Currently selected font"),
         default: "",
         hidden: true
     },
     fontSearch: {
         type: OptionType.COMPONENT,
-        get description() { return t("بحث واختيار خطوط Google Fonts", "Search and select Google Fonts"); },
+        description: t("بحث واختيار خطوط Google Fonts", "Search and select Google Fonts"),
         component: () => (
             <GoogleFontSearch
                 onSelect={font => {
                     settings.store.selectedFont = font.family;
-                    applyFont(font.family);
+                    if (isPluginEnabled("FontLoader")) applyFont(font.family);
                 }}
             />
         )
     },
     applyOnCodeBlocks: {
         type: OptionType.BOOLEAN,
-        get description() { return t("تطبيق الخط على كتل الكود", "Apply the font to code blocks"); },
+        description: t("تطبيق الخط على كتل الكود", "Apply the font to code blocks"),
         default: false
     }
 });
 
 export default definePlugin({
     name: "FontLoader",
-    get description() { return t("يحمّل أي خط من Google Fonts", "Loads any font from Google Fonts"); },
+    description: t("يحمّل أي خط من Google Fonts", "Loads any font from Google Fonts"),
     tags: ["Appearance", "Customisation"],
     authors: [EquicordDevs.vmohammad],
     settings,
 
-    async start() {
-        const savedFont = settings.store.selectedFont;
-        if (savedFont) {
-            await applyFont(savedFont);
-        }
+    start() {
+        applyFont(settings.store.selectedFont);
     },
 
     stop() {
-        if (styleElement) {
-            styleElement.remove();
-            styleElement = null;
-        }
+        applyFont("");
     }
 });

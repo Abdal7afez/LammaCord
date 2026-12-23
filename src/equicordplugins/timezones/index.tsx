@@ -8,16 +8,18 @@ import "./styles.css";
 
 import { NavContextMenuPatchCallback } from "@api/ContextMenu";
 import * as DataStore from "@api/DataStore";
-import { definePluginSettings } from "@api/Settings";
+import { showNotification } from "@api/Notifications";
+import { definePluginSettings, migratePluginSetting } from "@api/Settings";
+import { Button } from "@components/Button";
 import ErrorBoundary from "@components/ErrorBoundary";
-import { Devs, EquicordDevs } from "@utils/constants";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { Message, User } from "@vencord/discord-types";
 import { findByPropsLazy, findCssClassesLazy } from "@webpack";
-import { Button, Menu, openModal,showToast, Toasts, Tooltip, useEffect, UserStore, useState } from "@webpack/common";
+import { ChannelStore, Menu, openModal, showToast, Tooltip, useEffect, UserStore, useState } from "@webpack/common";
 
-import { deleteTimezone, getTimezone, loadDatabaseTimezones, setUserDatabaseTimezone } from "./database";
+import { DatabaseUrlNotice, deleteTimezone, getTimezone, loadDatabaseTimezones, setUserDatabaseTimezone } from "./database";
 import { SetTimezoneModal } from "./TimezoneModal";
 
 export let timezones: Record<string, string | null> = {};
@@ -43,21 +45,22 @@ const classes = findCssClassesLazy("timestamp", "compact", "contentOnly");
 const locale = findByPropsLazy("getLocale");
 
 export const settings = definePluginSettings({
-    "Show Own Timezone": {
+    showOwnTimezone: {
         type: OptionType.BOOLEAN,
-        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Shows your timezone in your profile and message headers"),
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Show your own timezone in profiles and message headers"),
         default: true
     },
 
-    "24h Time": {
+    twentyFourHourFormat: {
         type: OptionType.BOOLEAN,
-        description: t("عرض الوقت بتنسيق 24 ساعة", "Show time in 24-hour format"),
+        displayName: "24h Time",
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Show time in 24h format"),
         default: false
     },
 
     showTimezoneInfo: {
         type: OptionType.BOOLEAN,
-        description: t("عرض معلومات المنطقة الزمنية بجانب الوقت", "Show timezone information next to the time"),
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Show timezone info next to time"),
         default: true
     },
 
@@ -65,6 +68,12 @@ export const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         description: t("عرض الوقت في رؤوس الرسائل", "Show time in message headers"),
         default: true
+    },
+
+    recipientTimezoneInDms: {
+        type: OptionType.BOOLEAN,
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "In DMs, show the recipient's timezone on your messages"),
+        default: false
     },
 
     showProfileTime: {
@@ -75,24 +84,35 @@ export const settings = definePluginSettings({
 
     useDatabase: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل قاعدة البيانات للحصول على مناطق زمنية المستخدمين", "Enable the database to get user timezones"),
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Enable database for getting user timezones"),
         default: true
     },
 
     preferDatabaseOverLocal: {
         type: OptionType.BOOLEAN,
-        description: t("تفضيل قاعدة البيانات على التخزين المحلي للمناطق الزمنية", "Prefer the database over local storage for timezones"),
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Prefer database over local storage for timezones"),
         default: true
+    },
+
+    showLocalTimezone: {
+        type: OptionType.BOOLEAN,
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Show Local Timezone instead of just local"),
+        default: false,
     },
 
     databaseUrl: {
         type: OptionType.STRING,
-        description: t("رابط URL لقاعدة بيانات تخزين المناطق الزمنية", "URL for the timezone database"),
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Database URL for timezone storage"),
         default: "https://timezone.creations.works"
     },
 
+    databaseUrlPermission: {
+        type: OptionType.COMPONENT,
+        component: () => <DatabaseUrlNotice />
+    },
+
     setDatabaseTimezone: {
-        description: t("ضبط منطقتك الزمنية في قاعدة البيانات", "Set your timezone in the database"),
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Set your timezone on the database"),
         type: OptionType.COMPONENT,
         component: () => (
             <Button onClick={() => {
@@ -104,18 +124,18 @@ export const settings = definePluginSettings({
     },
 
     resetDatabaseTimezone: {
-        description: t("إعادة تعيين منطقتك الزمنية في قاعدة البيانات", "Reset your timezone in the database"),
+        description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Reset your timezone on the database"),
         type: OptionType.COMPONENT,
         component: () => (
             <Button
-                color={Button.Colors.RED}
+                variant="dangerPrimary"
                 onClick={async () => {
                     try {
                         await setUserDatabaseTimezone(UserStore.getCurrentUser().id, null);
                         await deleteTimezone();
                     } catch (error) {
                         console.error("Error resetting database timezone:", error);
-                        showToast("Failed to reset database timezone", Toasts.Type.FAILURE);
+                        showToast({ text: "Failed to reset database timezone", variant: "critical" });
                     }
                 }}
             >
@@ -135,7 +155,7 @@ export const settings = definePluginSettings({
 function getTime(timezone: string, timestamp: string | number, props: Intl.DateTimeFormatOptions = {}) {
     const date = new Date(timestamp);
     const formatter = new Intl.DateTimeFormat(locale.getLocale() ?? "en-US", {
-        hour12: !settings.store["24h Time"],
+        hour12: !settings.store.twentyFourHourFormat,
         timeZone: timezone,
         ...props
     });
@@ -196,12 +216,14 @@ const TimestampComponent = ErrorBoundary.wrap(({ userId, timestamp, type }: Prop
 
     if (settings.store.showTimezoneInfo) {
         const userTimezone = getSystemTimezone();
-        if (timezone === userTimezone) {
+        isLocal = timezone === userTimezone && !settings.store.showLocalTimezone;
+        if (isLocal) {
             displayTime = "local";
-            isLocal = true;
         } else {
             const timezoneInfo = getTimezoneAbbreviation(timezone, currentTime);
-            displayTime = `${shortTime} ${timezoneInfo || timezone}`;
+            const tz = timezoneInfo || timezone;
+            const hideLocalTime = isLocal && type === "message";
+            displayTime = hideLocalTime ? tz : `${shortTime} ${tz}`;
         }
     }
 
@@ -219,7 +241,6 @@ const TimestampComponent = ErrorBoundary.wrap(({ userId, timestamp, type }: Prop
     return (
         <Tooltip
             position="top"
-            // @ts-ignore
             delay={750}
             allowOverflow={false}
             spacing={8}
@@ -253,10 +274,12 @@ const userContextMenuPatch: NavContextMenuPatchCallback = (children, { user }: {
     children.push(<Menu.MenuSeparator />, setTimezoneItem);
 };
 
+migratePluginSetting("Timezones", "showOwnTimezone", "Show Own Timezone");
+migratePluginSetting("Timezones", "twentyFourHourFormat", "24h Time");
 export default definePlugin({
     name: "Timezones",
-    authors: [Devs.Aria, EquicordDevs.creations],
-    get description() { return t("يعرض التوقيت المحلي للمستخدمين في الملفات الشخصية ورؤوس الرسائل", "Displays users' local time in profiles and message headers"); },
+    authors: [Devs.Aria, Devs.creations],
+    description: t("يعرض منطقتك الزمنية في ملفك الشخصي ورؤوس الرسائل", "Shows the local time of users in profiles and message headers"),
     tags: ["Appearance", "Chat", "Utility"],
     contextMenus: {
         "user-context": userContextMenuPatch
@@ -265,10 +288,17 @@ export default definePlugin({
     patches: [
         // stolen from ViewIcons
         {
-            find: 'backgroundColor:"COMPLETE"',
+            find: 'backgroundColor:"COMPLETE"===',
             replacement: {
-                match: /(?<=backgroundImage.+?children:)!\i.{0,100}className:\i\.\i\}\)/,
-                replace: "[$self.renderProfileTimezone(arguments[0]),$&]"
+                match: /bannerSrc:\i,(?=backgroundColor:"COMPLETE")/,
+                replace: "$&user:arguments[0].user,"
+            }
+        },
+        {
+            find: '"--custom-cutout-radius":',
+            replacement: {
+                match: /(?<=children:\[)\i.{0,100}className:\i\.\i\}\)/,
+                replace: "$self.renderProfileTimezone(arguments[0]),$&"
             }
         },
         {
@@ -290,14 +320,14 @@ export default definePlugin({
                 const good = await loadDatabaseTimezones();
 
                 if (good) {
-                    showToast("Timezones refreshed successfully!", Toasts.Type.SUCCESS);
+                    showToast({ text: "Timezones refreshed successfully!", variant: "success" });
                 } else {
-                    showToast("Timezones Failed to refresh!", Toasts.Type.FAILURE);
+                    showToast({ text: "Timezones Failed to refresh!", variant: "critical" });
                 }
             }
             catch (error) {
                 console.error("Failed to refresh timezone:", error);
-                showToast("Failed to refresh timezones.", Toasts.Type.FAILURE);
+                showToast({ text: "Failed to refresh timezones.", variant: "critical" });
             }
         }
     },
@@ -309,24 +339,11 @@ export default definePlugin({
             await loadDatabaseTimezones();
 
             if (!settings.store.askedTimezone) {
-                showToast(
-                    "",
-                    Toasts.Type.MESSAGE,
-                    {
-                        duration: 10000,
-                        component: (
-                            <Button
-                                color={Button.Colors.GREEN}
-                                onClick={() => {
-                                    openModal(modalProps => <SetTimezoneModal userId={UserStore.getCurrentUser().id} modalProps={modalProps} database={true} />);
-                                }}
-                            >
-                                Want to save your timezone to the database? Click here to set it.
-                            </Button>
-                        ),
-                        position: Toasts.Position.BOTTOM
-                    }
-                );
+                showNotification({
+                    title: "Timezones",
+                    body: "Want to save your timezone to the database? Click here to set it.",
+                    onClick: () => openModal(modalProps => <SetTimezoneModal userId={UserStore.getCurrentUser().id} modalProps={modalProps} database={true} />)
+                });
                 settings.store.askedTimezone = true;
             }
         }
@@ -335,17 +352,32 @@ export default definePlugin({
     settings,
     getTime,
 
-    renderProfileTimezone: (props?: { user?: User; }) => {
+    renderProfileTimezone: props => {
         if (!settings.store.showProfileTime || !props?.user?.id) return null;
-        if (props.user.id === UserStore.getCurrentUser().id && !settings.store["Show Own Timezone"]) return null;
 
-        return <TimestampComponent userId={props.user.id} type="profile" />;
+        const userId = props.user.id;
+        if (userId === UserStore.getCurrentUser().id && !settings.store.showOwnTimezone) return null;
+
+        return <TimestampComponent userId={userId} type="profile" />;
     },
 
     renderMessageTimezone: (props?: { message?: Message; }) => {
-        if (!settings.store.showMessageHeaderTime || !props?.message) return null;
-        if (props.message.author.id === UserStore.getCurrentUser().id && !settings.store["Show Own Timezone"]) return null;
+        const { showMessageHeaderTime, recipientTimezoneInDms, showOwnTimezone } = settings.store;
+        if (!showMessageHeaderTime || !props?.message) return null;
 
-        return <TimestampComponent userId={props.message.author.id} timestamp={props.message.timestamp.toISOString()} type="message" />;
+        let userId = props.message.author.id;
+
+        if (userId === UserStore.getCurrentUser().id) {
+            const channel = ChannelStore.getChannel(props.message.channel_id);
+            const recipientId = channel?.isDM() ? channel.getRecipientId() : null;
+
+            if (recipientTimezoneInDms && recipientId) {
+                userId = recipientId;
+            } else if (!showOwnTimezone) {
+                return null;
+            }
+        }
+
+        return <TimestampComponent userId={userId} timestamp={props.message.timestamp.toISOString()} type="message" />;
     }
 });

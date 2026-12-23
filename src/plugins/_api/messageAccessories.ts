@@ -22,7 +22,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "MessageAccessoriesAPI",
-    get description() { return t("واجهة برمجية لإضافة ملحقات للرسائل", "API to add accessories to messages"); },
+    description: t("واجهة برمجية لإضافة ملحقات للرسائل", "API to add message accessories."),
     authors: [Devs.Cyn],
     patches: [
         {

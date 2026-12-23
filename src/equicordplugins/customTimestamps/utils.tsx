@@ -8,8 +8,8 @@ import "./style.css";
 
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Paragraph } from "@components/Paragraph";
-import { t } from "@utils/lammaCordI18n";
 import { findByCodeLazy, findComponentByCodeLazy } from "@webpack";
+import { t } from "@utils/lammaCordI18n";
 import { moment, useRef, UserStore, useState } from "@webpack/common";
 
 import customTimestamps from ".";
@@ -34,31 +34,31 @@ const populateMessagePrototype = findByCodeLazy("isProbablyAValidSnowflake", "me
 export const timeFormats: Record<string, TimeFormat> = {
     cozyFormat: {
         name: "Cozy mode",
-        description: t("صيغة الوقت للرسائل في الوضع المريح", "Time format for messages in cozy mode"),
+        description: t("صيغة الوقت للرسائل في الوضع المريح", "Time format to use in messages on cozy mode"),
         default: "[calendar]",
         offset: 0,
     },
     compactFormat: {
         name: "Compact mode",
-        description: t("تنسيق الوقت في الوضع المضغوط وعند التمرير فوق الرسائل", "Time format in compact mode and when hovering over messages"),
+        description: t("صيغة الوقت للرسائل في الوضع المريح", "Time format on compact mode and hovering messages"),
         default: "LT",
         offset: 0,
     },
     tooltipFormat: {
         name: "Tooltip",
-        description: t("تنسيق الوقت المستخدم في تلميحات الأدوات", "Time format used in tooltips"),
+        description: t("صيغة الوقت للرسائل في الوضع المريح", "Time format to use on tooltips"),
         default: "LLLL • [relative]",
         offset: 0,
     },
     ariaLabelFormat: {
         name: "Aria label",
-        description: t("تنسيق الوقت المستخدم في تسميات aria", "Time format used in aria labels"),
+        description: t("صيغة الوقت للرسائل في الوضع المريح", "Time format to use on aria labels"),
         default: "[calendar]",
         offset: 0,
     },
     sameDayFormat: {
         name: "Same day",
-        description: t("تنسيق [calendar] لليوم الحالي", "[calendar] format for the current day"),
+        description: t("صيغة الوقت للرسائل في الوضع المريح", "[calendar] format for today"),
         default: "[Today at] HH:mm:ss",
         offset: 0,
     },
@@ -70,7 +70,7 @@ export const timeFormats: Record<string, TimeFormat> = {
     },
     lastWeekFormat: {
         name: "Last week",
-        description: t("تنسيق [calendar] للأسبوع الماضي", "[calendar] format for the last week"),
+        description: t("صيغة الوقت للرسائل في الوضع المريح", "[calendar] format for within the last week"),
         default: "ddd DD.MM.YYYY HH:mm:ss",
         offset: -1000 * 60 * 60 * 24 * 6, // setting an offset of a week exactly pushes it into "older date" territory as soon as a second passes
     },
@@ -102,7 +102,7 @@ const DemoMessage = (props: { msgId, compact, message, date: Date | undefined, i
         </div>
     ) : <div className="vc-cmt-demo-message">
         <Paragraph>
-            {/* @ts-expect-error -- renderTimestamp is injected via patch and not in the module types */}
+            {/* @ts-ignore */}
             <b>Preview:</b> {customTimestamps.renderTimestamp(date, "cozy")}
         </Paragraph>
     </div>;

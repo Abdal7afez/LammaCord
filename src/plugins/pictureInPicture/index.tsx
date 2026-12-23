@@ -15,7 +15,7 @@ import { Tooltip } from "@webpack/common";
 
 const settings = definePluginSettings({
     loop: {
-        description: t("تشغيل فيديو PiP بشكل متكرر أم لا", "Whether to loop the PiP video or not"),
+        description: t("تشغيل فيديو PiP بشكل متكرر أم لا", "Whether to make the PiP video loop or not"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: false
@@ -24,7 +24,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "PictureInPicture",
-    get description() { return t("يُضيف دعم وضع Picture-in-Picture لمقاطع الفيديو", "Adds Picture-in-Picture mode support for videos"); },
+    description: t("تشغيل فيديو PiP بشكل متكرر أم لا", "Adds picture in picture to videos (next to the Download button)"),
     tags: ["Media", "Utility"],
     authors: [Devs.Lumap],
     settings,
@@ -66,16 +66,44 @@ export default definePlugin({
 
                             videoClone.loop = settings.store.loop;
                             videoClone.style.display = "none";
-                            videoClone.onleavepictureinpicture = () => videoClone.remove();
 
-                            function launchPiP() {
-                                videoClone.currentTime = video.currentTime;
-                                videoClone.requestPictureInPicture();
-                                video.pause();
-                                videoClone.play();
+                            let cleaned = false;
+                            function cleanup() {
+                                if (cleaned) return;
+                                cleaned = true;
+
+                                const { currentTime } = videoClone;
+
+                                videoClone.onloadedmetadata = null;
+                                videoClone.onleavepictureinpicture = null;
+
+                                videoClone.pause();
+                                videoClone.removeAttribute("src");
+                                videoClone.load();
+                                videoClone.remove();
+
+                                // resume original if still in the document
+                                if (video.isConnected) {
+                                    video.currentTime = currentTime;
+                                    video.play().catch(() => 0);
+                                }
                             }
 
-                            if (videoClone.readyState === 4 /* HAVE_ENOUGH_DATA */)
+                            videoClone.onleavepictureinpicture = cleanup;
+
+                            async function launchPiP() {
+                                try {
+                                    videoClone.currentTime = video.currentTime;
+                                    video.pause();
+                                    await videoClone.play();
+                                    await videoClone.requestPictureInPicture();
+                                } catch (err) {
+                                    console.error("Failed to enter Picture-in-Picture", err);
+                                    cleanup();
+                                }
+                            }
+
+                            if (videoClone.readyState >= 1)
                                 launchPiP();
                             else
                                 videoClone.onloadedmetadata = launchPiP;

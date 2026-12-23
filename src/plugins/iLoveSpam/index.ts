@@ -24,7 +24,7 @@ import definePlugin from "@utils/types";
 migratePluginSettings("IloveSpam", "iLoveSpam");
 export default definePlugin({
     name: "ILoveSpam",
-    get description() { return t("لا يُخفي رسائل المستخدمين المشتبه بهم كمرسلي سبام", "Does not hide messages from users suspected of being spammers"); },
+    description: t("لا يُخفي رسائل المستخدمين المشتبه بهم كمرسلي سبام", "Do not hide messages from 'likely spammers'"),
     tags: ["Utility", "Chat"],
     authors: [Devs.botato, Devs.Nyako],
     patches: [

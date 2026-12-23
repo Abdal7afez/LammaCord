@@ -39,7 +39,7 @@ const enum MentionOptions {
 const settings = definePluginSettings({
     shouldMention: {
         type: OptionType.SELECT,
-        description: t("الإشارة (@) في الرد بشكل افتراضي", "Whether to mention (@) by default when replying"),
+        description: t("الإشارة (@) في الرد بشكل افتراضي", "Ping reply by default"),
         options: [
             {
                 label: "Follow NoReplyMention plugin (if enabled)",
@@ -52,7 +52,7 @@ const settings = definePluginSettings({
     },
     ignoreBlockedAndIgnored: {
         type: OptionType.BOOLEAN,
-        description: t("تجاهل رسائل المستخدمين المحجوبين/المتجاهلين عند التنقل", "Ignore blocked/ignored users' messages when navigating"),
+        description: t("الإشارة (@) في الرد بشكل افتراضي", "Ignore messages by blocked/ignored users when navigating"),
         default: true
     }
 });
@@ -60,7 +60,7 @@ const settings = definePluginSettings({
 export default definePlugin({
     name: "QuickReply",
     authors: [Devs.fawn, Devs.Ven, Devs.pylix],
-    get description() { return t("يُتيح الرد السريع بالضغط على R دون فتح قائمة", "Enables quick reply by pressing R without opening a menu"); },
+    description: t("الإشارة (@) في الرد بشكل افتراضي", "Reply to (ctrl + up/down) and edit (ctrl + shift + up/down) messages via keybinds"),
     tags: ["Chat", "Shortcuts"],
     settings,
 

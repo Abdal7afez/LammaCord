@@ -20,54 +20,23 @@
         "target": "ESNEXT",
         "jsx": "preserve",
         "paths": {
-            "@main/*": [
-                "./src/main/*"
-            ],
-            "@api/*": [
-                "./src/api/*"
-            ],
-            "@components/*": [
-                "./src/components/*"
-            ],
-            "@debug/*": [
-                "./src/debug/*"
-            ],
-            "@utils/*": [
-                "./src/utils/*"
-            ],
-            "@plugins/*": [
-                "./src/plugins/*",
-                "./src/userplugins/*"
-            ],
-            "@userplugins/*": [
-                "./src/userplugins/*"
-            ],
-            "@shared/*": [
-                "./src/shared/*"
-            ],
-            "@webpack/common": [
-                "./src/webpack/common"
-            ],
-            "@webpack/common/*": [
-                "./src/webpack/common/*"
-            ],
-            "@webpack": [
-                "./src/webpack/webpack"
-            ],
-            "@webpack/patcher": [
-                "./src/webpack/patchWebpack"
-            ],
-            "@webpack/wreq.d": [
-                "./src/webpack/wreq.d"
-            ],
-            "@webpack/types": [
-                "./src/webpack/types"
-            ],
-            "@equicordplugins/*": [
-                "./src/equicordplugins/*"
-            ]
+            "@main/*": ["./src/main/*"],
+            "@api/*": ["./src/api/*"],
+            "@components/*": ["./src/components/*"],
+            "@debug/*": ["./src/debug/*"],
+            "@utils/*": ["./src/utils/*"],
+            "@plugins/*": ["./src/plugins/*", "./src/equicordplugins/*", "./src/userplugins/*"],
+            "@shared/*": ["./src/shared/*"],
+            "@webpack/common": ["./src/webpack/common"],
+            "@webpack/common/*": ["./src/webpack/common/*"],
+            "@webpack": ["./src/webpack/webpack"],
+            "@webpack/patcher": ["./src/webpack/patchWebpack"],
+            "@webpack/wreq.d": ["./src/webpack/wreq.d"],
+            "@webpack/types": ["./src/webpack/types"],
+            "@equicordplugins/*": ["./src/equicordplugins/*"]
         },
         "plugins": [
+            // Transform paths in output .d.ts files (Include this line if you output declarations files)
             {
                 "transform": "typescript-transform-paths",
                 "afterDeclarations": true
@@ -75,13 +44,23 @@
         ],
         "outDir": "who-fucking-cares-dude"
     },
-    "include": [
-        "src/**/*",
-        "browser/**/*",
-        "scripts/**/*",
-        "eslint.config.mjs"
-    ],
     "exclude": [
-        "src/userplugins"
-    ]
+        "src/components/ThemeSettings/**/*",
+        "src/equicordplugins/favouriteAnything/**/*",
+        "src/equicordplugins/messageBookmarks/**/*",
+        "src/equicordplugins/messageInsight/**/*",
+        "src/equicordplugins/moreStickers/**/*",
+        "src/equicordplugins/personalAnalytics/**/*",
+        "src/equicordplugins/spotifyActivityToggle/**/*",
+        "src/equicordplugins/commandPalette/**/*",
+        "src/equicordplugins/globalBadges/**/*",
+        "src/equicordplugins/musicControls/spotify/lyrics/providers/lrclibAPI/index.ts",
+        "src/equicordplugins/musicControls/spotify/lyrics/providers/SpotifyAPI/index.ts",
+        "src/equicordplugins/richPresence/services/listenbrainz.ts",
+        "src/equicordplugins/triviaAI/**/*",
+        "src/equicordplugins/equicordHelper/native.ts",
+        "src/userplugins/**/*",
+        "src/utils/themes/usercss/**/*"
+    ],
+    "include": ["src/**/*", "browser/**/*", "scripts/**/*"]
 }

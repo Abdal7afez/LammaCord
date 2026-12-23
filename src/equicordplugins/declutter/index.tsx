@@ -9,14 +9,13 @@ import "./style.css";
 import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings, migratePluginSetting } from "@api/Settings";
 import { Divider } from "@components/Divider";
-import { HeadingSecondary } from "@components/Heading";
+import { Heading } from "@components/Heading";
 import { Notice } from "@components/Notice";
 import decor from "@plugins/decor";
+import { Devs, EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
-import { Devs, EquicordDevs } from "@utils/index";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
-import { Alerts } from "@webpack/common";
 
 migratePluginSetting("Declutter", "removeShopAboveDms", "removeShopAboveDM");
 migratePluginSetting("Declutter", "removeQuestsAboveDms", "removeQuestsAboveDM");
@@ -30,7 +29,7 @@ export const settings = definePluginSettings({
     },
     removeAvatarDecoration: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة زخارف الصورة الرمزية.", "Remove avatar decorations."),
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove avatar decorations. This is/will be disabled if Decor is enabled."),
         default: false,
         disabled: () => isPluginEnabled("Decor"),
         restartNeeded: true,
@@ -43,13 +42,25 @@ export const settings = definePluginSettings({
     },
     removeProfileEffect: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة تأثيرات الحركة من الملف الشخصي عند فتحه.", "Remove profile animation effects when opened."),
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove profile animation effects on open."),
+        default: true,
+        restartNeeded: true,
+    },
+    removeProfileFrame: {
+        type: OptionType.BOOLEAN,
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove profile frames."),
         default: true,
         restartNeeded: true,
     },
     removeClanTag: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة شارات الفصيلة.", "Remove clan badges."),
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove clan tags."),
+        default: true,
+        restartNeeded: true,
+    },
+    removeDisplayNameStyles: {
+        type: OptionType.BOOLEAN,
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove animated/styled display names in the member list."),
         default: true,
         restartNeeded: true,
     },
@@ -57,7 +68,7 @@ export const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         description: t("عرض اسم المستخدم دائماً بدلاً من الحالة.", "Always show username instead of status."),
         default: true,
-        restartNeeded: true
+        restartNeeded: true,
     },
     accessibilityNotice: {
         type: OptionType.COMPONENT,
@@ -65,7 +76,7 @@ export const settings = definePluginSettings({
             <Notice.Info className={cl("accessibility-notice")}>
                 Discord already has a built-in username style option in Accessibility settings.
             </Notice.Info>
-        )
+        ),
     },
     friendsListHeader: {
         type: OptionType.COMPONENT,
@@ -73,13 +84,25 @@ export const settings = definePluginSettings({
     },
     removeShopAboveDms: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة المتاجر فوق قائمة الرسائل المباشرة.", "Remove the shop above the DM list."),
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove shops above DMs list."),
         default: false,
         restartNeeded: true,
     },
     removeQuestsAboveDms: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة المهام فوق قائمة الرسائل المباشرة.", "Remove quests above the DM list."),
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove quests above DMs list."),
+        default: false,
+        restartNeeded: true,
+    },
+    removeLibraryAboveDms: {
+        type: OptionType.BOOLEAN,
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove library above DMs list."),
+        default: false,
+        restartNeeded: true,
+    },
+    removeFamilyCenterAboveDms: {
+        type: OptionType.BOOLEAN,
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove family center above DMs list."),
         default: false,
         restartNeeded: true,
     },
@@ -89,7 +112,7 @@ export const settings = definePluginSettings({
     },
     removeServerBoostInfo: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة معلومات دعم السيرفر فوق قائمة القنوات.", "Remove server boost info above the channel list."),
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove server boost info above channel list."),
         default: true,
         restartNeeded: true,
     },
@@ -101,7 +124,7 @@ export const settings = definePluginSettings({
     },
     removeGiftButton: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة زر الهدية.", "Remove the gift button."),
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove gift button."),
         default: true,
         restartNeeded: true,
     },
@@ -113,15 +136,33 @@ export const settings = definePluginSettings({
     },
     removeAudioMenus: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة القوائم المجاورة لأزرار كتم الصوت وإلغاء تشغيل الصوت.", "Remove the menus next to the mute and deafen buttons."),
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove menus next to mute and deafen buttons."),
         default: true,
-        restartNeeded: true
+        restartNeeded: true,
     },
     removeButtonTooltips: {
         type: OptionType.BOOLEAN,
         description: t("إزالة تلميحات الأزرار.", "Remove button tooltips."),
         default: false,
-        restartNeeded: true
+        restartNeeded: true,
+    },
+    removeAccountPopoutBadges: {
+        type: OptionType.BOOLEAN,
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove badges from the account popout."),
+        default: false,
+        restartNeeded: true,
+    },
+    removeAccountPopoutOrbs: {
+        type: OptionType.BOOLEAN,
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove orbs from the account popout."),
+        default: false,
+        restartNeeded: true,
+    },
+    removeInvisibleWarning: {
+        type: OptionType.BOOLEAN,
+        description: t("إزالة زخارف الصورة الرمزية.", "Remove the invisible status warning from the account popout."),
+        default: false,
+        restartNeeded: true,
     },
 });
 
@@ -129,37 +170,40 @@ function SectionSeparator(title: string) {
     return (
         <div className={cl("section-separator")}>
             <Divider />
-            <HeadingSecondary className={cl("section-title")}>
+            <Heading tag="h3" className={cl("section-title")}>
                 {title}
-            </HeadingSecondary>
+            </Heading>
         </div>
     );
 }
 
 export default definePlugin({
     name: "Declutter",
-    get description() { return t("يُرتّب ديسكورد بإزالة عناصر واجهة المستخدم غير الأساسية كتأثيرات الملف الشخصي وتبويبات المتجر والدعم والمزيد.", "Tidies up Discord by removing non-essential UI elements like profile effects, shop tabs, boost info, and more."); },
+    description:
+        t("إزالة زخارف الصورة الرمزية.", "Cleans up Discord by removing non-essential UI elements like profile effects, shop tabs, boosts, and more."),
     tags: ["Appearance", "Customisation"],
-    authors: [EquicordDevs.Leon135, Devs.prism, Devs.Kyuuhachi],
+    authors: [EquicordDevs.Leon135, Devs.prism, Devs.Kyuuhachi, Devs.SomeAspy],
     start() {
-        if (isPluginEnabled("Decor") && settings.store.removeAvatarDecoration) {
+        if (isPluginEnabled("Decor") && settings.store.removeAvatarDecoration)
             settings.store.removeAvatarDecoration = false;
-            Alerts.show({
-                title: "Declutter",
-                body: "Avatar decoration removal has been disabled to prevent conflicts with Decor plugin.",
-                confirmText: "OK",
-                confirmVariant: "critical-primary"
-            });
-        }
     },
     settings,
     patches: [
         {
+            // Profile frame
+            find: "skuId,layers:null!=",
+            replacement: {
+                match: /(?=0!==\i.length&&\i\?\(0,)/,
+                replace: "null&&",
+            },
+            predicate: () => settings.store.removeProfileFrame,
+        },
+        {
             // Avatar decoration
             find: "isAvatarDecorationAnimating:",
             replacement: {
-                match: /(?<=\{avatarDecoration:.{0,40}?)(void 0!==\i\?\i:)\i(?=\)?,canAnimate:)/,
-                replace: "$1null"
+                match: /(?<=\{avatarDecoration:.{0,40}?)(void 0!==\i\?\i:)\i/,
+                replace: "$1null",
             },
             predicate: () => settings.store.removeAvatarDecoration && !isPluginEnabled(decor.name),
         },
@@ -168,18 +212,19 @@ export default definePlugin({
             find: "showCommunicationDisabledStyles",
             replacement: {
                 match: /null==\i\|\|\i\?null:\(0,\i\.jsxs?\)\("img",\{className:\i\.\i,src:\i,alt:" ","aria-hidden":!0\}\)/,
-                replace: "null"
+                replace: "null",
             },
             predicate: () => settings.store.removeAvatarDecoration && !isPluginEnabled(decor.name),
         },
         // User Area
         {
-            find: ".DISPLAY_NAME_STYLES_COACHMARK)",
+            find: "#{intl::USER_PROFILE_ACCOUNT_POPOUT_BUTTON_A11Y_LABEL}",
             replacement: [
                 {
                     match: /((\i)=\i\?\.avatarDecoration,\i=)\(0,\i\.\i\)\(\2\)/,
                     replace: "$1null",
-                    predicate: () => settings.store.removeAvatarDecoration && !isPluginEnabled(decor.name),
+                    predicate: () =>
+                        settings.store.removeAvatarDecoration && !isPluginEnabled(decor.name),
                 },
                 {
                     match: /(iconForeground:null!=\i\?\i\.\i:void 0,nameplate:)\i/g,
@@ -187,18 +232,28 @@ export default definePlugin({
                     predicate: () => settings.store.removeNameplate,
                 },
                 {
-                    match: /let\{ref:\i,speaking:\i,voiceDb:/,
+                    match: /let(?: \i,\i,)?\{ref:\i,speaking:\i,playingSoundboard:\i,voiceDb:/,
                     replace: "arguments[0].nameplate=null;$&",
                     predicate: () => settings.store.removeNameplate,
-                }
+                },
             ],
         },
         {
             // Nameplate
             find: ".MINI_PREVIEW,[",
             replacement: {
-                match: /function \i\((\i)\)\{(?=let.{1,5}\{nameplate:\i,)/,
-                replace: '$&if($1.placement!=="preview"&&$1.placement!=="mini_preview")return null;'
+                match: /(?<=useReducedMotion\),.{0,50})useRef\(null==\i\);/,
+                replace:
+                    '$&if(arguments[0].placement!=="preview"&&arguments[0].placement!=="mini_preview")return null;',
+            },
+            predicate: () => settings.store.removeNameplate,
+        },
+        {
+            // Nameplate palette
+            find: ',darkBackground:"",lightBackground:""',
+            replacement: {
+                match: /(?<=lightBackground:""\},.{0,5},\i:)\i/,
+                replace: "{}",
             },
             predicate: () => settings.store.removeNameplate,
         },
@@ -206,8 +261,8 @@ export default definePlugin({
             // Profile banner animation effect
             find: "bannerAdjustment,isHovering",
             replacement: {
-                match: /\i=(\i)=>\{(?=.{0,50}\.useReducedMotion\))/,
-                replace: "$&if(!$1.shopPreview)return null;"
+                match: /\i=function\((\i)\)\{(?=.{0,50}\.useReducedMotion\))/,
+                replace: "$&if(!$1.shopPreview)return null;",
             },
             predicate: () => settings.store.removeProfileEffect,
         },
@@ -215,19 +270,59 @@ export default definePlugin({
             // Clan tag
             find: ".GuildFeatures.GUILD_TAGS)",
             replacement: {
-                match: /(?<=\.profile\?\.badge.{0,50}\i\)\{)/,
-                replace: "return false;"
+                match: /return null!=\i&&null!=\i&&!\i\}/,
+                replace: "return false}",
             },
             predicate: () => settings.store.removeClanTag,
         },
         {
+            // Display name styles in member list
+            find: "#{intl::GUILD_OWNER}),children:",
+            replacement: [
+                {
+                    match: /(\i)=\(0,\i\.\i\)\(\{userId:\i\?\.id,guildId:\i\}\)/,
+                    replace: "$1=null",
+                },
+                {
+                    match: /animateRoleGradient:\i/,
+                    replace: "animateRoleGradient:false",
+                },
+                {
+                    match: /colorStrings:\i,/,
+                    replace: "",
+                },
+            ],
+            predicate: () => settings.store.removeDisplayNameStyles,
+        },
+        {
             // Always show username
-            find: ".DISPLAY_NAME_STYLES_COACHMARK)",
+            find: "#{intl::USER_PROFILE_ACCOUNT_POPOUT_BUTTON_A11Y_LABEL}",
             replacement: {
                 match: /hoverText:(\i),forceHover:\i,children:/g,
-                replace: "hoverText:$1,forceHover:!0,children:"
+                replace: "hoverText:$1,forceHover:!0,children:",
             },
-            predicate: () => settings.store.alwaysShowUsername
+            predicate: () => settings.store.alwaysShowUsername,
+        },
+        {
+            // Account popout
+            find: "#{intl::L99HQm::raw}",
+            replacement: [
+                {
+                    match: /(?=(?:\i&&)?\(0,\i\.jsxs?\)\(\i,\{action:"PRESS_VIEW_BADGES")/,
+                    replace: "false&&",
+                    predicate: () => settings.store.removeAccountPopoutBadges,
+                },
+                {
+                    match: /(?=\i&&\(0,\i\.jsxs?\)\(\i,\{popoutContainerRef:\i,scrollerRef:)/,
+                    replace: "false&&",
+                    predicate: () => settings.store.removeAccountPopoutOrbs,
+                },
+                {
+                    match: /(?=\i\.length>0&&\i&&\(0,\i\.jsxs?\)\(\i\.\i,\{text:\i\.intl\.string\(\i\.t#{intl::L99HQm::raw}\))/,
+                    replace: "false&&",
+                    predicate: () => settings.store.removeInvisibleWarning,
+                },
+            ],
         },
         {
             // Button tooltips in user area
@@ -237,19 +332,19 @@ export default definePlugin({
                     // Button tooltips
                     match: /:\{tooltipText:\i\};/,
                     replace: ":{tooltipText:void 0};",
-                    predicate: () => settings.store.removeButtonTooltips
+                    predicate: () => settings.store.removeButtonTooltips,
                 },
                 {
                     // Audio menus
                     match: /(?<=#{intl::MUTE}\),)className:\i\.\i,/,
                     replace: "",
-                    predicate: () => settings.store.removeAudioMenus
+                    predicate: () => settings.store.removeAudioMenus,
                 },
                 {
                     // Audio menus
                     match: /,\(0,\i\.jsxs?\)\(\i\.\i,\{.{0,600}#{intl::ACCOUNT_INPUT_OPTIONS}\)\}\)(?=\])/,
                     replace: "",
-                    predicate: () => settings.store.removeAudioMenus
+                    predicate: () => settings.store.removeAudioMenus,
                 },
             ],
         },
@@ -261,20 +356,20 @@ export default definePlugin({
                     // Button tooltips
                     match: /(?<=role:"switch",)tooltipText:\i\}/,
                     replace: "tooltipText:void 0}",
-                    predicate: () => settings.store.removeButtonTooltips
+                    predicate: () => settings.store.removeButtonTooltips,
                 },
                 {
                     // Audio menus
                     match: /(?<=#{intl::DEAFEN}\),)className:\i\.\i,/,
                     replace: "",
-                    predicate: () => settings.store.removeAudioMenus
+                    predicate: () => settings.store.removeAudioMenus,
                 },
                 {
                     // Audio menus
                     match: /,\(0,\i\.jsxs?\)\(\i\.\i,\{.{0,650}#{intl::ACCOUNT_OUTPUT_OPTIONS}\)\}\)(?=\])/,
                     replace: "",
-                    predicate: () => settings.store.removeAudioMenus
-                }
+                    predicate: () => settings.store.removeAudioMenus,
+                },
             ],
         },
         {
@@ -282,12 +377,12 @@ export default definePlugin({
             find: "#{intl::USER_SETTINGS_WITH_BUILD_OVERRIDE}",
             replacement: {
                 match: /tooltipText:\i,tooltipPositionKey/,
-                replace: "tooltipText:void 0,tooltipPositionKey"
+                replace: "tooltipText:void 0,tooltipPositionKey",
             },
-            predicate: () => settings.store.removeButtonTooltips
+            predicate: () => settings.store.removeButtonTooltips,
         },
         {
-            // Above DMs section, shops and quests
+            // Above DMs section
             find: 'tutorialId:"direct-messages"',
             replacement: [
                 {
@@ -298,13 +393,22 @@ export default definePlugin({
                 {
                     match: /NAVIGATION_LINK\}\}\},"discord-shop"\)/,
                     replace: "$&&&undefined",
-                    predicate: () => settings.store.removeShopAboveDms
-
+                    predicate: () => settings.store.removeShopAboveDms,
                 },
                 {
-                    match: /\.QUEST_HOME\},"quests"\)/,
+                    match: /\.QUEST_HOME\)\},"quests"\)/,
                     replace: "$&&&undefined",
-                    predicate: () => settings.store.removeQuestsAboveDms
+                    predicate: () => settings.store.removeQuestsAboveDms,
+                },
+                {
+                    match: /\.APPLICATION_LIBRARY\)\},"library"\)/,
+                    replace: "$&&&undefined",
+                    predicate: () => settings.store.removeLibraryAboveDms,
+                },
+                {
+                    match: /\.FAMILY_CENTER\)\},"family-center"\)/,
+                    replace: "$&&&undefined",
+                    predicate: () => settings.store.removeFamilyCenterAboveDms,
                 },
             ],
         },
@@ -327,8 +431,8 @@ export default definePlugin({
             // Channel list server boost progress bar
             find: "useGuildActionRow",
             replacement: {
-                match: /(GUILD_NEW_MEMBER_ACTIONS_PROGRESS_BAR\)):(\i(?:\.premiumProgressBarEnabled)?)/,
-                replace: "$1:null"
+                match: /(GUILD_NEW_MEMBER_ACTIONS_PROGRESS_BAR\)):\i(?:\.premiumProgressBarEnabled)?/,
+                replace: "$1:null",
             },
             predicate: () => settings.store.removeServerBoostInfo,
         },
@@ -336,14 +440,14 @@ export default definePlugin({
             // Billing settings
             find: ".BILLING_SECTION,",
             replacement: {
-                match: /(?<=#{intl::BILLING}\),buildLayout:\(\)=>)\[.+?\]/,
-                replace: "[]",
+                match: /(\.BILLING_SECTION.{0,50}buildLayout:\(\)=>\[).{0,15}?\]/,
+                replace: "$1]",
             },
             predicate: () => settings.store.removeBillingSettings,
         },
         {
             // Gift button
-            find: '"sticker")',
+            find: '"sticker"))',
             replacement: {
                 match: /&&\i\.push\(\([^&]*?,"gift"\)\)/,
                 replace: "",
@@ -354,8 +458,8 @@ export default definePlugin({
             // Emoji list
             find: "#{intl::EMOJI_PICKER_EXPAND_EMOJI_SECTION}),size:",
             replacement: {
-                match: /(\i)=\i\|\|!\i&&\i.\i.isEmojiCategoryNitroLocked\(\{[^}]*\}\);/,
-                replace: "$&$1||"
+                match: /(\i)=!\i&&\(\i\|\|!\i&&\i\.\i\.isEmojiCategoryNitroLocked\(\{[^}]*\}\)\);/,
+                replace: "$&$1||",
             },
             predicate: () => settings.store.removeUnavailableEmojiPicker,
         },
@@ -364,9 +468,9 @@ export default definePlugin({
             find: "#{intl::EMOJI_CATEGORY_TOP_GUILD_EMOJI},{guildName:",
             replacement: {
                 match: /(?<=(\i)\.unshift\((\i)\):)(?=\1\.push\(\2\))/,
-                replace: "$2.isNitroLocked||"
+                replace: "$2.isNitroLocked||",
             },
             predicate: () => settings.store.removeUnavailableEmojiPicker,
-        }
+        },
     ],
 });

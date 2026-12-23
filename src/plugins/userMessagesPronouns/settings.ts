@@ -28,7 +28,7 @@ export const enum PronounsFormat {
 export const settings = definePluginSettings({
     pronounsFormat: {
         type: OptionType.SELECT,
-        description: t("صيغة عرض الضمائر في الدردشة", "The format for displaying pronouns in chat"),
+        description: t("صيغة عرض الضمائر في الدردشة", "The format for pronouns to appear in chat"),
         options: [
             {
                 label: "Lowercase",
@@ -43,7 +43,7 @@ export const settings = definePluginSettings({
     },
     showSelf: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل أو تعطيل عرض الضمائر الخاصة بك", "Enable or disable showing your own pronouns"),
+        description: t("صيغة عرض الضمائر في الدردشة", "Enable or disable showing pronouns for yourself"),
         default: true
     }
 });

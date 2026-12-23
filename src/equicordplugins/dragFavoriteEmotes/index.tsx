@@ -45,7 +45,7 @@ type EmojiDescriptor = {
 export default definePlugin({
     name: "DragFavoriteEmotes",
     authors: [EquicordDevs.PWall],
-    get description() { return t("يتيح إعادة ترتيب الإيموجي المفضلة بالسحب والإفلات", "Allows reordering favorite emotes by drag and drop"); },
+    description: t("يتيح إعادة ترتيب الإيموجي المفضلة بالسحب والإفلات", "Adds the ability to change the order of your favorite emotes"),
     tags: ["Customisation", "Chat", "Emotes"],
     patches: [
         {
@@ -53,10 +53,10 @@ export default definePlugin({
             replacement: [
                 {
                     match: /(ref:\i,children:)(\(0,\i.jsxs?\)\(\i)/,
-                    replace: "$1arguments[0]?.collected?.isDragging?$self.dragItem():$2",
+                    replace: "$1arguments[0]?.collected?.isDragging?$self.renderDragItem():$2",
                 },
                 {
-                    match: /\[(\i\.\i)\](?=.{0,5}\[\i\?\?)/,
+                    match: /\[(\i\.\i)\](?=:\i,\[\i\?\?""\])/,
                     replace: '[arguments[0].collected.isDragging?"":$1]',
                 },
                 {
@@ -73,11 +73,11 @@ export default definePlugin({
                 },
                 {
                     match: /(delay:200,children:)(\i)/,
-                    replace: "$1[$2,$self.wrapper(arguments[0]?.descriptor)]",
+                    replace: "$1[$2,$self.renderWrapper(arguments[0]?.descriptor)]",
                 },
                 {
                     match: /(delay:200,children:.{0,100}\}\):)(\i)\)/,
-                    replace: "$1[$2,$self.wrapper(arguments[0]?.descriptor)])",
+                    replace: "$1[$2,$self.renderWrapper(arguments[0]?.descriptor)])",
                 },
             ],
         },
@@ -125,12 +125,12 @@ export default definePlugin({
             }
         }), [emoji]);
     },
-    dragItem() {
+    renderDragItem() {
         return (
             <span className={classes(cl("item"), imgCls.imageLoading)} />
         );
     },
-    wrapper(emoji: EmojiDescriptor) {
+    renderWrapper(emoji: EmojiDescriptor) {
         const [collected, drop] = this.drop(emoji);
         const ref: React.RefObject<null | HTMLElement> = useRef(null);
         useLayoutEffect(() => {

@@ -23,7 +23,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "Unindent",
-    get description() { return t("يزيل المسافات البادئة من كتل الكود", "Removes indentation from code blocks"); },
+    description: t("يزيل المسافات البادئة من كتل الكود", "Trims leading indentation from codeblocks"),
     dependencies: ["MessageEventsAPI"],
     tags: ["Chat", "Utility"],
     authors: [Devs.Ven],
@@ -34,6 +34,13 @@ export default definePlugin({
             replacement: {
                 match: /,content:([^,]+),inQuote/,
                 replace: (_, content) => `,content:$self.unindent(${content}),inQuote`
+            }
+        },
+        {
+            find: "code_block:function(",
+            replacement: {
+                match: /code_block:function\(\i\)\{let\{language:\i,content:(\i)\}=\i;/,
+                replace: "$&$1=$self.unindent($1);"
             }
         }
     ],

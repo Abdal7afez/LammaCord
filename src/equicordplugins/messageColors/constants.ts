@@ -23,7 +23,7 @@ export const enum BlockDisplayType {
 export const settings = definePluginSettings({
     renderType: {
         type: OptionType.SELECT,
-        description: t("طريقة عرض الألوان", "Color display method"),
+        description: t("طريقة عرض الألوان", "How to render colors"),
         options: [
             {
                 label: "Text color",
@@ -42,7 +42,7 @@ export const settings = definePluginSettings({
     },
     enableShortHexCodes: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل أكواد hex المكونة من 3 أحرف مثل #39f", "Enable 3-character hex codes like #39f"),
+        description: t("طريقة عرض الألوان", "Enable 3 char hex-code like #39f"),
         default: true,
         // Regex are created on the start, so without restart nothing would change
         restartNeeded: true
@@ -50,7 +50,7 @@ export const settings = definePluginSettings({
     blockView: {
         type: OptionType.SELECT,
         disabled: () => settings.store.renderType !== RenderType.BLOCK,
-        description: t("مكان عرض الكتلة الملونة", "Where to display the color block"),
+        description: t("طريقة عرض الألوان", "Where to display colored block"),
         options: [
             {
                 label: "Right side",

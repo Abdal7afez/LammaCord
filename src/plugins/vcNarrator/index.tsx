@@ -16,16 +16,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { migrateSettingsFromPlugin } from "@api/Settings";
+import { Button } from "@components/Button";
 import { ErrorCard } from "@components/ErrorCard";
-import { HeadingSecondary } from "@components/Heading";
+import { Heading } from "@components/Heading";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { Devs, IS_LINUX } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { Logger } from "@utils/Logger";
-import { Margins } from "@utils/margins";
+import { classes } from "@utils/misc";
 import { wordsToTitle } from "@utils/text";
 import definePlugin, { ReporterTestable } from "@utils/types";
-import { AuthenticationStore, Button, ChannelStore, GuildMemberStore, SelectedChannelStore, SelectedGuildStore, useMemo, UserStore, VoiceStateStore } from "@webpack/common";
+import { AuthenticationStore, ChannelStore, GuildMemberStore, SelectedChannelStore, SelectedGuildStore, useMemo, UsernameUtils, UserStore, VoiceStateStore } from "@webpack/common";
 import { ReactElement } from "react";
 
 import { getCurrentVoice, settings } from "./settings";
@@ -46,7 +49,8 @@ interface VoiceStateChangeEvent {
 // not say the second mute, which would lead you to believe they're unmuted
 
 function speak(text: string) {
-    if (!text) return;
+    // Don't narrate in the overlay window, otherwise everything is said twice
+    if (!text || window.__OVERLAY__) return;
 
     const { volume, rate } = settings.store;
 
@@ -135,14 +139,15 @@ function playSample(type: string) {
         settings.store[type + "Message"],
         currentUser.username,
         "general",
-        currentUser.globalName ?? currentUser.username,
+        UsernameUtils.getName(currentUser),
         GuildMemberStore.getNick(myGuildId!, currentUser.id) ?? currentUser.username
     ));
 }
 
+migrateSettingsFromPlugin("VcNarrator", "VcNarratorCustom", "enabled");
 export default definePlugin({
     name: "VcNarrator",
-    get description() { return t("يُعلن عبر الراوي عند انضمام المستخدمين أو مغادرتهم أو تنقّلهم بين القنوات الصوتية", "Announces via the narrator when users join, leave, or move between voice channels"); },
+    description: t("يُعلن عبر الراوي عند انضمام المستخدمين أو مغادرتهم أو تنقّلهم بين القنوات الصوتية", "Announces when users join, leave, or move voice channels via narrator"),
     tags: ["Voice", "Accessibility"],
     authors: [Devs.Ven],
     reporterTestable: ReporterTestable.None,
@@ -171,7 +176,7 @@ export default definePlugin({
 
                 const template = settings.store[type + "Message"];
                 const user = isMe && !settings.store.sayOwnName ? "" : UserStore.getUser(userId).username;
-                const displayName = user && ((UserStore.getUser(userId) as any).globalName ?? user);
+                const displayName = user && UsernameUtils.getName(UserStore.getUser(userId));
                 const nickname = user && (GuildMemberStore.getNick(myGuildId!, userId) ?? displayName);
                 const channel = ChannelStore.getChannel(id).name;
 
@@ -243,7 +248,7 @@ export default definePlugin({
                 </Paragraph>
                 {hasEnglishVoices && (
                     <>
-                        <HeadingSecondary className={Margins.top20}>Play Example Sounds</HeadingSecondary>
+                        <Heading className={classes(Margins.top20, Margins.bottom8)}>Play Example Sounds</Heading>
                         <div
                             style={{
                                 display: "grid",

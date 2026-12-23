@@ -41,7 +41,7 @@ function Icon({ height = 24, width = 24, className = "icon" }: { height?: number
 export default definePlugin({
     name: "QuickMention",
     authors: [Devs.kemo],
-    get description() { return t("يضيف زر إشارة سريعة إلى شريط إجراءات الرسالة", "Adds a quick mention button to the message action bar"); },
+    description: t("يضيف زر إشارة سريعة إلى شريط إجراءات الرسالة", "Adds a quick mention button to the message actions bar"),
     dependencies: ["MessagePopoverAPI"],
     tags: ["Chat", "Shortcuts"],
 
@@ -54,8 +54,6 @@ export default definePlugin({
             return {
                 label: "Quick Mention",
                 icon: Icon,
-                message: msg,
-                channel,
                 onClick: () => insertTextIntoChatInputBox(`<@${msg.author.id}> `)
             };
         }

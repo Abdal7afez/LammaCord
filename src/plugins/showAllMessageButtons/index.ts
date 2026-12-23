@@ -13,26 +13,32 @@ import { MessageActions, PinActions } from "@webpack/common";
 const settings = definePluginSettings({
     noShiftDelete: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة اشتراط الضغط على Shift لحذف رسالة.", "Remove the requirement to hold Shift to delete a message."),
+        description: t("إزالة اشتراط الضغط على Shift لحذف رسالة.", "Remove requirement to hold shift for deleting a message."),
         default: true,
     },
     noShiftPin: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة اشتراط الضغط على Shift لتثبيت رسالة.", "Remove the requirement to hold Shift to pin a message."),
+        description: t("إزالة اشتراط الضغط على Shift لحذف رسالة.", "Remove requirement to hold shift for pinning a message."),
         default: true,
+    },
+    noQuickReacts: {
+        default: true,
+        restartNeeded: true,
+        type: OptionType.BOOLEAN,
+        description: t("إزالة اشتراط الضغط على Shift لحذف رسالة.", "Hide quick reacts. By default, showing the full menu hides quick react buttons."),
     },
 });
 
 export default definePlugin({
     name: "ShowAllMessageButtons",
-    get description() { return t("يعرض جميع أزرار الرسالة دائماً بدون تحويم", "Always shows all message buttons without hovering"); },
+    description: t("إزالة اشتراط الضغط على Shift لحذف رسالة.", "Always show all message buttons no matter if you are holding the shift key or not."),
     tags: ["Chat", "Utility"],
     authors: [Devs.Nuckyz],
     settings,
 
     patches: [
         {
-            find: "#{intl::MESSAGE_UTILITIES_A11Y_LABEL}",
+            find: "#{intl::MESSAGE_UTILITIES_A11Y_LABEL}),children",
             replacement: [
                 {
                     match: /isExpanded:\i&&(.+?),/,
@@ -47,7 +53,12 @@ export default definePlugin({
                     predicate: () => settings.store.noShiftPin,
                     match: /onClick:.{10,30}(?=\},"pin")/,
                     replace: "onClick:() => $self.toggleMessagePin(arguments[0]),"
-                }
+                },
+                {
+                    predicate: () => !settings.store.noQuickReacts,
+                    match: /\i(\?null:\(0,\i\.jsxs\).{0,100}message:\i\}\)),\(0,\i\.jsxs?\)\(\i\.\i,\{\}\)/,
+                    replace: "false$1"
+                },
             ]
         },
     ],

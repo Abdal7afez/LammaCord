@@ -12,73 +12,73 @@ export const settings = definePluginSettings({
     oneBadgePerChannel: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("عرض شارة واحدة فقط لكل قناة", "Only show one badge per channel"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show only one badge per channel"),
         restartNeeded: true,
     },
     showTextBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة القناة النصية", "Show text channel badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Text badge"),
         restartNeeded: true,
     },
     showVoiceBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة القناة الصوتية", "Show voice channel badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Voice badge"),
         restartNeeded: true,
     },
     showCategoryBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة الفئة", "Show category badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Category badge"),
         restartNeeded: true,
     },
     showDirectoryBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة الدليل", "Show directory badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Directory badge"),
         restartNeeded: true,
     },
     showAnnouncementThreadBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة خيط الإعلانات", "Show announcement thread badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Announcement Thread badge"),
         restartNeeded: true,
     },
     showPublicThreadBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة الخيط العام", "Show public thread badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Public Thread badge"),
         restartNeeded: true,
     },
     showPrivateThreadBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة الخيط الخاص", "Show private thread badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Private Thread badge"),
         restartNeeded: true,
     },
     showStageBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة المسرح", "Show stage badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Stage badge"),
         restartNeeded: true,
     },
     showAnnouncementBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة الإعلانات", "Show announcement badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Announcement badge"),
         restartNeeded: true,
     },
     showForumBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة المنتدى", "Show forum badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Forum badge"),
         restartNeeded: true,
     },
     showMediaBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة الوسائط", "Show media badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Media badge"),
         restartNeeded: true,
     },
     showNSFWBadge: {
@@ -90,32 +90,32 @@ export const settings = definePluginSettings({
     showLockedBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة المغلوق", "Show locked badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Locked badge"),
         restartNeeded: true,
     },
     showRulesBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة القواعد", "Show rules badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Rules badge"),
         restartNeeded: true,
     },
     showUnknownBadge: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إظهار شارة النوع غير المعروف", "Show unknown type badge"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Show Unknown badge"),
         restartNeeded: true,
     },
 
     textBadgeLabel: {
         type: OptionType.STRING,
         default: "Text",
-        description: t("نص شارة القناة النصية", "Text channel badge label"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Text badge label"),
         restartNeeded: true,
     },
     voiceBadgeLabel: {
         type: OptionType.STRING,
         default: "Voice",
-        description: t("نص شارة القناة الصوتية", "Voice channel badge label"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Voice badge label"),
         restartNeeded: true,
     },
     categoryBadgeLabel: {
@@ -133,19 +133,19 @@ export const settings = definePluginSettings({
     announcementThreadBadgeLabel: {
         type: OptionType.STRING,
         default: "News Thread",
-        description: t("نص شارة خيط الإعلانات", "Announcement thread badge label"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Announcement Thread badge label"),
         restartNeeded: true,
     },
     publicThreadBadgeLabel: {
         type: OptionType.STRING,
         default: "Thread",
-        description: t("نص شارة الخيط العام", "Public thread badge label"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Public Thread badge label"),
         restartNeeded: true,
     },
     privateThreadBadgeLabel: {
         type: OptionType.STRING,
         default: "Private Thread",
-        description: t("نص شارة الخيط الخاص", "Private thread badge label"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Private Thread badge label"),
         restartNeeded: true,
     },
     stageBadgeLabel: {
@@ -193,18 +193,18 @@ export const settings = definePluginSettings({
     unknownBadgeLabel: {
         type: OptionType.STRING,
         default: "Unknown",
-        description: t("نص شارة النوع غير المعروف", "Unknown type badge label"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Unknown badge label"),
         restartNeeded: true,
     },
 
     textBadgeColor: {
         type: OptionType.STRING,
-        description: t("لون شارة القناة النصية", "Text channel badge color"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Text badge color"),
         restartNeeded: true,
     },
     voiceBadgeColor: {
         type: OptionType.STRING,
-        description: t("لون شارة القناة الصوتية", "Voice channel badge color"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Voice badge color"),
         restartNeeded: true,
     },
     categoryBadgeColor: {
@@ -219,17 +219,17 @@ export const settings = definePluginSettings({
     },
     announcementThreadBadgeColor: {
         type: OptionType.STRING,
-        description: t("لون شارة خيط الإعلانات", "Announcement thread badge color"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Announcement Thread badge color"),
         restartNeeded: true,
     },
     publicThreadBadgeColor: {
         type: OptionType.STRING,
-        description: t("لون شارة الخيط العام", "Public thread badge color"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Public Thread badge color"),
         restartNeeded: true,
     },
     privateThreadBadgeColor: {
         type: OptionType.STRING,
-        description: t("لون شارة الخيط الخاص", "Private thread badge color"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Private Thread badge color"),
         restartNeeded: true,
     },
     stageBadgeColor: {
@@ -269,7 +269,7 @@ export const settings = definePluginSettings({
     },
     unknownBadgeColor: {
         type: OptionType.STRING,
-        description: t("لون شارة النوع غير المعروف", "Unknown type badge color"),
+        description: t("عرض شارة واحدة فقط لكل قناة", "Unknown badge color"),
         restartNeeded: true,
     },
 });

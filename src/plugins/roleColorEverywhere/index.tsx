@@ -16,29 +16,55 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { definePluginSettings, Settings } from "@api/Settings";
-import ErrorBoundary from "@components/ErrorBoundary";
-import { getCustomColorString } from "@equicordplugins/customUserColors";
+import { isPluginEnabled } from "@api/PluginManager";
+import { definePluginSettings } from "@api/Settings";
+import customUserColors, { getCustomColorString } from "@equicordplugins/customUserColors";
+import { getNameColor } from "@plugins/editUsers/data";
 import { Devs } from "@utils/constants";
+import { hasGuildFeature } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
 import { Logger } from "@utils/Logger";
 import definePlugin, { makeRange, OptionType } from "@utils/types";
+import { GuildMember, Role } from "@vencord/discord-types";
 import { findByCodeLazy } from "@webpack";
 import { ChannelStore, GuildMemberStore, GuildRoleStore, GuildStore } from "@webpack/common";
 
 const useMessageAuthor = findByCodeLazy('"Result cannot be null because the message is not null"');
 
+function getGradientColors(guildId: string, colorStrings: GuildMember["colorStrings"]) {
+    const guild = GuildStore.getGuild(guildId);
+    if (!guild || !hasGuildFeature(guild, "ENHANCED_ROLE_COLORS") || !colorStrings?.secondaryColor) return null;
+
+    return colorStrings;
+}
+
+function makeColorStyle(guildId: string, { colorString, colorStrings }: Pick<GuildMember | Role, "colorString" | "colorStrings">): React.CSSProperties | undefined {
+    const gradient = getGradientColors(guildId, colorStrings);
+    if (!gradient) return colorString ? { color: colorString } : undefined;
+
+    const { primaryColor, secondaryColor, tertiaryColor } = gradient;
+    const colors = [primaryColor, secondaryColor, tertiaryColor, primaryColor].filter(Boolean).join(",");
+
+    return {
+        color: primaryColor,
+        backgroundImage: `linear-gradient(to right,${colors})`,
+        backgroundClip: "text",
+        backgroundSize: "100px auto",
+        WebkitTextFillColor: "transparent"
+    };
+}
+
 const settings = definePluginSettings({
     chatMentions: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("اعرض ألوان الرتب في الإشارات بالمحادثة (بما فيها صندوق الرسائل)", "Show role colors in chat mentions (including the message box)"),
+        description: t("اعرض ألوان الرتب في الإشارات بالمحادثة (بما فيها صندوق الرسائل)", "Show role colors in chat mentions (including in the message box)"),
         restartNeeded: true
     },
     memberList: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض ألوان الأدوار في رؤوس أقسام الأدوار في قائمة الأعضاء", "Show role colors in role section headers in the member list"),
+        description: t("اعرض ألوان الرتب في الإشارات بالمحادثة (بما فيها صندوق الرسائل)", "Show role colors in member list role headers"),
         restartNeeded: true
     },
     voiceUsers: {
@@ -56,7 +82,7 @@ const settings = definePluginSettings({
     pollResults: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض ألوان الأدوار في نتائج الاستطلاعات", "Show role colors in poll results"),
+        description: t("اعرض ألوان الرتب في الإشارات بالمحادثة (بما فيها صندوق الرسائل)", "Show role colors in the poll results"),
         restartNeeded: true
     },
     colorChatMessages: {
@@ -73,10 +99,12 @@ const settings = definePluginSettings({
     }
 });
 
+const logger = new Logger("RoleColorEverywhere");
+
 export default definePlugin({
     name: "RoleColorEverywhere",
     authors: [Devs.KingFish, Devs.lewisakura, Devs.AutumnVN, Devs.Kyuuhachi, Devs.jamesbt365],
-    get description() { return t("يُطبّق لون الدور على الأسماء في جميع أماكن ديسكورد", "Applies role colors to names everywhere in Discord"); },
+    description: t("اعرض ألوان الرتب في الإشارات بالمحادثة (بما فيها صندوق الرسائل)", "Adds the top role color anywhere possible"),
     tags: ["Roles", "Appearance"],
     settings,
 
@@ -87,7 +115,7 @@ export default definePlugin({
             replacement: [
                 {
                     match: /(?<=user:(\i),guildId:([^,]+?),.{0,100}?children:\i=>\i)\((\i)\)/,
-                    replace: "({...$3,color:$self.getColorInt($1?.id,$2)})",
+                    replace: "({...$3,color:$self.getColorInt($1?.id,$2),roleColors:$self.getRoleColors($1?.id,$2)})",
                 }
             ],
             predicate: () => settings.store.chatMentions
@@ -98,29 +126,30 @@ export default definePlugin({
             find: '"text":"locked"',
             replacement: [
                 {
-                    match: /let\{id:(\i),guildId:\i,channelId:(\i)[^}]*\}.*?\.\i,{(?=children)/,
-                    replace: "$&color:$self.getColorInt($1,$2),"
+                    match: /(?<=let\{id:(\i),guildId:\i,channelId:(\i)\}.{0,500}?popoutProps:)\i(?=[},])/,
+                    replace: "{...$&,color:$self.getColorInt($1,$2),roleColors:$self.getRoleColors($1,$2)}"
                 }
             ],
             predicate: () => settings.store.chatMentions
         },
-        // Member List Role Headers
+        // Member List Role Headers (in threads)
         {
             find: 'tutorialId:"whos-online',
             replacement: [
                 {
-                    match: /(#{intl::CHANNEL_MEMBERS_A11Y_LABEL}.+}\):null,).{0,100}?(?:—|\\u2014) ",\i\]\}\)\]/,
-                    replace: "$1$self.RoleGroupColor(arguments[0])]"
+                    match: /(?<=#{intl::CHANNEL_MEMBERS_A11Y_LABEL}.{0,400}?)children:(?=.{0,20}?(?:—|\\u2014) ",\i\])/,
+                    replace: "style:$self.getRoleStyle(arguments[0]),$&"
                 },
             ],
             predicate: () => settings.store.memberList
         },
+        // Member List Role Headers
         {
-            find: "#{intl::THREAD_BROWSER_PRIVATE}",
+            find: "?null:new Intl.NumberFormat",
             replacement: [
                 {
-                    match: /children:\[\i," (?:—|\\u2014) ",\i\]/,
-                    replace: "children:[$self.RoleGroupColor(arguments[0])]"
+                    match: /(?<=#{intl::CHANNEL_MEMBERS_A11Y_LABEL},\{title:\i,count:\i\}\)\}\),\(0,\i\.jsxs\)\("div",\{)/,
+                    replace: "style:$self.getRoleStyle(arguments[0]),"
                 },
             ],
             predicate: () => settings.store.memberList
@@ -130,7 +159,7 @@ export default definePlugin({
             find: "#{intl::GUEST_NAME_SUFFIX})]",
             replacement: [
                 {
-                    match: /#{intl::GUEST_NAME_SUFFIX}.{0,50}?"".{0,100}\](?=\}\))(?<=guildId:(\i),.+?user:(\i).+?)/,
+                    match: /#{intl::GUEST_NAME_SUFFIX}.{0,50}?"".*?\](?=\})(?<=guildId:(\i),.+?user:(\i).+?)/,
                     replace: "$&,style:$self.getColorStyle($2.id,$1),"
                 }
             ],
@@ -140,7 +169,7 @@ export default definePlugin({
         {
             find: "MessageReactions.render:",
             replacement: {
-                match: /tag:"strong",variant:"text-md\/medium"(?<=onContextMenu:.{0,15}\((\i),(\i),\i\).+?)/,
+                match: /tag:"strong",variant:"body-md\/medium"(?<=onContextMenu:.{0,15}\((\i),(\i),\i\).+?)/,
                 replace: "$&,style:$self.getColorStyle($2?.id,$1?.channel?.id)"
             },
             predicate: () => settings.store.reactorsList,
@@ -149,7 +178,7 @@ export default definePlugin({
         {
             find: ",reactionVoteCounts",
             replacement: {
-                match: /\.SIZE_32.+?variant:"text-md\/normal",className:\i\.\i,(?="aria-label":)/,
+                match: /\.SIZE_32.+?variant:"body-md\/normal",className:\i\.\i,(?="aria-label":)/,
                 replace: "$&style:$self.getColorStyle(arguments[0]?.user?.id,arguments[0]?.channel?.id),"
             },
             predicate: () => settings.store.pollResults
@@ -165,35 +194,58 @@ export default definePlugin({
         }
     ],
 
-    getColorString(userId: string, channelOrGuildId: string) {
+    getMember(userId: string, channelOrGuildId: string) {
         try {
-            if (Settings.plugins.CustomUserColors.enabled) {
+            if (isPluginEnabled(customUserColors.name)) {
                 const customColor = getCustomColorString(userId, true);
-                if (customColor) return customColor;
+                if (customColor) return { guildId: channelOrGuildId, member: { colorString: customColor, colorStrings: null } };
             }
 
             const guildId = ChannelStore.getChannel(channelOrGuildId)?.guild_id ?? GuildStore.getGuild(channelOrGuildId)?.id;
             if (guildId == null) return null;
 
-            return GuildMemberStore.getMember(guildId, userId)?.colorString ?? null;
+            const member = GuildMemberStore.getMember(guildId, userId);
+            if (!member) {
+                return null;
+            }
+
+            const color = getNameColor(userId, member.colorString || member.colorStrings?.primaryColor);
+            return {
+                guildId,
+                member: color ? { ...member, colorString: color, colorStrings: null } : member
+            };
         } catch (e) {
-            new Logger("RoleColorEverywhere").error("Failed to get color string", e);
+            logger.error("Failed to get member", e);
         }
 
         return null;
     },
 
     getColorInt(userId: string, channelOrGuildId: string) {
-        const colorString = this.getColorString(userId, channelOrGuildId);
-        return colorString && parseInt(colorString.slice(1), 16);
+        try {
+            const colorString = this.getMember(userId, channelOrGuildId)?.member.colorString;
+            return colorString && parseInt(colorString.slice(1), 16);
+        } catch (e) {
+            logger.error(e);
+        }
+    },
+
+    getRoleColors(userId: string, channelOrGuildId: string) {
+        try {
+            const data = this.getMember(userId, channelOrGuildId);
+            return data && getGradientColors(data.guildId, data.member.colorStrings);
+        } catch (e) {
+            logger.error(e);
+        }
     },
 
     getColorStyle(userId: string, channelOrGuildId: string) {
-        const colorString = this.getColorString(userId, channelOrGuildId);
-
-        return colorString && {
-            color: colorString
-        };
+        try {
+            const data = this.getMember(userId, channelOrGuildId);
+            return data && makeColorStyle(data.guildId, data.member);
+        } catch (e) {
+            logger.error(e);
+        }
     },
 
     useMessageColorsStyle(message: any) {
@@ -204,8 +256,9 @@ export default definePlugin({
             // Do not apply role color if the send fails, otherwise it becomes indistinguishable
             if (message.state === "SEND_FAILED") return;
 
-            if (author.colorString != null && messageSaturation !== 0) {
-                const value = `color-mix(in oklab, ${author.colorString} ${messageSaturation}%, var({DEFAULT}))`;
+            const color = getNameColor(message.author?.id, author.colorString) ?? author.colorString;
+            if (color != null && messageSaturation !== 0) {
+                const value = `color-mix(in oklab, ${color} ${messageSaturation}%, var({DEFAULT}))`;
 
                 return {
                     color: value.replace("{DEFAULT}", "--text-default"),
@@ -214,23 +267,18 @@ export default definePlugin({
                 };
             }
         } catch (e) {
-            new Logger("RoleColorEverywhere").error("Failed to get message color", e);
+            logger.error("Failed to get message color", e);
         }
 
         return null;
     },
 
-    RoleGroupColor: ErrorBoundary.wrap(({ id, count, title, guildId, label }: { id: string; count: number; title: string; guildId: string; label: string; }) => {
-        const role = GuildRoleStore.getRole(guildId, id);
-
-        return (
-            <span style={{
-                color: role?.colorString,
-                fontWeight: "unset",
-                letterSpacing: ".05em"
-            }}>
-                {title ?? label} &mdash; {count}
-            </span>
-        );
-    }, { noop: true })
+    getRoleStyle(props: any) {
+        try {
+            const role = GuildRoleStore.getRole(props?.guildId, props?.id);
+            return role && makeColorStyle(props.guildId, role);
+        } catch (e) {
+            logger.error("Failed to get role style", e);
+        }
+    }
 });

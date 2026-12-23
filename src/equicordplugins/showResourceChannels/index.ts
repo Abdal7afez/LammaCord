@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "ShowResourceChannels",
-    get description() { return t("يعرض القنوات المخفية خلف موارد السيرفر في قائمة القنوات", "Shows channels hidden behind server resources in the channel list."); },
+    description: t("يعرض القنوات المخفية خلف موارد السيرفر في قائمة القنوات", "shows the channels hidden behind the server resources in the channel list"),
     tags: ["Servers"],
     authors: [EquicordDevs.VillainsRule],
     patches: [

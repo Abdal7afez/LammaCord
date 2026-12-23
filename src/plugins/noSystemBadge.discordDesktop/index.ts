@@ -22,7 +22,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NoSystemBadge",
-    get description() { return t("يعطّل شارة عدد الرسائل غير المقروءة في شريط المهام وصينية النظام.", "Disables the unread message count badge in the taskbar and system tray."); },
+    description: t("يعطّل شارة عدد الرسائل غير المقروءة في شريط المهام وصينية النظام.", "Disables the taskbar and system tray unread count badge."),
     tags: ["Notifications", "Appearance"],
     authors: [Devs.rushii],
     patches: [

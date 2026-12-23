@@ -14,14 +14,21 @@ import Settings from "./ui/settings";
 export default definePluginSettings({
     collapseSongList: {
         type: OptionType.BOOLEAN,
-        description: t("يطوي قائمة الأغاني في ملفات المستخدمين إلى زر يفتح قائمة منفصلة", "Collapses the song list in user profiles into a button that opens a separate list"),
+        description: t("يطوي قائمة الأغاني في ملفات المستخدمين إلى زر يفتح قائمة منفصلة", "Collapses the song list on user profiles to a button which opens a separate menu"),
         default: false,
     },
     profileSongsLimit: {
         type: OptionType.SLIDER,
-        description: t("عدد الأغاني التي تظهر عند النقر على ملف المستخدم أول مرة", "Number of songs shown when first clicking on a user profile"),
+        description: t("يطوي قائمة الأغاني في ملفات المستخدمين إلى زر يفتح قائمة منفصلة", "How many songs are shown when initially clicking on a user"),
         default: apiConstants.songLimit,
         markers: makeRange(1, 3),
+    },
+    previewVolume: {
+        type: OptionType.SLIDER,
+        description: t("يطوي قائمة الأغاني في ملفات المستخدمين إلى زر يفتح قائمة منفصلة", "Volume of song previews when played"),
+        markers: [0, 25, 50, 100],
+        default: 100,
+        stickToMarkers: false
     },
     manager: {
         type: OptionType.COMPONENT,

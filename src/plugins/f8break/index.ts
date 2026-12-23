@@ -22,7 +22,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "F8Break",
-    get description() { return t("يوقف التطبيق مؤقتاً عند الضغط على F8 وأدوات المطور مفتوحة.", "Pauses the application when pressing F8 while DevTools are open."); },
+    description: t("يوقف التطبيق مؤقتاً عند الضغط على F8 وأدوات المطور مفتوحة.", "Pause the client when you press F8 with DevTools (+ breakpoints) open."),
     tags: ["Developers", "Shortcuts"],
     authors: [Devs.lewisakura],
 

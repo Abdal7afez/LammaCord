@@ -18,25 +18,29 @@
 
 import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
-import { UserAreaButton, UserAreaRenderProps } from "@api/UserArea";
+import { UserAreaRenderProps } from "@api/UserArea";
 import { getUserSettingLazy } from "@api/UserSettings";
 import equicordToolbox from "@equicordplugins/equicordToolbox";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
-import { Menu } from "@webpack/common";
+import { findByPropsLazy, findComponentByCodeLazy } from "@webpack";
+import { ConnectedAccountsStore, Menu, Popout, useRef, useState, useStateFromStores } from "@webpack/common";
+
+const Button = findComponentByCodeLazy(".GREEN,positionKeyStemOverride:");
+const ConnectedAccountActions = findByPropsLazy("setShowActivity");
 
 const ShowCurrentGame = getUserSettingLazy<boolean>("status", "showCurrentGame")!;
 
 const settings = definePluginSettings({
     oldIcon: {
         type: OptionType.BOOLEAN,
-        description: t("استخدام شكل الأيقونة القديم قبل تحديث تصميم Discord", "Use the old icon style from before the Discord design update"),
+        description: t("استخدام شكل الأيقونة القديم قبل تحديث تصميم Discord", "Use the old icon style before Discord icon redesign"),
         default: false
     },
     location: {
         type: OptionType.SELECT,
-        description: t("مكان عرض زر تبديل نشاط اللعبة", "Location to display the game activity toggle button"),
+        description: t("استخدام شكل الأيقونة القديم قبل تحديث تصميم Discord", "Where to show the game activity toggle button"),
         options: [
             { label: "Next to Mute/Deafen", value: "PANEL", default: true },
             { label: "Equicord Toolbox", value: "TOOLBOX" }
@@ -77,28 +81,72 @@ function Icon({ className }: { className?: string; }) {
     );
 }
 
-function GameActivityToggleButton({ iconForeground, hideTooltips, nameplate }: UserAreaRenderProps) {
+function GameActivityToggleButton(props: UserAreaRenderProps) {
     const { location } = settings.use(["location"]);
     const showCurrentGame = ShowCurrentGame.useSetting();
 
+    const connectedAccounts = useStateFromStores([ConnectedAccountsStore], () => ConnectedAccountsStore.getAccounts());
+    const spotifyAccounts = connectedAccounts.filter(account => account.type === "spotify" && !account.revoked);
+    // The update is an API request which takes a bit to update the store, so keep local overrides to reflect changes immediately
+    const [spotifyActivityOverrides, setSpotifyActivityOverrides] = useState<Record<string, boolean>>({});
+
+    const buttonRef = useRef<HTMLButtonElement | null>(null);
+
     if (location !== "PANEL" && isPluginEnabled(equicordToolbox.name)) return null;
 
+    const buttonProps = {
+        tooltipText: showCurrentGame ? "Disable Game Activity" : "Enable Game Activity",
+        icon: Icon,
+        role: "switch",
+        ariaChecked: !showCurrentGame,
+        redGlow: !showCurrentGame,
+        plated: props?.nameplate != null,
+        onClick: () => ShowCurrentGame.updateSetting(old => !old)
+    };
+
+    if (spotifyAccounts.length === 0)
+        return <Button {...buttonProps} />;
+
     return (
-        <UserAreaButton
-            tooltipText={hideTooltips ? void 0 : showCurrentGame ? "Disable Game Activity" : "Enable Game Activity"}
-            icon={<Icon className={iconForeground} />}
-            role="switch"
-            aria-checked={!showCurrentGame}
-            redGlow={!showCurrentGame}
-            plated={nameplate != null}
-            onClick={() => ShowCurrentGame.updateSetting(old => !old)}
-        />
+        <Popout
+            position="top"
+            align="left"
+            targetElementRef={buttonRef}
+            renderPopout={({ closePopout }) => (
+                <Menu.Menu navId="vc-gameActivityToggle-menu" onClose={closePopout}>
+                    {spotifyAccounts.map(account => {
+                        const checked = spotifyActivityOverrides[account.id] ?? account.showActivity;
+
+                        return (
+                            <Menu.MenuCheckboxItem
+                                key={account.id}
+                                id={`vc-toggle-spotify-${account.id}`}
+                                label={spotifyAccounts.length === 1 ? "Share Spotify Activity" : `Share Spotify Activity (${account.name})`}
+                                checked={checked}
+                                action={() => {
+                                    ConnectedAccountActions.setShowActivity(account.type, account.id, !checked);
+                                    setSpotifyActivityOverrides(current => ({ ...current, [account.id]: !checked }));
+                                }}
+                            />
+                        );
+                    })}
+                </Menu.Menu>
+            )}
+        >
+            {popoutProps => (
+                <Button
+                    ref={buttonRef}
+                    onContextMenu={popoutProps.onClick}
+                    {...buttonProps}
+                />
+            )}
+        </Popout>
     );
 }
 
 export default definePlugin({
     name: "GameActivityToggle",
-    get description() { return t("يُضيف زراً لتفعيل/تعطيل نشاط الألعاب بسرعة", "Adds a button to quickly enable/disable game activity"); },
+    description: t("استخدام شكل الأيقونة القديم قبل تحديث تصميم Discord", "Adds a button next to the mic and deafen button to toggle game activity. Right click it to toggle Spotify activity."),
     tags: ["Activity", "Shortcuts"],
     authors: [Devs.Nuckyz, Devs.RuukuLada],
     dependencies: ["UserSettingsAPI", "UserAreaAPI"],

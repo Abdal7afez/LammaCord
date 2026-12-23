@@ -23,24 +23,24 @@ const settings = definePluginSettings(
             default: "a chronic discord user"
         },
         textHeader: {
-            description: t("العنوان الذي يُضاف قبل النص", "The header added before the text"),
+            description: t("التوقيع الذي سيُضاف في نهاية رسائلك", "What header to preface text with"),
             type: OptionType.STRING,
             default: ">",
         },
         showIcon: {
             type: OptionType.BOOLEAN,
             default: true,
-            description: t("عرض أيقونة لتبديل تفعيل الإضافة في شريط الدردشة", "Show an icon to toggle the plugin in the chat bar"),
+            description: t("التوقيع الذي سيُضاف في نهاية رسائلك", "Show an icon for toggling the plugin in the chat bar"),
             restartNeeded: true,
         },
         contextMenu: {
             type: OptionType.BOOLEAN,
-            description: t("إضافة خيار لتبديل الوظيفة في قائمة السياق لمدخل الدردشة", "Add an option to toggle the feature in the chat input context menu"),
+            description: t("التوقيع الذي سيُضاف في نهاية رسائلك", "Add option to toggle the functionality in the chat input context menu"),
             default: true
         },
         isEnabled: {
             type: OptionType.BOOLEAN,
-            description: t("تبديل تفعيل الوظيفة", "Toggle feature activation"),
+            description: t("التوقيع الذي سيُضاف في نهاية رسائلك", "Toggle functionality"),
             default: true,
         },
     });
@@ -100,7 +100,7 @@ const ChatBarContextCheckbox: NavContextMenuPatchCallback = children => {
 
 export default definePlugin({
     name: "Signature",
-    get description() { return t("نص توقيع/ختام تلقائي", "Automatic signature/sign-off text"); },
+    description: t("التوقيع الذي سيُضاف في نهاية رسائلك", "Automated fingerprint/end text"),
     dependencies: ["CommandsAPI", "ChatInputButtonAPI", "MessagePopoverAPI"],
     tags: ["Appearance", "Chat"],
     authors: [Devs.Ven, Devs.Rini, Devs.ImBanana, EquicordDevs.KrystalSkull],
@@ -137,7 +137,7 @@ export default definePlugin({
             options: [
                 {
                     name: "value",
-                    description: t("تبديل توقيعك (الافتراضي هو التبديل)", "Toggle your signature (defaults to toggling)"),
+                    description: t("التوقيع الذي سيُضاف في نهاية رسائلك", "Toggle your signature (default is toggle)"),
                     required: false,
                     type: ApplicationCommandOptionType.BOOLEAN,
                 },

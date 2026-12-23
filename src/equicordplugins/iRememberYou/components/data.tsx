@@ -32,7 +32,6 @@ export class Data {
     declare usersCollection: Record<string, GroupData>;
     declare _storageAutoSaveProtocol_interval;
     declare _onMessagePreSend_preSend;
-    private _dirty = false;
 
     withStart() {
         return this;
@@ -86,12 +85,11 @@ export class Data {
             if (user.bot) {
                 continue;
             }
-            this._dirty = true;
 
             const groupKey = source?.id ?? "dm";
             const group = (target[groupKey] ||= {
                 name: source?.name || "dm",
-                id: source?.id || user.id,
+                id: source?.id ?? "dm",
                 users: {},
                 inviteLink: undefined
             });
@@ -113,8 +111,6 @@ export class Data {
     }
 
     async updateStorage() {
-        if (!this._dirty) return;
-        this._dirty = false;
         await DataStore.set("irememberyou.data", this.usersCollection);
     }
 

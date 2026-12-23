@@ -8,8 +8,7 @@ import { definePluginSettings } from "@api/Settings";
 import { EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
-import { findByPropsLazy } from "@webpack";
-import { FluxDispatcher } from "@webpack/common";
+import { FluxDispatcher, MediaEngineStore } from "@webpack/common";
 
 const validKeycodes = [
     "Backspace", "Tab", "Enter", "ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight", "Pause", "CapsLock",
@@ -23,29 +22,27 @@ const validKeycodes = [
 
 const settings = definePluginSettings({
     keyBind: {
-        description: t("المفتاح لتبديل الكاميرا عند الضغط عليه.", "Key to toggle camera when pressed."),
+        description: t("المفتاح لتبديل الكاميرا عند الضغط عليه.", "The key to toggle webcam when pressed."),
         type: OptionType.STRING,
         default: "KeyX",
         isValid: (value: string) => validKeycodes.includes(value),
     },
     reqCtrl: {
-        description: t("يتطلب الضغط على مفتاح Ctrl.", "Requires Ctrl key to be held."),
+        description: t("المفتاح لتبديل الكاميرا عند الضغط عليه.", "Require control to be held."),
         type: OptionType.BOOLEAN,
         default: true,
     },
     reqShift: {
-        description: t("يتطلب الضغط على مفتاح Shift.", "Requires Shift key to be held."),
+        description: t("المفتاح لتبديل الكاميرا عند الضغط عليه.", "Require shift to be held."),
         type: OptionType.BOOLEAN,
         default: true,
     },
     reqAlt: {
-        description: t("يتطلب الضغط على مفتاح Alt.", "Requires Alt key to be held."),
+        description: t("المفتاح لتبديل الكاميرا عند الضغط عليه.", "Require alt to be held."),
         type: OptionType.BOOLEAN,
         default: false,
     },
 });
-
-const { isVideoEnabled } = findByPropsLazy("isVideoEnabled");
 
 function handleKeydown({ code, ctrlKey, shiftKey, altKey }: KeyboardEvent) {
     const { keyBind, reqCtrl, reqShift, reqAlt } = settings.store;
@@ -53,13 +50,13 @@ function handleKeydown({ code, ctrlKey, shiftKey, altKey }: KeyboardEvent) {
 
     FluxDispatcher.dispatch({
         type: "MEDIA_ENGINE_SET_VIDEO_ENABLED",
-        enabled: !isVideoEnabled(),
+        enabled: !MediaEngineStore.isVideoEnabled(),
     });
 }
 
 export default definePlugin({
     name: "ToggleVideoBind",
-    get description() { return t("يضيف اختصاراً قابلاً للتخصيص لتبديل تشغيل الكاميرا.", "Adds a customizable shortcut to toggle the camera."); },
+    description: t("المفتاح لتبديل الكاميرا عند الضغط عليه.", "Adds a customizable bind to toggle webcam."),
     tags: ["Utility", "Voice"],
     authors: [EquicordDevs.mochienya],
     settings,

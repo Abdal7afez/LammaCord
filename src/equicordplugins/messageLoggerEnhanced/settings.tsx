@@ -9,9 +9,10 @@ import { Button } from "@components/Button";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { t } from "@utils/lammaCordI18n";
 import { OptionType } from "@utils/types";
-import { Alerts, useState } from "@webpack/common";
+import { useState } from "@webpack/common";
 
-import { clearLogs, Native } from ".";
+import { Native } from ".";
+import { ClearLogsButton } from "./components/ClearLogsButton";
 import { ImageCacheDir, LogsDir } from "./components/FolderSelectInput";
 import { openLogModal } from "./components/LogsModal";
 import { blockedExts } from "./list";
@@ -62,7 +63,7 @@ export const settings = definePluginSettings({
     saveMessages: {
         default: true,
         type: OptionType.BOOLEAN,
-        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Save deleted and edited messages"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Whether to save the deleted and edited messages."),
     },
 
     saveImages: {
@@ -74,18 +75,18 @@ export const settings = definePluginSettings({
     sortNewest: {
         default: true,
         type: OptionType.BOOLEAN,
-        description: t("ترتيب السجلات من الأحدث إلى الأقدم.", "Sort logs from newest to oldest."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Sort logs by newest."),
     },
 
     cacheMessagesFromServers: {
         default: false,
         type: OptionType.BOOLEAN,
-        description: t("عادةً يسجّل مسجّل الرسائل من المعرّفات المدرجة في القائمة البيضاء والرسائل المباشرة فقط، وتفعيل هذا الخيار سيجعله يسجّل الرسائل من جميع السيرفرات أيضاً. لاحظ أن هذا قد يؤدي إلى تجاوز حد الذاكرة المؤقتة مما قد يتسبب في تفويت بعض الرسائل. إذا كنت في عدد كبير من السيرفرات فقد يزيد هذا بشكل ملحوظ من حجم السجلات.", "By default MessageLogger only logs from whitelisted IDs and DMs, enabling this will also log from all servers. Note this may cause the cache limit to be exceeded causing some messages to be missed. If you are in a lot of servers this may increase log size significantly."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Usually message logger only logs from whitelisted ids and dms, enabling this would mean it would log messages from all servers as well. Note that this may cause the cache to exceed its limit, resulting in some messages being missed. If you are in a lot of servers, this may significantly increase the chances of messages being logged, which can result in a large message record and the inclusion of irrelevant messages."),
     },
 
     ignoreBots: {
         type: OptionType.BOOLEAN,
-        description: t("تجاهل رسائل البوتات", "Ignore bot messages"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Whether to ignore messages by bots"),
         default: false,
         onChange() {
             // we will be handling the ignoreBots now (enabled or not) so the original messageLogger shouldnt
@@ -95,13 +96,13 @@ export const settings = definePluginSettings({
 
     ignoreWebhooks: {
         type: OptionType.BOOLEAN,
-        description: t("تجاهل رسائل Webhooks", "Ignore Webhook messages"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Whether to ignore messages by webhooks"),
         default: false,
     },
 
     ignoreSelf: {
         type: OptionType.BOOLEAN,
-        description: t("تجاهل رسائلك أنت", "Ignore your own messages"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Whether to ignore messages by yourself"),
         default: false,
         onChange() {
             Settings.plugins.MessageLogger.ignoreSelf = false;
@@ -111,164 +112,172 @@ export const settings = definePluginSettings({
     ignoreMutedGuilds: {
         default: false,
         type: OptionType.BOOLEAN,
-        description: t("لن تُسجَّل الرسائل في السيرفرات المكتومة. سيظل المستخدمون/القنوات في القائمة البيضاء داخل السيرفرات المكتومة مسجَّلين.", "Messages in muted servers will not be logged. Users/channels in the whitelist inside muted servers will still be logged.")
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Messages in muted guilds will not be logged. Whitelisted users/channels in muted guilds will still be logged.")
     },
 
     ignoreMutedCategories: {
         default: false,
         type: OptionType.BOOLEAN,
-        description: t("لن تُسجَّل الرسائل في القنوات التابعة للتصنيفات المكتومة. سيظل المستخدمون/القنوات في القائمة البيضاء مسجَّلين.", "Messages in channels under muted categories will not be logged. Users/channels in the whitelist will still be logged.")
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Messages in channels belonging to muted categories will not be logged. Whitelisted users/channels in muted guilds will still be logged.")
     },
 
     ignoreMutedChannels: {
         default: false,
         type: OptionType.BOOLEAN,
-        description: t("لن تُسجَّل الرسائل في القنوات المكتومة. سيظل المستخدمون/القنوات في القائمة البيضاء مسجَّلين.", "Messages in muted channels will not be logged. Users/channels in the whitelist will still be logged."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Messages in muted channels will not be logged. Whitelisted users/channels in muted guilds will still be logged.")
     },
 
     alwaysLogDirectMessages: {
         default: true,
         type: OptionType.BOOLEAN,
-        description: t("تسجيل الرسائل المباشرة دائماً", "Always log direct messages"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Always log DMs"),
     },
 
     alwaysLogCurrentChannel: {
         default: true,
         type: OptionType.BOOLEAN,
-        description: t("تسجيل القناة المحددة حالياً دائماً. ستظل القنوات/المستخدمون في القائمة السوداء مستثنين.", "Always log the currently selected channel. Channels/users in the blacklist will still be excluded."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Always log current selected channel. Blacklisted channels/users will still be ignored."),
     },
 
     permanentlyRemoveLogByDefault: {
         default: false,
         type: OptionType.BOOLEAN,
-        description: t("زر حذف السجل الأصلي في MessageLogger سيحذف السجلات بشكل دائم", "The original MessageLogger delete log button will permanently delete logs"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Vencord's base MessageLogger remove log button wiil delete logs permanently"),
     },
 
     hideMessageFromMessageLoggers: {
         default: false,
         type: OptionType.BOOLEAN,
-        description: t("عند التفعيل، سيُضاف زر في قائمة السياق للرسائل يتيح لك حذفها دون تسجيلها بواسطة مسجّلات أخرى. قد لا يكون آمناً، استخدمه على مسؤوليتك.", "When enabled, adds a button to the message context menu to delete messages without them being logged by other loggers. May not be safe, use at your own risk.")
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "When enabled, a context menu button will be added to messages to allow you to delete messages without them being logged by other loggers. Might not be safe, use at your own risk.")
     },
 
     ShowLogsButton: {
         default: true,
         type: OptionType.BOOLEAN,
-        description: t("تبديل إظهار صندوق الأدوات أو إخفائه", "Toggle showing or hiding the toolbox"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Toggle to whenever show the toolbox or not"),
         restartNeeded: true,
     },
 
     ShowWhereMessageIsFrom: {
         default: false,
         type: OptionType.BOOLEAN,
-        description: t("إظهار اسم القناة/المؤلف واسم السيرفر للرسالة", "Show channel/author name and server name for the message"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Show message channel/author name and server name"),
     },
 
     messagesToDisplayAtOnceInLogs: {
         default: 100,
         type: OptionType.NUMBER,
-        description: t("عدد الرسائل المعروضة في السجلات دفعةً واحدة وعدد الرسائل التي تُحمَّل عند تحميل المزيد.", "Number of messages displayed in logs at once and the number loaded when loading more."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Number of messages to display at once in logs & number of messages to load when loading more messages in logs."),
     },
 
     hideMessageFromMessageLoggersDeletedMessage: {
         default: "redacted eh",
         type: OptionType.STRING,
-        description: t("محتوى الرسالة الذي سيحل محل الرسالة الأصلية عند استخدام ميزة إخفاء الرسائل عن المسجّلات.", "The message content that will replace the original message when using the hide message from loggers feature."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "The message content to replace the message with when using the hide message from message loggers feature."),
     },
 
     messageLimit: {
         default: 200,
         type: OptionType.NUMBER,
-        description: t("الحد الأقصى لعدد الرسائل المحفوظة. تُحذف الرسائل القديمة عند بلوغ الحد. 0 يعني بلا حد", "Maximum number of messages to save. Old messages are deleted when the limit is reached. 0 means no limit")
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Maximum number of messages to save. Older messages are deleted when the limit is reached. 0 means there is no limit")
     },
 
     attachmentSizeLimitInMegabytes: {
         default: 12,
         type: OptionType.NUMBER,
-        description: t("الحد الأقصى لحجم المرفق بالميغابايت للحفظ. لن تُحفظ المرفقات التي تتجاوز هذا الحجم.", "Maximum attachment size in megabytes to save. Attachments exceeding this size will not be saved.")
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Maximum size of an attachment in megabytes to save. Attachments larger than this size will not be saved.")
     },
 
     attachmentFileExtensions: {
         default: "png,jpg,jpeg,gif,webp,mp4,webm,mp3,ogg,wav",
         type: OptionType.STRING,
-        description: t("قائمة امتدادات الملفات المفصولة بفواصل للحفظ. لن تُحفظ المرفقات ذات الامتدادات غير الموجودة في القائمة. اتركها فارغة لحفظ جميع المرفقات.", "Comma-separated list of file extensions to save. Attachments with extensions not in the list will not be saved. Leave empty to save all attachments."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Comma separated list of file extensions to save. Attachments with file extensions not in this list will not be saved."),
         onChange: (value: string) => {
-            if (!value) return;
-            const exts = value.split(",").map(ext => ext.trim().toLowerCase());
+            let processedValue = "";
 
-            const invalid = exts.filter(ext => blockedExts.includes(ext));
-            if (invalid.length > 0) {
-                console.warn("Rejected invalid file extensions:", invalid);
-                return exts.filter(ext => !blockedExts.includes(ext)).join(",");
+            if (value) {
+                const exts = value.split(",").map(ext => ext.trim().toLowerCase());
+                const invalid = exts.filter(ext => blockedExts.includes(ext));
+
+                if (invalid.length > 0) {
+                    console.warn("Rejected invalid file extensions:", invalid);
+                    processedValue = exts.filter(ext => !blockedExts.includes(ext)).join(",");
+                } else {
+                    processedValue = exts.join(",");
+                }
             }
 
-            return exts.join(",");
+            Native.updateAllowedExtensions(processedValue).catch((err: any) => {
+                console.error("Failed to sync attachment extensions natively:", err);
+            });
+
+            return processedValue;
         }
     },
-
     cacheLimit: {
         default: 1000,
         type: OptionType.NUMBER,
-        description: t("الحد الأقصى لعدد الرسائل المخزّنة في الذاكرة المؤقتة. تُحذف الرسائل القديمة عند بلوغ الحد. هذا يساعد في تقليل استخدام الذاكرة وتحسين الأداء. 0 يعني بلا حد", "Maximum number of messages stored in cache. Old messages are deleted when the limit is reached. This helps reduce memory usage and improve performance. 0 means no limit"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Maximum number of messages to store in the cache. Older messages are deleted when the limit is reached. This helps reduce memory usage and improve performance. 0 means there is no limit"),
     },
 
     timeBasedCleanupMinutes: {
         default: 0,
         type: OptionType.NUMBER,
-        description: t("حذف الرسائل تلقائياً من السيرفرات التي مضى عليها هذا العدد من الدقائق. اضبطه على 0 لتعطيل التنظيف المبني على الوقت.", "Automatically delete messages from servers older than this many minutes. Set to 0 to disable time-based cleanup."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Automatically remove messages from servers that are older than this many minutes. Set to 0 to disable time-based cleanup."),
     },
 
     preserveCurrentChannel: {
         default: true,
         type: OptionType.BOOLEAN,
-        description: t("عند التفعيل، لن تتأثر رسائل القناة المحددة حالياً بالتنظيف المبني على الوقت.", "When enabled, messages in the currently selected channel will not be affected by time-based cleanup."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "When enabled, messages in your currently selected channel are not affected by time-based cleanup."),
     },
 
     whitelistedIds: {
         default: "",
         type: OptionType.STRING,
-        description: t("معرّفات السيرفرات أو القنوات أو المستخدمين في القائمة البيضاء.", "Server, channel, or user IDs in the whitelist.")
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Server, channel, or user IDs to always show in message log.")
     },
 
     blacklistedIds: {
         default: "",
         type: OptionType.STRING,
-        description: t("معرّفات السيرفرات أو القنوات أو المستخدمين في القائمة السوداء.", "Server, channel, or user IDs in the blacklist.")
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Server, channel, or user IDs to never show in message log.")
     },
 
     imageCacheDir: {
         type: OptionType.COMPONENT,
-        description: t("اختيار مجلد حفظ الصور", "Choose image save folder"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Select saved images directory"),
         component: ErrorBoundary.wrap(ImageCacheDir) as any
     },
 
     logsDir: {
         type: OptionType.COMPONENT,
-        description: t("اختيار مجلد السجلات", "Choose logs folder"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Select logs directory"),
         component: ErrorBoundary.wrap(LogsDir) as any
     },
 
     importLogs: {
         type: OptionType.COMPONENT,
-        description: t("استيراد السجلات من ملف", "Import logs from a file"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Import Logs From File"),
         component: ImportLogsButton
     },
 
     exportLogs: {
         type: OptionType.COMPONENT,
-        description: t("تصدير السجلات من IndexedDB", "Export logs from IndexedDB"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Export Logs From IndexedDB"),
         component: ExportLogsButton
     },
 
     clearLogsOnRestart: {
         type: OptionType.BOOLEAN,
-        description: t("مسح السجلات عند إعادة تشغيل Discord.", "Clear logs on Discord restart."),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Clear logs when Discord restarts."),
         default: false,
         restartNeeded: true,
     },
 
     openLogs: {
         type: OptionType.COMPONENT,
-        description: t("فتح السجلات", "Open logs"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Open Logs"),
         component: () =>
             <Button onClick={() => openLogModal()}>
                 Open Logs
@@ -276,7 +285,7 @@ export const settings = definePluginSettings({
     },
     openImageCacheFolder: {
         type: OptionType.COMPONENT,
-        description: t("فتح مجلد ذاكرة التخزين المؤقت للصور", "Open image cache folder"),
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Opens the image cache directory"),
         component: () =>
             <Button
                 disabled={
@@ -284,7 +293,7 @@ export const settings = definePluginSettings({
                     || settings.store.imageCacheDir == null
                     || settings.store.imageCacheDir === DEFAULT_IMAGE_CACHE_DIR
                 }
-                onClick={() => Native.showItemInFolder(settings.store.imageCacheDir)}
+                onClick={() => Native.showItemInFolder()}
             >
                 Open Image Cache Folder
             </Button>
@@ -292,23 +301,8 @@ export const settings = definePluginSettings({
 
     clearLogs: {
         type: OptionType.COMPONENT,
-        description: t("مسح السجلات", "Clear logs"),
-        component: () =>
-            <Button
-                variant="dangerPrimary"
-                onClick={() => Alerts.show({
-                    title: "Clear Logs",
-                    body: "Are you sure you want to clear all logs?",
-                    confirmVariant: "critical-primary",
-                    confirmText: "Clear",
-                    cancelText: "Cancel",
-                    onConfirm: async () => {
-                        await clearLogs();
-                    },
-                })}
-            >
-                Clear Logs
-            </Button>
+        description: t("حفظ الرسائل المحذوفة والمعدّلة", "Clear Logs"),
+        component: () => <ClearLogsButton />
     },
 
 });

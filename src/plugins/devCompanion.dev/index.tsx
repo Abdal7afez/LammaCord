@@ -24,23 +24,23 @@ import definePlugin, { OptionType, ReporterTestable } from "@utils/types";
 
 import { initWs, socket, stopWs } from "./initWs";
 export const PORT = 8485;
-export const CLIENT_VERSION: readonly [major: number, minor: number, patch: number] = [0, 1, 2];
+export const CLIENT_VERSION: readonly [major: number, minor: number, patch: number] = [0, 1, 3];
 
 export const logger = new Logger("DevCompanion");
 
 export const settings = definePluginSettings({
     notifyOnAutoConnect: {
-        description: t("إشعار عند اتصال Dev Companion تلقائيًا.", "Notify when Dev Companion connects automatically."),
+        description: t("إشعار عند اتصال Dev Companion تلقائيًا.", "Whether to notify when Dev Companion has automatically connected."),
         type: OptionType.BOOLEAN,
         default: true
     },
     usePatchedModule: {
-        description: t("عند طلبات الاستخراج، الرد بالوحدة المُرقّعة الحالية (إن كانت مُرقّعة) بدلاً من الأصلية.", "On extract requests, respond with the current patched module (if patched) instead of the original."),
+        description: t("إشعار عند اتصال Dev Companion تلقائيًا.", "On extract requests, reply with the current patched module (if it is patched) instead of the original."),
         default: true,
         type: OptionType.BOOLEAN,
     },
     reloadAfterToggle: {
-        description: t("إعادة التحميل عند استلام أمر تعطيل/تفعيل الإضافة.", "Reload after receiving a plugin disable/enable command."),
+        description: t("إشعار عند اتصال Dev Companion تلقائيًا.", "Reload after a disable/enable plugin command is recived."),
         default: true,
         type: OptionType.BOOLEAN
     }
@@ -48,7 +48,7 @@ export const settings = definePluginSettings({
 
 export default definePlugin({
     name: "DevCompanion",
-    get description() { return t("أداة مطوري Vencord لتصحيح الأخطاء", "Vencord developer tool for debugging"); },
+    description: t("إشعار عند اتصال Dev Companion تلقائيًا.", "Dev Companion Plugin. Please report anything not working or being weird (most likely its a bug) to sadan, either ping or dm, thanks!"),
     tags: ["Developers", "Utility"],
     authors: [Devs.Ven, Devs.sadan],
     reporterTestable: ReporterTestable.None,

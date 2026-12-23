@@ -24,9 +24,10 @@ export const GUILD_ID = "1173279886065029291";
 export const DONOR_ROLE_ID = "1173316879083896912";
 export const CONTRIB_ROLE_ID = "1222677964760682556";
 export const EQUICORD_TEAM = "1173520023239786538";
-export const EQUICORD_HELPERS = "1326406112144265257";
+export const EQUICORD_HELPERS = "1509542478905213088";
 export const VENCORD_CONTRIB_ROLE_ID = "1173343399470964856";
 export const EQUIBOT_USER_ID = "1243063117852835941";
+export const KNOWN_ISSUES_CHANNEL_ID = "1466558228379992266";
 
 // Vencord
 export const VC_SUPPORT_CHANNEL_ID = "1026515880080842772";
@@ -36,7 +37,7 @@ export const VC_DONOR_ROLE_ID = "1042507929485586532";
 export const VC_CONTRIB_ROLE_ID = "1026534353167208489";
 export const VC_REGULAR_ROLE_ID = "1026504932959977532";
 export const VC_SUPPORT_CATEGORY_ID = "1108135649699180705";
-export const VC_KNOWN_ISSUES_CHANNEL_ID = "1222936386626129920";
+export const VC_KNOWN_ISSUES_CHANNEL_ID = "1257025907625951423";
 export const VESKTOP_SUPPORT_CHANNEL_ID = "1345457031426871417";
 export const VC_SUPPORT_CHANNEL_IDS = [VC_SUPPORT_CHANNEL_ID, VESKTOP_SUPPORT_CHANNEL_ID];
 
@@ -44,6 +45,7 @@ export const GUILD_IDS = [GUILD_ID, VC_GUILD_ID];
 export const SUPPORT_CHANNEL_IDS = [SUPPORT_CHANNEL_ID, VC_SUPPORT_CHANNEL_ID];
 export const DONOR_ROLE_IDS = [DONOR_ROLE_ID, VC_DONOR_ROLE_ID];
 export const CONTRIB_ROLE_IDS = [CONTRIB_ROLE_ID, VENCORD_CONTRIB_ROLE_ID, VC_CONTRIB_ROLE_ID];
+export const KNOWN_ISSUES_CHANNEL_IDS = [KNOWN_ISSUES_CHANNEL_ID, VC_KNOWN_ISSUES_CHANNEL_ID];
 
 const platform = navigator.platform.toLowerCase();
 export const IS_WINDOWS = platform.startsWith("win");
@@ -190,10 +192,6 @@ export const Devs = /* #__PURE__*/ Object.freeze({
     kemo: {
         name: "kemo",
         id: 715746190813298788n
-    },
-    dzshn: {
-        name: "dzshn",
-        id: 310449948011528192n
     },
     Ducko: {
         name: "Ducko",
@@ -373,8 +371,8 @@ export const Devs = /* #__PURE__*/ Object.freeze({
         id: 354191516979429376n
     },
     Rini: {
-        name: "Rini",
-        id: 1079479184478441643n
+        name: "rini",
+        id: 0n
     },
     castdrian: {
         name: "castdrian",
@@ -514,7 +512,7 @@ export const Devs = /* #__PURE__*/ Object.freeze({
     },
     Byeoon: {
         name: "byeoon",
-        id: 1167275288036655133n
+        id: 495683688474869781n
     },
     Kaitlyn: {
         name: "kaitlyn",
@@ -558,7 +556,7 @@ export const Devs = /* #__PURE__*/ Object.freeze({
     },
     nyx: {
         name: "verticalsync.",
-        id: 1207087393929171095n
+        id: 1280505961546649633n
     },
     nekohaxx: {
         name: "nekohaxx",
@@ -612,6 +610,10 @@ export const Devs = /* #__PURE__*/ Object.freeze({
         name: "RamziAH",
         id: 1279957227612147747n
     },
+    ThaUnknown: {
+        name: "ThaUnknown_",
+        id: 252390917665718273n
+    },
     SomeAspy: {
         name: "SomeAspy",
         id: 516750892372852754n
@@ -657,24 +659,100 @@ export const Devs = /* #__PURE__*/ Object.freeze({
         name: "prism",
         id: 390884143749136386n,
     },
+    creations: {
+        name: "creations",
+        id: 209830981060788225n
+    },
+    nightmaresan: {
+        name: "NightmareSan",
+        id: 304239816466235392n
+    },
+    angelcube: {
+        name: "angelcube",
+        id: 958505257288208446n
+    },
+    Lunascape: {
+        name: "Lunascape",
+        id: 383365021415243776n
+    },
+    paige: {
+        name: "paige",
+        id: 1375697625864601650n
+    },
+    jax: {
+        name: "jax",
+        id: 1409995768395464754n
+    },
+    yuna0x0: {
+        name: "yuna0x0",
+        id: 213656926414831616n
+    },
+    theo: {
+        name: "theo",
+        id: 1081551899397992509n
+    },
+    scattagain: {
+        name: "Amelia",
+        id: 1098234477626544180n
+    },
+    Davri: {
+        name: "Davri",
+        id: 457579346282938368n
+    },
+    Kaede: {
+        name: "Kaede",
+        id: 1492642701320126504n
+    },
+    c0nnorgg: {
+        name: "c0nnorgg",
+        id: 1088882977985003620n,
+    },
+    f3tch: {
+        name: "f3tch",
+        id: 1016388460929626174n
+    },
+    kaxtusik: {
+        name: "kaxtusik",
+        id: 549599621056561152n
+    },
+    Kaerion: {
+        name: "Kaerion",
+        id: 1409130527973441658n
+    },
+    imnotplayinginreallife: {
+        name: "I'm not playing in real life",
+        id: 841939724306087986n
+    },
+    Nays: {
+        name: "Nays",
+        id: 344871509677965313n
+    },
+    BioTomateDE: {
+        name: "BioTomateDE",
+        id: 1383525574508679228n
+    },
+    NiNoX: {
+        name: "NiNoX",
+        id: 123435354958200833n
+    },
+    Cramber: {
+        name: "Cramber",
+        id: 342564015974907914n
+    }
 } satisfies Record<string, Dev>);
 
 export const EquicordDevs = Object.freeze({
+    lethied: {
+        name: "lethied",
+        id: 892246841016590386n
+    },
     nobody: {
         name: "nobody",
         id: 0n
     },
-    thororen: {
-        name: "thororen",
-        id: 848339671629299742n
-    },
     dotdas: {
         name: "dotdas",
         id: 353229259482857475n
-    },
-    nyx: {
-        name: "verticalsync",
-        id: 1207087393929171095n
     },
     Cortex: {
         name: "Cortex",
@@ -687,10 +765,6 @@ export const EquicordDevs = Object.freeze({
     Naibuu: {
         name: "hs50",
         id: 1120045713867423835n
-    },
-    Ven: {
-        name: "Vee",
-        id: 343383572805058560n
     },
     nexpid: {
         name: "Nexpid",
@@ -744,6 +818,10 @@ export const EquicordDevs = Object.freeze({
         name: "Balaclava",
         id: 854886148455399436n
     },
+    tt: {
+        name: "_.tt",
+        id: 497966466617049089n
+    },
     dat_insanity: {
         name: "dat_insanity",
         id: 0n
@@ -751,10 +829,6 @@ export const EquicordDevs = Object.freeze({
     coolesding: {
         name: "cooles",
         id: 406084422308331522n
-    },
-    SerStars: {
-        name: "SerStars",
-        id: 861631850681729045n
     },
     MaxHerbold: {
         name: "MaxHerbold",
@@ -836,10 +910,6 @@ export const EquicordDevs = Object.freeze({
         name: "Shady Goat",
         id: 376079696489742338n
     },
-    Joona: {
-        name: "Joona",
-        id: 297410829589020673n
-    },
     SimplyData: {
         name: "SimplyData",
         id: 301494563514613762n
@@ -851,14 +921,6 @@ export const EquicordDevs = Object.freeze({
     Blackilykat: {
         name: "Blackilykat",
         id: 442033332952498177n
-    },
-    niko: {
-        name: "niko",
-        id: 341377368075796483n
-    },
-    sadan: {
-        name: "sadan",
-        id: 521819891141967883n
     },
     x3rt: {
         name: "x3rt",
@@ -888,86 +950,9 @@ export const EquicordDevs = Object.freeze({
         name: "llytz",
         id: 1271128098301022240n
     },
-    nin0dev: {
-        name: "nin0",
-        id: 1395533040914141235n
-    },
-    D3SOX: {
-        name: "D3SOX",
-        id: 201052085641281538n
-    },
-    newwares: {
-        name: "newwares",
-        id: 421405303951851520n
-    },
-    Kyuuhachi: {
-        name: "Kyuuhachi",
-        id: 236588665420251137n
-    },
-    ImLvna: {
-        name: "lillith <3",
-        id: 799319081723232267n
-    },
-    AutumnVN: {
-        name: "AutumnVN",
-        id: 393694671383166998n
-    },
-    Arjix: {
-        name: "ArjixWasTaken",
-        id: 674710789138939916n,
-        badge: false
-    },
-    Inbestigator: {
-        name: "Inbestigator",
-        id: 761777382041714690n
-    },
-    Sqaaakoi: {
-        name: "Sqaaakoi",
-        id: 259558259491340288n
-    },
-    Samwich: {
-        name: "Samwich",
-        id: 976176454511509554n
-    },
-    TheSun: {
-        name: "sunnie",
-        id: 406028027768733696n
-    },
-    TheKodeToad: {
-        name: "TheKodeToad",
-        id: 706152404072267788n
-    },
-    Nickyux: {
-        name: "Nickyux",
-        id: 427146305651998721n
-    },
-    Ethan: {
-        name: "Ethan",
-        id: 721717126523781240n
-    },
-    castdrian: {
-        name: "castdrian",
-        id: 224617799434108928n
-    },
-    echo: {
-        name: "ECHO",
-        id: 712639419785412668n
-    },
-    RyanCaoDev: {
-        name: "RyanCaoDev",
-        id: 952235800110694471n
-    },
-    HypedDomi: {
-        name: "HypedDomi",
-        id: 354191516979429376n
-    },
     Grzesiek11: {
         name: "Grzesiek11",
         id: 368475654662127616n
-    },
-    Aria: {
-        name: "Syncxv",
-        id: 549244932213309442n
     },
     ProffDea: {
         name: "ProffDea",
@@ -977,45 +962,13 @@ export const EquicordDevs = Object.freeze({
         name: "Happy enderman",
         id: 1083437693347827764n
     },
-    Nyako: {
-        name: "nyako",
-        id: 118437263754395652n
-    },
-    ant0n: {
-        name: "ant0n",
-        id: 145224646868860928n
-    },
-    MaiKokain: {
-        name: "Mai",
-        id: 722647978577363026n
-    },
-    Korbo: {
-        name: "Korbo",
-        id: 455856406420258827n
-    },
-    Moxxie: {
-        name: "Moxxie",
-        id: 712653921692155965n
-    },
     arHSM: {
         name: "arHSM",
         id: 841509053422632990n
     },
-    iamme: {
-        name: "i am me",
-        id: 984392761929256980n
-    },
-    creations: {
-        name: "creations",
-        id: 209830981060788225n
-    },
     Leko: {
         name: "Leko",
         id: 108153734541942784n
-    },
-    SomeAspy: {
-        name: "SomeAspy",
-        id: 516750892372852754n
     },
     nvhhr: {
         name: "nvhhr",
@@ -1111,7 +1064,7 @@ export const EquicordDevs = Object.freeze({
     },
     Byeoon: {
         name: "byeoon",
-        id: 1167275288036655133n
+        id: 495683688474869781n
     },
     Skully: {
         name: "Skully",
@@ -1221,10 +1174,6 @@ export const EquicordDevs = Object.freeze({
         name: "Vei",
         id: 239414094799699968n
     },
-    prism: {
-        name: "prism",
-        id: 390884143749136386n
-    },
     square: {
         name: "square",
         id: 219363409097916416n
@@ -1257,17 +1206,9 @@ export const EquicordDevs = Object.freeze({
         name: "busyboxkitty",
         id: 1312185484159483948n
     },
-    BioTomateDE: {
-        name: "BioTomateDE",
-        id: 553499669226061844n
-    },
     korzi: {
         name: "korzi",
         id: 740966310875365416n
-    },
-    davri: {
-        name: "Davri",
-        id: 457579346282938368n
     },
     yash: {
         name: "yash",
@@ -1277,17 +1218,13 @@ export const EquicordDevs = Object.freeze({
         name: "Leon135",
         id: 309275452231385088n
     },
-    bbpltergiest: {
-        name: "bbpltergiest",
+    luqenov: {
+        name: "luqenov",
         id: 279448683672502274n
     },
     mshl: {
         name: "m.shl",
         id: 1025245410224263258n
-    },
-    ScattrdBlade: {
-        name: "ScattrdBlade",
-        id: 678007540608532491n
     },
     Ape: {
         name: "Ape",
@@ -1333,18 +1270,118 @@ export const EquicordDevs = Object.freeze({
         name: "dhopcs",
         id: 206309860038410240n
     },
-    LOSTSTR: {
-        name: "LOSTSTR",
-        id: 681465758127226900n
-    },
-    NRaymond: {
-        name: "『N』𝚁𝙰𝚈𝙼𝙾𝙽𝙳♞",
-        id: 1072961475125182564n
-    },
     qdnx: {
         name: "qdnx",
         id: 1374803023506702508n
     },
+    BachLe2000: {
+        name: "BachLe2000",
+        id: 624091967625625610n
+    },
+    pandaptable: {
+        name: "pandaptable",
+        id: 97153209843335168n
+    },
+    SobakinTech: {
+        name: "sobakintech",
+        id: 745203026335236178n
+    },
+    Nyro: {
+        name: "zeyno36",
+        id: 1325431712406179962n
+    },
+    Jahsohsani: {
+        name: "jahsohsani",
+        id: 806442568564604968n
+    },
+    dawn: {
+        name: "dawn",
+        id: 604653220341743618n
+    },
+    Willow: {
+        name: "Willow",
+        id: 965933914092888074n
+    },
+    kat: {
+        name: "kat",
+        id: 665120188047556609n
+    },
+    Star123451: {
+        name: "Star123451",
+        id: 1037526188039618560n
+    },
+    auggeeo: {
+        name: "August (auggeeo)",
+        id: 594864203102158859n
+    },
+    bastih18: {
+        name: "bastih18",
+        id: 273797150880563201n
+    },
+    lucabeyer: {
+        name: "luca.beyer",
+        id: 405090676771127317n
+    },
+    benjas333: {
+        name: "benjas333",
+        id: 456577284464443394n,
+    },
+    k304: {
+        name: "k304",
+        id: 255004979637649408n
+    },
+    ELJoOker: {
+        name: "ELJoOker",
+        id: 605894319408283678n
+    },
+    penguinwokrs: {
+        name: "penguinwokrs",
+        id: 385266832136863746n
+    },
+    Kurt: {
+        name: "Kurt",
+        id: 112222963276750848n
+    },
+    heart_menace: {
+        name: "heart_menace",
+        id: 281162701303185408n
+    },
+    tie: {
+        name: "tie",
+        id: 783087994419675201n
+    },
+    itzmeshadow999: {
+        name: "ItzMeShadow999",
+        id: 1065604516399026176n
+    },
+    rot: {
+        name: "rot",
+        id: 1021210809164111932n
+    },
+    dev0xz02: {
+        name: "dev0xz02",
+        id: 1135547862533550141n
+    },
+    ShaunLWM: {
+        name: "sprxsheep",
+        id: 130964561900732416n,
+    },
+    Rockykln: {
+        name: "Rockykln",
+        id: 722068753617125466n
+    },
+    greyxp1: {
+        name: "greyxp1",
+        id: 1233920168196046892n
+    },
+    rusk: {
+        name: "rusk",
+        id: 1143039379317719121n
+    },
+    Miguelki: {
+        name: "Miguelki",
+        id: 523415130751500298n
+    }
 } satisfies Record<string, Dev>);
 
 // iife so #__PURE__ works correctly

@@ -7,13 +7,12 @@
 import * as DataStore from "@api/DataStore";
 import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
-import { disableStyle, enableStyle } from "@api/Styles";
 import usrbg from "@plugins/usrbg";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { User } from "@vencord/discord-types";
-import { IconUtils, UserProfileStore } from "@webpack/common";
+import { UserProfileStore } from "@webpack/common";
 
 import style from "./style.css?managed";
 
@@ -29,12 +28,12 @@ interface Nameplate {
 
 const settings = definePluginSettings({
     animate: {
-        description: t("تحريك البانرات المتحركة", "Animate animated banners"),
+        description: t("تحريك البانرات المتحركة", "Animate banners"),
         type: OptionType.BOOLEAN,
         default: false
     },
     preferNameplate: {
-        description: t("تفضيل لوحة الاسم على البانر", "Prefer nameplate over banner"),
+        description: t("تحريك البانرات المتحركة", "prefer nameplate over banner"),
         type: OptionType.BOOLEAN,
         default: false
     },
@@ -44,7 +43,7 @@ const DATASTORE_KEY = "bannersEverywhere";
 
 export default definePlugin({
     name: "BannersEverywhere",
-    get description() { return t("يعرض البانرات في قائمة الأعضاء", "Displays banners in the member list"); },
+    description: t("تحريك البانرات المتحركة", "Displays banners in the member list "),
     tags: ["Appearance", "Customisation"],
     authors: [Devs.ImLvna, Devs.AutumnVN],
     settings,
@@ -55,7 +54,7 @@ export default definePlugin({
                 {
                     // We add the banner as a property while we can still access the user id
                     match: /user:(\i).{0,150}nameplate:(\i).*?name:null.*?(?=avatar:)/,
-                    replace: "$&banner:$self.memberListBannerHook($1, $2),",
+                    replace: "$&banner:$self.renderBanner($1, $2),",
                 },
                 {
                     match: /(?<=\),nameplate:)(\i)/,
@@ -74,14 +73,13 @@ export default definePlugin({
     ],
 
     data: {},
+    managedStyle: style,
 
     async start() {
-        enableStyle(style);
         this.data = await DataStore.get(DATASTORE_KEY) || {};
     },
 
     stop() {
-        disableStyle(style);
         DataStore.set(DATASTORE_KEY, this.data);
     },
 
@@ -89,7 +87,7 @@ export default definePlugin({
         if (settings.store.preferNameplate) return nameplate;
     },
 
-    memberListBannerHook(user: User, nameplate: Nameplate | undefined) {
+    renderBanner(user: User, nameplate: Nameplate | undefined) {
         let url = this.getBanner(user.id);
         if (!url) return;
         if (settings.store.preferNameplate && nameplate) return;
@@ -141,8 +139,8 @@ export default definePlugin({
         }
         const userProfile = UserProfileStore.getUserProfile(userId);
         if (userProfile?.banner) {
-            this.data[userId] = IconUtils.getUserBannerURL({ id: userId, banner: userProfile.banner, canAnimate: true, size: 512 });
-            setTimeout(() => DataStore.set(DATASTORE_KEY, this.data), 0);
+            this.data[userId] = `https://cdn.discordapp.com/banners/${userId}/${userProfile.banner}.${userProfile.banner.startsWith("a_") ? "gif" : "png"}`;
+            DataStore.set(DATASTORE_KEY, this.data);
         }
         return this.data[userId];
     },

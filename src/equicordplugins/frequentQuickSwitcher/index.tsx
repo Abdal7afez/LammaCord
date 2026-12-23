@@ -37,7 +37,7 @@ function generateSearchResults(query) {
 
 export default definePlugin({
     name: "FrequentQuickSwitcher",
-    get description() { return t("يعيد ترتيب نتائج المبدّل السريع لعرض القنوات الأكثر استخداماً أولاً", "Reorders Quick Switcher results to show the most frequently used channels first"); },
+    description: t("يعيد ترتيب نتائج المبدّل السريع لعرض القنوات الأكثر استخداماً أولاً", "Rewrites and filters the quick switcher results to be your most frequent channels"),
     tags: ["Shortcuts", "Servers"],
     authors: [Devs.Samwich],
     generateSearchResults: generateSearchResults,
@@ -45,7 +45,7 @@ export default definePlugin({
         {
             find: "#{intl::QUICKSWITCHER_PLACEHOLDER}",
             replacement: {
-                match: /let{selectedIndex:\i,results:\i}/,
+                match: /let{selectedIndex:\i,results:\i/,
                 replace: "this.props.results = $self.generateSearchResults(this.state.query);$&"
             },
         }

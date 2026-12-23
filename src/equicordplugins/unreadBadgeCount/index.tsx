@@ -10,21 +10,19 @@ import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { Channel } from "@vencord/discord-types";
-import { findComponentByCodeLazy, findStoreLazy } from "@webpack";
-import { ReadStateStore, useStateFromStores } from "@webpack/common";
+import { findComponentByCodeLazy } from "@webpack";
+import { JoinedThreadsStore, ReadStateStore, UserGuildSettingsStore, useStateFromStores } from "@webpack/common";
 
-const UserGuildSettingsStore = findStoreLazy("UserGuildSettingsStore");
-const JoinedThreadsStore = findStoreLazy("JoinedThreadsStore");
 const NumberBadge = findComponentByCodeLazy("BADGE_NOTIFICATION_BACKGROUND", "let{count:");
 
 const settings = definePluginSettings({
     showOnMutedChannels: {
-        description: t("عرض عدد الرسائل غير المقروءة في القنوات المكتومة", "Show unread message count on muted channels"),
+        description: t("عرض عدد الرسائل غير المقروءة في القنوات المكتومة", "Show unread count on muted channels"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     notificationCountLimit: {
-        description: t("عرض +99 بدلاً من العدد الحقيقي", "Show +99 instead of the real count"),
+        description: t("عرض عدد الرسائل غير المقروءة في القنوات المكتومة", "Show +99 instead of true amount"),
         type: OptionType.BOOLEAN,
         default: false,
     },
@@ -33,35 +31,35 @@ const settings = definePluginSettings({
 export default definePlugin({
     name: "UnreadCountBadge",
     authors: [Devs.Joona],
-    get description() { return t("يعرض شارات عدد الرسائل غير المقروءة على القنوات في قائمة القنوات", "Shows unread message count badges on channels in the channel list"); },
+    description: t("يعرض شارات عدد الرسائل غير المقروءة على القنوات في قائمة القنوات", "Shows unread message count badges on channels in the channel list"),
     tags: ["Appearance", "Customisation", "Servers"],
     settings,
 
     patches: [
         // Kanged from typingindicators
         {
-            find: "UNREAD_IMPORTANT:",
+            find: "CHANNEL(void 0===",
             replacement: [
                 {
-                    match: /\.Children\.count.+?:null(?<=,channel:(\i).+?)/,
-                    replace: "$&,$self.CountBadge({channel: arguments[0].channel})",
+                    match: /\.Children\.count.+?:null(?<=,channel:\i.+?)/,
+                    replace: "$&,$self.renderCountBadge({channel: arguments[0].channel})",
                 },
             ]
         },
         // Threads
         {
             // This is the thread "spine" that shows in the left
-            find: "M0 15H2c0 1.6569",
+            find: "collapsedMax:6,voiceStates:",
             replacement: [
                 {
                     match: /mentionsCount:\i.{0,50}?null/,
-                    replace: "$&,$self.CountBadge({channel: arguments[0].thread})",
+                    replace: "$&,$self.renderCountBadge({channel: arguments[0].thread})",
                 },
             ]
         },
     ],
 
-    CountBadge: ErrorBoundary.wrap(({ channel }: { channel: Channel; }) => {
+    renderCountBadge: ErrorBoundary.wrap(({ channel }: { channel: Channel; }) => {
         const unreadCount = useStateFromStores([ReadStateStore], () => ReadStateStore.getUnreadCount(channel.id));
         if (!unreadCount) return null;
 

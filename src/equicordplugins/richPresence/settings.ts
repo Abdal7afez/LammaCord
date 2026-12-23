@@ -16,7 +16,7 @@ export function setOnServiceChange(fn: (() => void) | null) { onServiceChange = 
 
 export const settings = definePluginSettings({
     enabled: {
-        description: t("تفعيل خدمات Rich Presence.", "Enable Rich Presence services."),
+        description: t("تفعيل خدمات Rich Presence.", "Enable rich presence services."),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: false,
@@ -57,15 +57,22 @@ export const settings = definePluginSettings({
         hidden: true,
         onChange: () => onServiceChange?.(),
     },
-    lb_enabled: {
-        description: t("تفعيل حضور ListenBrainz.", "Enable ListenBrainz presence."),
+    gr_enabled: {
+        description: t("تفعيل حضور Gensokyo Radio.", "Enable Gensokyo Radio presence."),
         type: OptionType.BOOLEAN,
         default: false,
         hidden: true,
         onChange: () => onServiceChange?.(),
     },
-    gr_enabled: {
-        description: t("تفعيل حضور Gensokyo Radio.", "Enable Gensokyo Radio presence."),
+    nd_enabled: {
+        description: t("تفعيل خدمات Rich Presence.", "Enable Navidrome presence."),
+        type: OptionType.BOOLEAN,
+        default: false,
+        hidden: true,
+        onChange: () => onServiceChange?.(),
+    },
+    px_enabled: {
+        description: t("تفعيل خدمات Rich Presence.", "Enable Plex presence."),
         type: OptionType.BOOLEAN,
         default: false,
         hidden: true,
@@ -100,13 +107,13 @@ export const settings = definePluginSettings({
         hidden: true,
     },
     sfm_shareUsername: {
-        description: t("إظهار رابط الملف الشخصي في stats.fm.", "Show profile link on stats.fm."),
+        description: t("تفعيل خدمات Rich Presence.", "Show link to stats.fm profile."),
         type: OptionType.BOOLEAN,
         default: false,
         hidden: true,
     },
     sfm_shareSong: {
-        description: t("إظهار رابط الأغنية في stats.fm.", "Show song link on stats.fm."),
+        description: t("تفعيل خدمات Rich Presence.", "Show link to song on stats.fm."),
         type: OptionType.BOOLEAN,
         default: true,
         hidden: true,
@@ -149,7 +156,7 @@ export const settings = definePluginSettings({
         hidden: true,
     },
     sfm_missingArt: {
-        description: t("بديل عند غياب الصورة الفنية.", "Fallback when artwork is missing."),
+        description: t("تفعيل خدمات Rich Presence.", "Fallback when art is missing."),
         type: OptionType.SELECT,
         options: [
             { label: "Use large Stats.fm logo", value: "StatsFmLogo", default: true },
@@ -164,10 +171,24 @@ export const settings = definePluginSettings({
         hidden: true,
     },
     sfm_alwaysHideArt: {
-        description: t("تعطيل تنزيل صور الألبومات.", "Disable downloading album artwork."),
+        description: t("تفعيل خدمات Rich Presence.", "Disable downloading album art."),
         type: OptionType.BOOLEAN,
         default: false,
         hidden: true,
+    },
+
+    // tosu
+    tosu_serverUrl: {
+        description: t("تفعيل خدمات Rich Presence.", "tosu domain URL."),
+        type: OptionType.STRING,
+        default: "",
+        hidden: true
+    },
+    tosu_privacyMode: {
+        description: t("تفعيل خدمات Rich Presence.", "Privacy Mode"),
+        type: OptionType.BOOLEAN,
+        default: false,
+        hidden: true
     },
 
     // Jellyfin
@@ -206,7 +227,7 @@ export const settings = definePluginSettings({
         hidden: true,
     },
     jf_coverType: {
-        description: t("نوع الغلاف لمسلسلات التلفزيون.", "Cover type for TV series."),
+        description: t("تفعيل خدمات Rich Presence.", "Cover type for TV shows."),
         type: OptionType.SELECT,
         options: [
             { label: "Series Cover", value: "series", default: true },
@@ -231,7 +252,7 @@ export const settings = definePluginSettings({
         hidden: true,
     },
     jf_overrideType: {
-        description: t("تجاوز نوع الحضور الغني.", "Override the rich presence type."),
+        description: t("تفعيل خدمات Rich Presence.", "Override rich presence type."),
         type: OptionType.SELECT,
         options: [
             { label: "Off", value: "off", default: true },
@@ -255,87 +276,47 @@ export const settings = definePluginSettings({
         hidden: true,
     },
 
-    // ListenBrainz
-    lb_username: {
-        description: t("اسم مستخدم ListenBrainz.", "ListenBrainz username."),
+    // Plex
+    px_serverUrl: {
+        description: t("تفعيل خدمات Rich Presence.", "Plex server URL."),
         type: OptionType.STRING,
         default: "",
         hidden: true,
     },
-    lb_mbContact: {
-        description: t("معلومات الاتصال بـ MusicBrainz لوكيل المستخدم.", "MusicBrainz contact info for the user agent."),
+    px_token: {
+        description: t("تفعيل خدمات Rich Presence.", "Plex token."),
         type: OptionType.STRING,
         default: "",
         hidden: true,
     },
-    lb_shareUsername: {
-        description: t("إظهار رابط الملف الشخصي في ListenBrainz.", "Show profile link on ListenBrainz."),
-        type: OptionType.BOOLEAN,
-        default: false,
-        hidden: true,
-    },
-    lb_shareSong: {
-        description: t("إظهار رابط الأغنية في ListenBrainz.", "Show song link on ListenBrainz."),
-        type: OptionType.BOOLEAN,
-        default: true,
-        hidden: true,
-    },
-    lb_hideWithSpotify: {
-        description: t("إخفاء الحضور إذا كان Spotify يعمل.", "Hide presence if Spotify is running."),
-        type: OptionType.BOOLEAN,
-        default: true,
-        hidden: true,
-    },
-    lb_hideWithActivity: {
-        description: t("إخفاء الحضور إذا كان أي حضور آخر موجوداً.", "Hide presence if any other presence is active."),
-        type: OptionType.BOOLEAN,
-        default: false,
-        hidden: true,
-    },
-    lb_useTimeBar: {
-        description: t("استخدام مدة المقطع لعرض شريط الوقت.", "Use track duration to display a time bar."),
-        type: OptionType.BOOLEAN,
-        default: true,
-        hidden: true,
-    },
-    lb_statusName: {
-        description: t("نص الحالة المخصص.", "Custom status text."),
+    px_username: {
+        description: t("تفعيل خدمات Rich Presence.", "Plex username to show sessions for."),
         type: OptionType.STRING,
-        default: "some music",
+        default: "",
         hidden: true,
     },
-    lb_nameFormat: {
-        description: t("تنسيق الاسم.", "Name format."),
-        type: OptionType.SELECT,
-        options: [
-            { label: "Use custom status name", value: NameFormat.StatusName, default: true },
-            { label: "Use format 'artist - song'", value: NameFormat.ArtistFirst },
-            { label: "Use format 'song - artist'", value: NameFormat.SongFirst },
-            { label: "Use artist name only", value: NameFormat.ArtistOnly },
-            { label: "Use song name only", value: NameFormat.SongOnly },
-            { label: "Use album name", value: NameFormat.AlbumName },
-        ],
-        hidden: true,
-    },
-    lb_useListeningStatus: {
-        description: t("إظهار حالة الاستماع.", "Show listening status."),
+    px_showEpisodeName: {
+        description: t("إظهار اسم الحلقة بعد معلومات الموسم/الحلقة.", "Show episode name after season/episode info."),
         type: OptionType.BOOLEAN,
         default: true,
         hidden: true,
     },
-    lb_missingArt: {
-        description: t("بديل عند غياب الصورة الفنية.", "Fallback when artwork is missing."),
-        type: OptionType.SELECT,
-        options: [
-            { label: "Use large ListenBrainz logo", value: "listenbrainzLogo", default: true },
-            { label: "Use generic placeholder", value: "placeholder" },
-        ],
+    px_showCover: {
+        description: t("تفعيل خدمات Rich Presence.", "Show cover art. Your Plex token is sent to Discord in the image URL."),
+        type: OptionType.BOOLEAN,
+        default: false,
         hidden: true,
     },
-    lb_useLogo: {
-        description: t("إظهار شعار ListenBrainz على صورة الألبوم.", "Show ListenBrainz logo on album art."),
+    px_showPausedState: {
+        description: t("إظهار الحضور عند إيقاف الوسائط مؤقتاً.", "Show presence when media is paused."),
         type: OptionType.BOOLEAN,
         default: true,
+        hidden: true,
+    },
+    px_privacyMode: {
+        description: t("إخفاء تفاصيل الوسائط.", "Hide media details."),
+        type: OptionType.BOOLEAN,
+        default: false,
         hidden: true,
     },
 
@@ -347,6 +328,128 @@ export const settings = definePluginSettings({
         default: 15,
         hidden: true,
     },
+
+    // Navidrome
+    nd_serverUrl: {
+        description: t("تفعيل خدمات Rich Presence.", "Navidrome Server URL (e.g. https://navidrome.example.com)"),
+        type: OptionType.STRING,
+        default: "",
+        hidden: true,
+    },
+
+    nd_username: {
+        description: t("تفعيل خدمات Rich Presence.", "Navidrome Username"),
+        type: OptionType.STRING,
+        default: "",
+        hidden: true,
+    },
+    nd_password: {
+        description: t("تفعيل خدمات Rich Presence.", "Navidrome Password"),
+        type: OptionType.STRING,
+        default: "",
+        hidden: true,
+    },
+    nd_clientId: {
+        description: t("تفعيل خدمات Rich Presence.", "Optional Discord Application Client ID"),
+        type: OptionType.STRING,
+        default: "",
+        hidden: true,
+    },
+    nd_showSmallImage: {
+        description: t("تفعيل خدمات Rich Presence.", "Show Navidrome logo in bottom right of album art."),
+        type: OptionType.BOOLEAN,
+        default: false,
+        hidden: true,
+    },
+    nd_showAlbum: {
+        description: t("تفعيل خدمات Rich Presence.", "Show album name in presence."),
+        type: OptionType.BOOLEAN,
+        default: true,
+        hidden: true,
+    },
+    nd_albumArtMode: {
+        description: t("تفعيل خدمات Rich Presence.", "How to fetch album art."),
+        type: OptionType.SELECT,
+        options: [
+            { label: "None", value: "none", default: true },
+            { label: "Navidrome Instance (Exposes Server URL to Discord, no auth sent)", value: "instance" },
+            { label: "Last.fm API (Sends track metadata to Last.fm)", value: "lastfm" },
+        ],
+        hidden: true,
+    },
+    nd_lastfmApiKey: {
+        description: t("تفعيل خدمات Rich Presence.", "Optional Last.fm API Key"),
+        type: OptionType.STRING,
+        default: "",
+        hidden: true,
+    },
+    nd_refreshInterval: {
+        description: t("فترة التحديث بالثواني.", "Refresh interval in seconds."),
+        type: OptionType.SLIDER,
+        markers: [1, 2, 5, 10, 15],
+        default: 10,
+        hidden: true,
+    },
+    nd_activityType: {
+        type: OptionType.SELECT,
+        description: t("تفعيل خدمات Rich Presence.", "Which type of activity"),
+        options: [
+            { label: "Listening", value: 2, default: true },
+            { label: "Playing (Fixes hidden lines)", value: 0 },
+            { label: "Watching", value: 3 }
+        ],
+        hidden: true,
+    },
+    nd_nameString: {
+        type: OptionType.STRING,
+        description: t("تفعيل خدمات Rich Presence.", "Activity name format string"),
+        default: "Navidrome",
+        hidden: true,
+    },
+    nd_detailsString: {
+        type: OptionType.STRING,
+        description: t("تفعيل خدمات Rich Presence.", "Activity details format string"),
+        default: "{song}",
+        hidden: true,
+    },
+    nd_stateString: {
+        type: OptionType.STRING,
+        description: t("تفعيل خدمات Rich Presence.", "Activity state format string"),
+        default: "{artist}",
+        hidden: true,
+    },
+    nd_largeTextString: {
+        type: OptionType.STRING,
+        description: t("تفعيل خدمات Rich Presence.", "Activity large text format string"),
+        default: "{album}",
+        hidden: true,
+    },
+    nd_statusDisplayType: {
+        description: t("تفعيل خدمات Rich Presence.", "Show the track / artist name in the member list"),
+        type: OptionType.SELECT,
+        options: [
+            {
+                label: "Don't show (shows generic listening message)",
+                value: "off"
+            },
+            {
+                label: "Show artist name",
+                value: "artist",
+                default: true
+            },
+            {
+                label: "Show track name",
+                value: "track"
+            }
+        ],
+        hidden: true,
+    },
+    nd_hideOnPause: {
+        description: t("تفعيل خدمات Rich Presence.", "Hide Rich Presence when music is paused"),
+        type: OptionType.BOOLEAN,
+        default: true,
+        hidden: true,
+    }
 });
 
 export type SettingsStore = typeof settings["store"];

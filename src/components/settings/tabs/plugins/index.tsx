@@ -25,7 +25,8 @@ import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { Divider } from "@components/Divider";
 import ErrorBoundary from "@components/ErrorBoundary";
-import { HeadingTertiary } from "@components/Heading";
+import { Heading } from "@components/Heading";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab } from "@components/settings";
 import { debounce } from "@shared/debounce";
@@ -34,11 +35,12 @@ import { classNameFactory } from "@utils/css";
 import { isTruthy } from "@utils/guards";
 import { t } from "@utils/lammaCordI18n";
 import { Logger } from "@utils/Logger";
-import { Margins } from "@utils/margins";
 import { classes } from "@utils/misc";
+import { PluginTarget } from "@utils/pluginTargets";
+import { promptToRestart } from "@utils/promptToRestart";
 import { useAwaiter, useCleanupEffect, useIntersection } from "@utils/react";
 import { PluginTag, PluginTags } from "@utils/types";
-import { Alerts, lodash, Parser, React, SearchableSelect, Select, TextInput, Toasts, Tooltip, useCallback, useMemo, useRef, useState } from "@webpack/common";
+import { Alerts, lodash, Parser, React, SearchableSelect, Select, showToast, TextInput, Tooltip, useCallback, useMemo, useRef, useState } from "@webpack/common";
 import { JSX } from "react";
 
 import Plugins, { ExcludedPlugins, PluginMeta } from "~plugins";
@@ -52,13 +54,10 @@ export const cl = classNameFactory("vc-plugins-");
 export const logger = new Logger("PluginSettings", "#a6d189");
 
 function showErrorToast(message: string) {
-    Toasts.show({
-        message,
-        type: Toasts.Type.FAILURE,
-        id: Toasts.genId(),
-        options: {
-            position: Toasts.Position.BOTTOM
-        }
+    showToast({
+        text: message,
+        variant: "critical",
+        position: "bottom"
     });
 }
 
@@ -67,40 +66,31 @@ function ReloadRequiredCard({ required, enabledPlugins, openWarningModal, resetC
         <Card className={classes(cl("info-card"), required && "vc-warning-card")}>
             {required ? (
                 <>
-                    <HeadingTertiary>{t("إعادة تشغيل مطلوبة!", "Restart Required!")}</HeadingTertiary>
+                    <Heading tag="h4">Restart required!</Heading>
                     <Paragraph className={cl("dep-text")}>
-                        {t(
-                            "أعد التشغيل الآن لتطبيق الإضافات الجديدة وإعداداتها",
-                            "Restart now to apply the new plugins and their settings"
-                        )}
+                        Restart now to apply new plugins and their settings
                     </Paragraph>
                     <Button variant="primary" className={cl("restart-button")} onClick={() => location.reload()}>
-                        {t("إعادة التشغيل", "Restart")}
+                        Restart
                     </Button>
                 </>
             ) : (
                 <>
-                    <HeadingTertiary>{t("إدارة الإضافات", "Manage Plugins")}</HeadingTertiary>
-                    <Paragraph>{t(
-                        "اضغط على أيقونة الإعدادات أو المعلومات للاطلاع على تفاصيل الإضافة",
-                        "Click the settings or info icon to see plugin details"
-                    )}</Paragraph>
-                    <Paragraph>{t(
-                        "الإضافات ذات أيقونة التروس تحتوي على إعدادات قابلة للتخصيص!",
-                        "Plugins with a gear icon have configurable settings!"
-                    )}</Paragraph>
+                    <Heading tag="h4">Plugin Management</Heading>
+                    <Paragraph>Press the cog wheel or info icon to get more info on a plugin</Paragraph>
+                    <Paragraph>Plugins with a cog wheel have settings you can modify!</Paragraph>
                 </>
             )}
             {enabledPlugins.length > 0 && !required && (
                 <Button
-                    variant="secondary"
+                    variant="dangerPrimary"
                     size="small"
-                    className={"vc-plugins-disable-warning vc-modal-align-reset"}
+                    className={"vc-modal-align-reset"}
                     onClick={() => {
                         return openWarningModal(null, undefined, false, enabledPlugins.length, resetCheckAndDo);
                     }}
                 >
-                    {t("تعطيل كل الإضافات", "Disable All Plugins")}
+                    Disable All Plugins
                 </Button>
             )}
         </Card>
@@ -109,6 +99,7 @@ function ReloadRequiredCard({ required, enabledPlugins, openWarningModal, resetC
 
 const enum SearchStatus {
     ALL,
+    FAVORITES,
     ENABLED,
     DISABLED,
     EQUICORD,
@@ -118,13 +109,14 @@ const enum SearchStatus {
     API_PLUGINS
 }
 
-export const ExcludedReasons: Record<"web" | "discordDesktop" | "vesktop" | "equibop" | "desktop" | "dev", string> = {
-    desktop: t("تطبيق Discord Desktop أو Vesktop/Equibop", "Discord Desktop or Vesktop/Equibop"),
-    discordDesktop: t("تطبيق Discord Desktop", "Discord Desktop"),
-    vesktop: t("تطبيقات Vesktop/Equibop", "Vesktop/Equibop"),
-    equibop: t("تطبيقات Vesktop/Equibop", "Vesktop/Equibop"),
-    web: t("تطبيقات Vesktop/Equibop ومتصفح Discord", "Vesktop/Equibop and Discord web"),
-    dev: t("إصدار المطورين من LammaCord", "LammaCord dev build")
+export const ExcludedReasons: Record<PluginTarget, string> = {
+    desktop: "Discord Desktop app or Vesktop/Equibop",
+    discordDesktop: "Discord Desktop app",
+    vesktop: "Vesktop/Equibop apps",
+    equibop: "Vesktop/Equibop apps",
+    web: "Vesktop/Equibop apps & Discord web",
+    dev: "Developer version of Equicord",
+    browser: "Web Browser version of Equicord"
 };
 
 function ExcludedPluginsList({ search }: { search: string; }) {
@@ -137,16 +129,16 @@ function ExcludedPluginsList({ search }: { search: string; }) {
         <Paragraph className={Margins.top16}>
             {matchingExcludedPlugins.length
                 ? <>
-                    <Paragraph>{t("هل تبحث عن:", "Are you looking for:")}</Paragraph>
+                    <Paragraph>Are you looking for:</Paragraph>
                     <ul>
                         {matchingExcludedPlugins.map(([name, reason]) => (
                             <li key={name}>
-                                <b>{name}</b>: {t("متاحة فقط على", "only available on")} {ExcludedReasons[reason]}
+                                <b>{name}</b>: Only available on the {ExcludedReasons[reason]}
                             </li>
                         ))}
                     </ul>
                 </>
-                : t("لا توجد إضافات تطابق معايير البحث.", "No plugins match your search criteria.")
+                : "No plugins meet the search criteria."
             }
         </Paragraph>
     );
@@ -154,8 +146,6 @@ function ExcludedPluginsList({ search }: { search: string; }) {
 
 export default function PluginSettings() {
     const settings = useSettings();
-    useSettings(["plugins.Settings.arabicMode"]);
-
     const changeRef = useRef<ChangeList<string>>(null);
     const changes = changeRef.current ??= new ChangeList<string>();
 
@@ -169,22 +159,19 @@ export default function PluginSettings() {
             const displayed = pluginNames.slice(0, maxDisplay);
             const remainingCount = pluginNames.length - displayed.length;
 
-            Alerts.show({
-                title: t("إعادة تشغيل مطلوبة", "Restart Required"),
-                body: (
+            promptToRestart("reload", {
+                children: <>
+                    <p>The following plugins require a restart:</p>
                     <div>
                         {displayed.map((s, i) => (
-                            <span key={i}>
-                                {i > 0 && "، "}
+                            <React.Fragment key={i}>
+                                {i > 0 && ", "}
                                 {Parser.parse("`" + s + "`")}
-                            </span>
+                            </React.Fragment>
                         ))}
-                        {remainingCount > 0 && <span> {t(`و${remainingCount} أخرى`, `and ${remainingCount} more`)}</span>}
+                        {remainingCount > 0 && <span> and {remainingCount} more</span>}
                     </div>
-                ),
-                confirmText: t("إعادة التشغيل الآن", "Restart Now"),
-                cancelText: t("لاحقاً!", "Later!"),
-                onConfirm: () => location.reload()
+                </>
             });
         };
     }, []);
@@ -203,8 +190,11 @@ export default function PluginSettings() {
         return o;
     }, []);
 
-    const sortedPlugins = useMemo(() => Object.values(Plugins)
-        .sort((a, b) => a.name.localeCompare(b.name)), []);
+    const sortedPlugins = useMemo(() =>
+        Object.values(Plugins).sort((a, b) => a.name.localeCompare(b.name)),
+        []
+    )
+        .toSorted((a, b) => Number(settings.plugins[b.name]?.isFavorite ?? false) - Number(settings.plugins[a.name]?.isFavorite ?? false));
 
     const hasUserPlugins = useMemo(() => !IS_STANDALONE && Object.values(PluginMeta).some(m => m.userPlugin), []);
 
@@ -217,6 +207,9 @@ export default function PluginSettings() {
         const { status, tags } = searchValue;
 
         switch (status) {
+            case SearchStatus.FAVORITES:
+                if (!settings.plugins[plugin.name]?.isFavorite) return false;
+                break;
             case SearchStatus.DISABLED:
                 if (isPluginEnabled(plugin.name)) return false;
                 break;
@@ -246,7 +239,7 @@ export default function PluginSettings() {
 
         return (
             plugin.name.toLowerCase().includes(search.replace(/\s+/g, "")) ||
-            plugin.name.match(/[A-Z]/g)?.join("").toLowerCase().includes(search) ||
+            plugin.name.match(/[A-Z]/g)?.join("").toLowerCase().includes(search) || // acronyms like BF for BetterFolders
             plugin.description.toLowerCase().includes(search) ||
             plugin.searchTerms?.some(t => t.toLowerCase().includes(search))
         );
@@ -286,7 +279,7 @@ export default function PluginSettings() {
 
             if (isRequired) {
                 const tooltipText = p.required || !depMap[p.name]
-                    ? t("هذه الإضافة ضرورية لعمل LammaCord.", "This plugin is required for LammaCord to function.")
+                    ? "This plugin is required for Equicord to function."
                     : <PluginDependencyList deps={depMap[p.name]?.filter(d => settings.plugins[d].enabled)} />;
 
                 requiredPlugins.push(
@@ -346,8 +339,8 @@ export default function PluginSettings() {
                 title: t("إعادة تشغيل مطلوبة", "Restart Required"),
                 body: (
                     <>
-                        <p style={{ textAlign: "center" }}>{t("بعض الإضافات تستلزم إعادة تشغيل لتعطيلها كلياً.", "Some plugins require a restart to be fully disabled.")}</p>
-                        <p style={{ textAlign: "center" }}>{t("هل تريد إعادة التشغيل الآن؟", "Do you want to restart now?")}</p>
+                        <p style={{ textAlign: "center" }}>Some plugins require a restart to fully disable.</p>
+                        <p style={{ textAlign: "center" }}>Would you like to restart now?</p>
                     </>
                 ),
                 confirmText: t("إعادة التشغيل الآن", "Restart Now"),
@@ -357,6 +350,7 @@ export default function PluginSettings() {
         }
     }
 
+    // Code directly taken from supportHelper.tsx
     const { totalStockPlugins, totalUserPlugins, enabledStockPlugins, enabledUserPlugins, enabledPlugins } = useMemo(() => {
         const isApiPlugin = (plugin: string) => plugin.endsWith("API") || Plugins[plugin].required;
 
@@ -369,7 +363,6 @@ export default function PluginSettings() {
         const enabledUserPlugins = enabledPlugins.filter(p => PluginMeta[p].userPlugin).length;
         return { totalStockPlugins, totalUserPlugins, enabledStockPlugins, enabledUserPlugins, enabledPlugins };
     }, [settings.plugins]);
-
     const pluginsToLoad = Math.min(36, plugins.length);
     const [visibleCount, setVisibleCount] = React.useState(pluginsToLoad);
     const loadMore = React.useCallback(() => {
@@ -406,13 +399,13 @@ export default function PluginSettings() {
                 <UIElementsButton />
             </div>
 
-            <HeadingTertiary className={classes(Margins.top20, Margins.bottom8)}>
-                {t("الفلاتر", "Filters")}
-            </HeadingTertiary>
+            <Heading tag="h4" className={classes(Margins.top20, Margins.bottom8)}>
+                Filters
+            </Heading>
 
             <ErrorBoundary noop>
                 <TextInput
-                    inputClassName={cl("filter-control")}
+                    style={{ height: 40 }}
                     placeholder={t("ابحث عن إضافة...", "Search for a plugin...")}
                     value={searchValue.value}
                     onChange={onSearch}
@@ -425,32 +418,33 @@ export default function PluginSettings() {
                     <Select
                         options={[
                             { label: t("عرض الكل", "Show All"), value: SearchStatus.ALL, default: true },
+                            { label: "Show Favorites", value: SearchStatus.FAVORITES },
                             { label: t("عرض المفعَّلة", "Show Enabled"), value: SearchStatus.ENABLED },
                             { label: t("عرض المعطَّلة", "Show Disabled"), value: SearchStatus.DISABLED },
-                            { label: t("عرض LammaCord", "Show LammaCord"), value: SearchStatus.EQUICORD },
+                            { label: "Show Equicord", value: SearchStatus.EQUICORD },
                             { label: t("عرض Vencord", "Show Vencord"), value: SearchStatus.VENCORD },
                             { label: t("عرض الجديدة", "Show New"), value: SearchStatus.NEW },
-                            hasUserPlugins && { label: t("عرض الإضافات الشخصية", "Show User Plugins"), value: SearchStatus.USER_PLUGINS },
+                            hasUserPlugins && { label: "Show UserPlugins", value: SearchStatus.USER_PLUGINS },
                             { label: t("عرض إضافات API", "Show API Plugins"), value: SearchStatus.API_PLUGINS },
                         ].filter(isTruthy)}
                         serialize={String}
                         select={status => setSearchValue(prev => ({ ...prev, status }))}
                         isSelected={v => v === searchValue.status}
                         closeOnSelect={true}
-                        placeholder={t("تصفية حسب النوع", "Filter by type")}
+                        placeholder="Filter by Type"
                     />
                     <SearchableSelect
                         options={PluginTags.map(tag => ({ label: tag, value: tag }))}
                         value={searchValue.tags}
                         onChange={tags => setSearchValue(prev => ({ ...prev, tags }))}
                         closeOnSelect={false}
-                        placeholder={t("تصفية حسب الوسوم", "Filter by tags")}
+                        placeholder="Filter by Tags"
                         multi
                     />
                 </div>
             </ErrorBoundary>
 
-            <HeadingTertiary className={Margins.top20}>{t("الإضافات", "Plugins")}</HeadingTertiary>
+            <Heading tag="h4" className={Margins.top20}>Plugins</Heading>
 
             {plugins.length || requiredPlugins.length
                 ? (
@@ -458,7 +452,7 @@ export default function PluginSettings() {
                         <div className={cl("grid")}>
                             {visiblePlugins.length
                                 ? visiblePlugins
-                                : <Paragraph>{t("لا توجد إضافات تطابق معايير البحث.", "No plugins match your search criteria.")}</Paragraph>
+                                : <Paragraph>No plugins meet the search criteria.</Paragraph>
                             }
                         </div>
                         {visibleCount < plugins.length && (
@@ -471,14 +465,14 @@ export default function PluginSettings() {
 
             <Divider className={Margins.top20} />
 
-            <HeadingTertiary className={classes(Margins.top20, Margins.bottom8)}>
-                {t("الإضافات المطلوبة", "Required Plugins")}
-            </HeadingTertiary>
+            <Heading tag="h4" className={classes(Margins.top20, Margins.bottom8)}>
+                Required Plugins
+            </Heading>
 
             <div className={cl("grid")}>
                 {requiredPlugins.length
                     ? requiredPlugins
-                    : <Paragraph>{t("لا توجد إضافات تطابق معايير البحث.", "No plugins match your search criteria.")}</Paragraph>
+                    : <Paragraph>No plugins meet the search criteria.</Paragraph>
                 }
             </div>
         </SettingsTab >
@@ -488,7 +482,7 @@ export default function PluginSettings() {
 export function PluginDependencyList({ deps }: { deps: string[]; }) {
     return (
         <>
-            <Paragraph>{t("هذه الإضافة مطلوبة من قِبَل:", "This plugin is required by:")}</Paragraph>
+            <Paragraph>This plugin is required by:</Paragraph>
             {deps.map((dep: string) => <Paragraph key={dep} className={cl("dep-text")}>{dep}</Paragraph>)}
         </>
     );

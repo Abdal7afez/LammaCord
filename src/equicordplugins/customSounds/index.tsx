@@ -9,34 +9,30 @@ import "./styles.css";
 import { AudioProcessor, PreprocessAudioData } from "@api/AudioPlayer";
 import { get as getFromDataStore } from "@api/DataStore";
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import { Heading } from "@components/Heading";
 import { Devs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
-import { t } from "@utils/lammaCordI18n";
-import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType, StartAt } from "@utils/types";
-import { Button, React, showToast, TextInput } from "@webpack/common";
+import { findLazy, mapMangledModuleLazy } from "@webpack";
+import { React, showToast, SoundpackStore, TextInput } from "@webpack/common";
 
 import { getAllAudio, getAudioDataURI } from "./audioStore";
 import { SoundOverrideComponent } from "./SoundOverrideComponent";
-import { makeEmptyOverride, seasonalSounds, SoundOverride, soundTypes } from "./types";
+import { makeEmptyOverride, SoundOverride, soundTypes } from "./types";
+
+const Soundpacks: Record<string, string> = findLazy(m => m.WINTER_HOLIDAY === "winter_holiday");
+const { getSoundpackMap } = mapMangledModuleLazy('message1:"bit_message1"', {
+    getSoundpackMap: m => typeof m === "function"
+});
 
 const cl = classNameFactory("vc-custom-sounds-");
-const logger = new Logger("CustomSounds");
 
 const allSoundTypes = soundTypes || [];
 
 const AUDIO_STORE_KEY = "ScattrdCustomSounds";
 
-const DATA_URI_CACHE_MAX = 20;
 const dataUriCache = new Map<string, string>();
-
-function evictDataUriCache() {
-    if (dataUriCache.size > DATA_URI_CACHE_MAX) {
-        const oldest = dataUriCache.keys().next().value;
-        if (oldest !== undefined) dataUriCache.delete(oldest);
-    }
-}
 
 function getOverride(id: string): SoundOverride {
     const stored = settings.store[id];
@@ -56,13 +52,13 @@ function setOverride(id: string, override: SoundOverride) {
 }
 
 export const getCustomSoundURL: AudioProcessor = (data: PreprocessAudioData) => {
-    let audioOverride = data.audio;
-
-    if (data.audio in seasonalSounds) {
-        audioOverride = soundTypes.find(sound => sound.seasonal?.includes(data.audio))?.id || data.audio;
+    if (settings.store.soundpack) {
+        const current: Record<string, string> = getSoundpackMap(SoundpackStore.getSoundpack());
+        const name = Object.keys(current).find(key => current[key] === data.audio) ?? data.audio;
+        data.audio = getSoundpackMap(settings.store.soundpack)[name] ?? name;
     }
 
-    const override = getOverride(audioOverride);
+    const override = getOverride(soundTypes.find(sound => sound.seasonal?.includes(data.audio))?.id || data.audio);
 
     if (!override?.enabled) {
         return;
@@ -80,25 +76,7 @@ export const getCustomSoundURL: AudioProcessor = (data: PreprocessAudioData) => 
     }
 
     if (override.selectedSound !== "default" && override.selectedSound !== "custom") {
-        if (override.selectedSound in seasonalSounds) {
-            data.audio = seasonalSounds[override.selectedSound];
-            data.volume = override.volume;
-            return;
-        }
-
-        const soundType = allSoundTypes.find(t => t.id === data.audio);
-
-        if (soundType?.seasonal) {
-            const seasonalId = soundType.seasonal.find(seasonalId =>
-                seasonalId.startsWith(`${override.selectedSound}_`)
-            );
-
-            if (seasonalId && seasonalId in seasonalSounds) {
-                data.audio = seasonalSounds[seasonalId];
-                data.volume = override.volume;
-                return;
-            }
-        }
+        data.audio = override.selectedSound;
     }
 
     data.volume = override.volume;
@@ -114,11 +92,11 @@ export async function ensureDataURICached(fileId: string): Promise<string | null
         const dataUri = await getAudioDataURI(fileId);
         if (dataUri) {
             dataUriCache.set(fileId, dataUri);
-            evictDataUriCache();
+            console.log(`[CustomSounds] Cached data URI for file ${fileId}`);
             return dataUri;
         }
     } catch (error) {
-        logger.error(`Error generating data URI for ${fileId}:`, error);
+        console.error(`[CustomSounds] Error generating data URI for ${fileId}:`, error);
     }
 
     return null;
@@ -127,26 +105,36 @@ export async function ensureDataURICached(fileId: string): Promise<string | null
 export async function refreshDataURI(id: string): Promise<void> {
     const override = getOverride(id);
     if (!override?.selectedFileId) {
+        console.log(`[CustomSounds] refreshDataURI called for ${id} but no selectedFileId`);
         return;
     }
 
+    console.log(`[CustomSounds] Refreshing data URI for ${id} with file ID ${override.selectedFileId}`);
+
     const dataUri = await ensureDataURICached(override.selectedFileId);
-    if (!dataUri) {
-        logger.error(`Failed to cache data URI for ${id}`);
+    if (dataUri) {
+        console.log(`[CustomSounds] Successfully cached data URI for ${id} (length: ${dataUri.length})`);
+    } else {
+        console.error(`[CustomSounds] Failed to cache data URI for ${id}`);
     }
 }
 
 async function preloadDataURIs() {
+    console.log("[CustomSounds] Preloading data URIs into memory cache...");
+
     for (const soundType of allSoundTypes) {
         const override = getOverride(soundType.id);
         if (override?.enabled && override.selectedSound === "custom" && override.selectedFileId) {
             try {
                 await ensureDataURICached(override.selectedFileId);
+                console.log(`[CustomSounds] Preloaded data URI for ${soundType.id}`);
             } catch (error) {
-                logger.error(`Failed to preload data URI for ${soundType.id}:`, error);
+                console.error(`[CustomSounds] Failed to preload data URI for ${soundType.id}:`, error);
             }
         }
     }
+
+    console.log(`[CustomSounds] Memory cache contains ${dataUriCache.size} data URIs`);
 }
 
 export async function debugCustomSounds() {
@@ -187,8 +175,8 @@ export async function debugCustomSounds() {
     let enabledCount = 0;
     let totalSettingsSize = 0;
 
-    for (const [soundId, storedValue] of Object.entries(settings.store)) {
-        if (soundId === "overrides") continue;
+    for (const soundId of Object.keys(settings.store)) {
+        if (soundId === "overrides" || soundId === "soundpack") continue;
 
         const override = getOverride(soundId);
         const settingsSize = JSON.stringify(override).length;
@@ -224,6 +212,19 @@ const soundSettings = Object.fromEntries(
 
 const settings = definePluginSettings({
     ...soundSettings,
+    soundpack: {
+        type: OptionType.SELECT,
+        description: "Soundpack to use instead of the one set in Discord.",
+        get options() {
+            return [
+                { label: "Discord Default", value: "", default: true },
+                ...Object.entries(Soundpacks).map(([key, value]) => ({
+                    label: key.toLowerCase().replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase()),
+                    value
+                }))
+            ];
+        }
+    },
     overrides: {
         type: OptionType.COMPONENT,
         description: "",
@@ -246,7 +247,7 @@ const settings = definePluginSettings({
                 });
                 dataUriCache.clear();
                 setResetTrigger(prev => prev + 1);
-                showToast("All overrides reset successfully!");
+                showToast({ text: "All overrides reset successfully!" });
             };
 
             const triggerFileUpload = () => {
@@ -278,10 +279,10 @@ const settings = definePluginSettings({
                             }
 
                             setResetTrigger(prev => prev + 1);
-                            showToast("Settings imported successfully!");
+                            showToast({ text: "Settings imported successfully!" });
                         } catch (error) {
                             console.error("Error importing settings:", error);
-                            showToast("Error importing settings. Check console for details.");
+                            showToast({ text: "Error importing settings. Check console for details." });
                         }
                     };
 
@@ -315,7 +316,7 @@ const settings = definePluginSettings({
                 a.click();
                 URL.revokeObjectURL(url);
 
-                showToast(`Exported ${overrides.length} settings (audio files not included)`);
+                showToast({ text: `Exported ${overrides.length} settings (audio files not included)` });
             };
 
             const filteredSoundTypes = allSoundTypes.filter(type =>
@@ -326,15 +327,15 @@ const settings = definePluginSettings({
             return (
                 <div>
                     <div className="vc-custom-sounds-buttons">
-                        <Button color={Button.Colors.BRAND} onClick={triggerFileUpload}>Import</Button>
-                        <Button color={Button.Colors.PRIMARY} onClick={downloadSettings}>Export</Button>
-                        <Button color={Button.Colors.RED} onClick={resetOverrides}>Reset All</Button>
-                        <Button color={Button.Colors.WHITE} onClick={debugCustomSounds}>Debug</Button>
+                        <Button variant="primary" onClick={triggerFileUpload}>Import</Button>
+                        <Button variant="secondary" onClick={downloadSettings}>Export</Button>
+                        <Button variant="dangerPrimary" onClick={resetOverrides}>Reset All</Button>
+                        <Button variant="overlayPrimary" onClick={debugCustomSounds}>Debug</Button>
                         <input
+                            className={cl("file-input")}
                             ref={fileInputRef}
                             type="file"
                             accept=".json"
-                            style={{ display: "none" }}
                             onChange={handleSettingsUpload}
                         />
                     </div>
@@ -366,7 +367,7 @@ const settings = definePluginSettings({
                                                 await ensureDataURICached(currentOverride.selectedFileId);
                                             } catch (error) {
                                                 console.error(`[CustomSounds] Failed to cache data URI for ${type.id}:`, error);
-                                                showToast("Error loading custom sound file");
+                                                showToast({ text: "Error loading custom sound file" });
                                             }
                                         }
 
@@ -393,7 +394,7 @@ export function findOverride(id: string): SoundOverride | null {
 
 export default definePlugin({
     name: "CustomSounds",
-    get description() { return t("تخصيص أصوات ديسكورد", "Customize Discord sounds"); },
+    description: "Customize Discord's sounds.",
     dependencies: ["AudioPlayerAPI"],
     tags: ["Customisation", "Notifications", "Voice"],
     authors: [Devs.ScattrdBlade, Devs.TheKodeToad],

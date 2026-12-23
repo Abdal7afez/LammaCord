@@ -22,12 +22,11 @@ import { Card } from "@components/Card";
 import { Divider } from "@components/Divider";
 import { Flex } from "@components/Flex";
 import { FormSwitch } from "@components/FormSwitch";
-import { Heading, HeadingSecondary } from "@components/Heading";
+import { Heading } from "@components/Heading";
 import { Link } from "@components/Link";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
-import { t } from "@utils/lammaCordI18n";
-import { Margins } from "@utils/margins";
 import { useAwaiter } from "@utils/react";
 import { getRepo, isNewer, UpdateLogger } from "@utils/updater";
 import { React } from "@webpack/common";
@@ -49,7 +48,7 @@ function EquibopSection() {
     return (
         <Flex className={Margins.bottom20} flexDirection="column" gap="1em">
             <Card variant="brand">
-                <HeadingSecondary>Equibop & Equicord</HeadingSecondary>
+                <Heading tag="h3" className={Margins.bottom8}>Equibop & Equicord</Heading>
                 <Paragraph>Equibop and Equicord are two separate things. This updater is for Equicord.</Paragraph>
                 <Paragraph className={Margins.top8}>
                     You receive separate popups for Equibop updates. You can also manually update by installing the <Link href="https://equibop.org/install">latest version</Link>.
@@ -58,7 +57,7 @@ function EquibopSection() {
 
             {isEquibopOutdated && (
                 <Card variant="warning">
-                    <HeadingSecondary>Equibop Outdated</HeadingSecondary>
+                    <Heading tag="h3" className={Margins.bottom8}>Equibop Outdated</Heading>
                     <Flex flexDirection="column" gap="0.5em">
                         <Paragraph>Your version of Equibop is outdated!</Paragraph>
                         <Button variant="link" onClick={() => VesktopNative.app.openUpdater()}>Open Equibop Updater</Button>
@@ -70,7 +69,7 @@ function EquibopSection() {
 }
 
 function Updater() {
-    const settings = useSettings(["autoUpdate", "autoUpdateNotification", "plugins.Settings.arabicMode"]);
+    const settings = useSettings(["autoUpdate", "autoUpdateNotification"]);
 
     const [repo, err, repoPending] = useAwaiter(getRepo, { fallbackValue: "Loading..." });
 
@@ -87,32 +86,34 @@ function Updater() {
     return (
         <SettingsTab>
             <EquibopSection />
-            <Heading className={Margins.top16}>{t("تفضيلات التحديث", "Update Preferences")}</Heading>
+            <Heading className={Margins.top16}>Update Preferences</Heading>
             <Paragraph className={Margins.bottom20}>
-                {t("تحكم في كيفية تحديث LammaCord تلقائياً.", "Control how LammaCord updates automatically.")}
+                Control how Equicord keeps itself up to date. You can choose to update automatically in the background or be notified when new updates are available.
             </Paragraph>
 
-            <FormSwitch
-                title={t("تحديث تلقائي", "Auto Update")}
-                description={t("عند التفعيل، يقوم LammaCord بتنزيل التحديثات وتثبيتها في الخلفية دون طلب تأكيد. ستحتاج إلى إعادة تشغيل ديسكورد لتطبيق التغييرات.", "When enabled, LammaCord will download and install updates in the background without prompting. A Discord restart is required to apply changes.")}
-                value={settings.autoUpdate}
-                onChange={(v: boolean) => settings.autoUpdate = v}
-                hideBorder
-            />
-            <FormSwitch
-                value={settings.autoUpdateNotification}
-                onChange={(v: boolean) => settings.autoUpdateNotification = v}
-                title={t("إشعار عند اكتمال التحديث التلقائي", "Notify on Auto-Update Completion")}
-                description={t("تلقّ إشعاراً عندما ينتهي LammaCord من تنزيل تحديث في الخلفية", "Receive a notification when LammaCord finishes downloading an update in the background")}
-                disabled={!settings.autoUpdate}
-                hideBorder
-            />
+            <div className="vc-settings-switches">
+                <FormSwitch
+                    title="Automatically update"
+                    description="When enabled, Equicord will automatically download and install updates in the background without asking for confirmation. You'll need to restart Discord to apply the changes."
+                    value={settings.autoUpdate}
+                    onChange={(v: boolean) => settings.autoUpdate = v}
+                    hideBorder
+                />
+                <FormSwitch
+                    title="Get notified when an automatic update completes"
+                    description="Receive a notification when Equicord finishes downloading an update in the background, so you know when to restart Discord."
+                    value={settings.autoUpdateNotification}
+                    onChange={(v: boolean) => settings.autoUpdateNotification = v}
+                    disabled={!settings.autoUpdate}
+                    hideBorder
+                />
+            </div>
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>{t("المستودع", "Repository")}</Heading>
+            <Heading className={Margins.top20}>Repository</Heading>
             <Paragraph className={Margins.bottom8}>
-                {t("هذا هو مستودع GitHub الذي يسحب LammaCord منه التحديثات.", "This is the GitHub repository LammaCord pulls updates from.")}
+                This is the GitHub repository where Equicord fetches updates from.
             </Paragraph>
             <Paragraph color="text-subtle">
                 {repoPending

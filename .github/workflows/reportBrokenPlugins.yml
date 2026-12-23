@@ -16,12 +16,22 @@ on:
                     visible for everyone, so DO NOT pass sensitive webhooks like
                     discord webhook. This is meant to be used by Equibot."
                 required: false
+            repository:
+                type: string
+                description: repository to test patches on
+                required: false
+            ref:
+                type: string
+                description: "Git reference to test patches on. This can be a branch, tag, or commit SHA."
+                required: false
     schedule:
         #   # Every day at midnight
         - cron: 0 0 * * *
 
 env:
     FORCE_COLOR: true
+permissions:
+    contents: read
 
 jobs:
     TestPlugins:
@@ -29,17 +39,17 @@ jobs:
         runs-on: ubuntu-latest
 
         steps:
-            - uses: actions/checkout@v6
+            - name: Checkout repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+                  repository: ${{ inputs.pr_repo || github.repository }}
+                  ref: ${{ inputs.ref || (github.event_name == 'schedule' && 'dev' || github.ref) }}
 
-            - uses: pnpm/action-setup@v6 # Install pnpm using packageManager key in package.json
-
-            - name: Use Node.js 24
-              uses: actions/setup-node@v6
+            - name: Setup PNPM
+              uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
               with:
-                  node-version: 24
-                  cache: "pnpm"
+                  runtime: node@v24
+                  require-lockfile: true
 
             - name: Install dependencies
               run: |

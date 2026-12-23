@@ -24,7 +24,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "PlainFolderIcon",
-    get description() { return t("يخفي أيقونات السيرفرات الصغيرة داخل المجلدات", "Hides the small server icons inside folders"); },
+    description: t("يخفي أيقونات السيرفرات الصغيرة داخل المجلدات", "Dont show the small guild icons in folders"),
     tags: ["Appearance", "Customisation"],
     authors: [Devs.botato],
 

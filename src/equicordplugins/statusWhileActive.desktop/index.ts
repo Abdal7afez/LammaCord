@@ -19,7 +19,7 @@ const StatusSettings = getUserSettingLazy<string>("status", "status")!;
 const settings = definePluginSettings({
     statusToSet: {
         type: OptionType.SELECT,
-        description: t("الحالة التي تُعيّن عند الانضمام إلى قناة صوتية.", "The status set when joining a voice channel."),
+        description: t("الحالة التي تُعيّن عند الانضمام إلى قناة صوتية.", "Status to set while in a voice channel."),
         options: [
             {
                 label: "Online",
@@ -56,7 +56,7 @@ function setStatus(preq, status) {
 
 export default definePlugin({
     name: "StatusWhileActive",
-    get description() { return t("يحدّث حالتك الإلكترونية تلقائياً عند الانضمام لقناة صوتية.", "Automatically updates your online status when joining a voice channel."); },
+    description: t("الحالة التي تُعيّن عند الانضمام إلى قناة صوتية.", "Automatically updates your online status when in a voice channel."),
     tags: ["Activity", "Customisation", "Voice"],
     authors: [EquicordDevs.smuki],
     settings,

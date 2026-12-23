@@ -20,21 +20,21 @@ const logger = new Logger("VoiceRejoin");
 const settings = definePluginSettings({
     rejoinDelay: {
         type: OptionType.SLIDER,
-        description: t("ضبط التأخير قبل إعادة الانضمام للقناة الصوتية", "Set the delay before rejoining the voice channel"),
+        description: t("ضبط التأخير قبل إعادة الانضمام للقناة الصوتية", "Set Delay before rejoining voice channel."),
         markers: makeRange(1, 10, 1),
         default: 2,
         stickToMarkers: true,
     },
     rejoinTimeout: {
         type: OptionType.SLIDER,
-        description: t("لا تحاول إعادة الانضمام بعد مرور هذا العدد من الثواني منذ انقطاع الاتصال.", "Don't try to rejoin after this many seconds since disconnecting."),
+        description: t("ضبط التأخير قبل إعادة الانضمام للقناة الصوتية", "Don't attempt to rejoin after this many seconds have passed since disconnecting."),
         markers: makeRange(5, 120, 5),
         default: 30,
         stickToMarkers: true,
     },
     preventReconnectIfCallEnded: {
         type: OptionType.SELECT,
-        description: t("لا تعيد الاتصال إذا انتهت المكالمة أو كانت القناة الصوتية فارغة أو غير موجودة.", "Don't reconnect if the call ended or the voice channel is empty or missing."),
+        description: t("ضبط التأخير قبل إعادة الانضمام للقناة الصوتية", "Do not reconnect if the call has ended or the voice channel is empty or does not exist."),
         options: [
             { label: "None", value: "none", default: false },
             { label: "DMs only", value: "dms", default: false },
@@ -44,14 +44,14 @@ const settings = definePluginSettings({
     },
     applyOnlyToDms: {
         type: OptionType.BOOLEAN,
-        description: t("التطبيق على الرسائل المباشرة فقط.", "Apply only to DMs."),
+        description: t("ضبط التأخير قبل إعادة الانضمام للقناة الصوتية", "Only apply to DMs."),
         default: false,
     }
 });
 
 export default definePlugin({
     name: "VoiceRejoin",
-    get description() { return t("يعيد الانضمام إلى مكالمات الرسائل المباشرة والسيرفرات تلقائياً عند إعادة تشغيل Discord.", "Automatically rejoins DM and server calls when Discord restarts."); },
+    description: t("ضبط التأخير قبل إعادة الانضمام للقناة الصوتية", "Rejoins DM/Server call automatically when restarting Discord."),
     tags: ["Servers", "Utility", "Voice"],
     authors: [EquicordDevs.omaw, EquicordDevs.keircn],
     settings,

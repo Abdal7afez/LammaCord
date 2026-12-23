@@ -6,7 +6,7 @@
 
 import { ChatBarButton } from "@api/ChatButtons";
 import { definePluginSettings, migratePluginSetting } from "@api/Settings";
-import { EquicordDevs } from "@utils/constants";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType, StartAt } from "@utils/types";
 import { useEffect, useState } from "@webpack/common";
@@ -17,12 +17,12 @@ let hidechatbuttonsopen: boolean | undefined;
 const settings = definePluginSettings({
     color: {
         type: OptionType.BOOLEAN,
-        description: t("يلوّن الزر باللون الأحمر عند فتح القائمة", "Color the button red when the menu is open"), // something extra
+        description: t("يلوّن الزر باللون الأحمر عند فتح القائمة", "Color it red on open"), // something extra
         default: false,
     },
     open: {
         type: OptionType.BOOLEAN,
-        description: t("مفتوح افتراضياً", "Open by default"),
+        description: t("يلوّن الزر باللون الأحمر عند فتح القائمة", "opened by default"),
         default: false,
         onChange: (store: { open: boolean; }) => {
             hidechatbuttonsopen = store.open;
@@ -83,9 +83,9 @@ migratePluginSetting("HideChatButtons", "open", "Open");
 migratePluginSetting("HideChatButtons", "color", "Color");
 export default definePlugin({
     name: "HideChatButtons",
-    get description() { return t("يتيح إخفاء أزرار الدردشة", "Allows hiding chat buttons"); },
+    description: t("يلوّن الزر باللون الأحمر عند فتح القائمة", "Able to hide the chat buttons"),
     tags: ["Chat", "Utility"],
-    authors: [EquicordDevs.iamme],
+    authors: [Devs.iamme],
     dependencies: ["ChatInputButtonAPI"],
     settings: settings,
     startAt: StartAt.Init,

@@ -13,7 +13,7 @@ import definePlugin from "@utils/types";
 export default definePlugin({
     authors: [EquicordDevs.cassie, EquicordDevs.mochienya, EquicordDevs.secp192k1],
     name: "RichMagnetLinks",
-    get description() { return t("يعرض روابط المغناطيس كروابط رسائل تفاعلية", "Displays magnet links as interactive message links."); },
+    description: t("يعرض روابط المغناطيس كروابط رسائل تفاعلية", "Renders magnet links like message links"),
     tags: ["Appearance", "Chat"],
     patches: [
         {

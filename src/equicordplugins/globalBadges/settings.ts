@@ -85,6 +85,48 @@ export const settings = definePluginSettings({
         default: true,
         restartNeeded: false
     },
+    showBunny: {
+        type: OptionType.BOOLEAN,
+        description: t("إظهار شارات Bunny", "Show Bunny badges"),
+        default: true,
+        restartNeeded: false
+    },
+    showGooseMod: {
+        type: OptionType.BOOLEAN,
+        description: t("إظهار شارات GooseMod", "Show GooseMod badges"),
+        default: true,
+        restartNeeded: false
+    },
+    showReplugged: {
+        type: OptionType.BOOLEAN,
+        description: t("إظهار شارات Replugged", "Show Replugged badges"),
+        default: true,
+        restartNeeded: false
+    },
+    showBetterDiscord: {
+        type: OptionType.BOOLEAN,
+        description: t("إظهار شارات BetterDiscord", "Show BetterDiscord badges"),
+        default: true,
+        restartNeeded: false
+    },
+    showVendroidEnhanced: {
+        type: OptionType.BOOLEAN,
+        description: t("إظهار شارات VendroidEnhanced", "Show VendroidEnhanced badges"),
+        default: true,
+        restartNeeded: false
+    },
+    showRevenge: {
+        type: OptionType.BOOLEAN,
+        description: t("إظهار شارات Revenge", "Show Revenge badges"),
+        default: true,
+        restartNeeded: false
+    },
+    showReCord: {
+        type: OptionType.BOOLEAN,
+        description: t("إظهار شارات ReCord", "Show ReCord badges"),
+        default: true,
+        restartNeeded: false
+    },
     apiUrl: {
         type: OptionType.STRING,
         description: t("واجهة برمجة التطبيقات المستخدمة", "API URL used"),

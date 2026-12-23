@@ -17,29 +17,29 @@
 */
 
 import { definePluginSettings } from "@api/Settings";
-import { Devs } from "@utils/constants";
+import { Devs, EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
-import type { Message } from "@vencord/discord-types";
-import { ChannelStore, GuildMemberStore } from "@webpack/common";
+import type { Channel, Message } from "@vencord/discord-types";
+import { ChannelStore, GuildMemberStore, UserStore } from "@webpack/common";
 
 const settings = definePluginSettings({
     userList: {
         description:
-            t("قائمة معرّفات المستخدمين المسموح لهم أو المستثنين من المنشن (مفصولة بفواصل أو مسافات)", "List of user IDs allowed or exempted from mentions (comma or space separated)"),
+            t("قائمة معرّفات المستخدمين المسموح لهم أو المستثنين من المنشن (مفصولة بفواصل أو مسافات)", "List of user ids to allow or exempt pings for (separated by commas or spaces)"),
         type: OptionType.STRING,
         default: "1234567890123445,1234567890123445",
         multiline: true
     },
     roleList: {
         description:
-            t("قائمة معرّفات الرتب المسموح لها أو المستثناة من الإشارات (مفصولة بفواصل أو مسافات)", "List of role IDs allowed or exempted from mentions (comma or space separated)"),
+            t("قائمة معرّفات المستخدمين المسموح لهم أو المستثنين من المنشن (مفصولة بفواصل أو مسافات)", "List of role ids to allow or exempt pings for (separated by commas or spaces)"),
         type: OptionType.STRING,
         default: "1234567890123445,1234567890123445",
         multiline: true
     },
     shouldPingListed: {
-        description: t("السلوك", "Behavior"),
+        description: t("قائمة معرّفات المستخدمين المسموح لهم أو المستثنين من المنشن (مفصولة بفواصل أو مسافات)", "Behaviour"),
         type: OptionType.SELECT,
         options: [
             {
@@ -54,17 +54,22 @@ const settings = definePluginSettings({
         ],
     },
     inverseShiftReply: {
-        description: t("عكس سلوك الرد مع Shift في Discord (فعّله لجعل الرد بـ Shift يُشير إلى المستخدم)", "Invert Discord's shift-reply behavior (enable to make shift-reply ping the user)"),
+        description: t("قائمة معرّفات المستخدمين المسموح لهم أو المستثنين من المنشن (مفصولة بفواصل أو مسافات)", "Invert Discord's shift replying behaviour (enable to make shift reply mention user)"),
         type: OptionType.BOOLEAN,
         default: false,
+    },
+    dmMentionToggle: {
+        description: t("قائمة معرّفات المستخدمين المسموح لهم أو المستثنين من المنشن (مفصولة بفواصل أو مسافات)", "Show the reply mention toggle in DMs and group DMs"),
+        type: OptionType.BOOLEAN,
+        default: true,
     }
 });
 
 export default definePlugin({
     name: "NoReplyMention",
-    get description() { return t("يُزيل إشعار الذكر من الردود تلقائياً", "Automatically removes the mention notification from replies"); },
+    description: t("قائمة معرّفات المستخدمين المسموح لهم أو المستثنين من المنشن (مفصولة بفواصل أو مسافات)", "Disables reply pings by default"),
     tags: ["Chat", "Notifications"],
-    authors: [Devs.DustyAngel47, Devs.rae, Devs.pylix, Devs.outfoxxed],
+    authors: [Devs.DustyAngel47, Devs.rae, Devs.pylix, Devs.outfoxxed, EquicordDevs.Rockykln],
     settings,
 
     shouldMention(message: Message, isHoldingShift: boolean) {
@@ -80,12 +85,24 @@ export default definePlugin({
         return settings.store.inverseShiftReply ? isHoldingShift !== isExempt : !isHoldingShift && isExempt;
     },
 
+    showMentionToggle(show: boolean, channel: Channel, message: Message) {
+        if (show || !settings.store.dmMentionToggle || !channel.isPrivate()) return show;
+        return message.author.id !== UserStore.getCurrentUser().id;
+    },
+
     patches: [
         {
-            find: ",\"Message\")}function",
+            find: 'source:"message-actions"',
             replacement: {
                 match: /:(\i),shouldMention:!(\i)\.shiftKey/,
                 replace: ":$1,shouldMention:$self.shouldMention($1,$2.shiftKey)"
+            }
+        },
+        {
+            find: '"PendingReplyStore"',
+            replacement: {
+                match: /(?<=channel:(\i),message:(\i),shouldMention:\i,showMentionToggle:)\i/,
+                replace: "$self.showMentionToggle($&,$1,$2)"
             }
         }
     ],

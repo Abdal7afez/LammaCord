@@ -40,6 +40,7 @@ const UserContextMenuPatch: NavContextMenuPatchCallback = (children, { user }: U
             label="Copy User URL"
             action={() => copyToClipboard(`<https://discord.com/users/${user.id}>`)}
             icon={LinkIcon}
+            leadingAccessory={{ type: "icon", icon: LinkIcon }}
         />
     );
 };
@@ -47,7 +48,7 @@ const UserContextMenuPatch: NavContextMenuPatchCallback = (children, { user }: U
 export default definePlugin({
     name: "CopyUserURLs",
     authors: [Devs.castdrian],
-    get description() { return t("يضيف خيار 'نسخ رابط المستخدم' في قائمة السياق للمستخدم.", "Adds a 'Copy User URL' option to the user context menu."); },
+    description: t("يضيف خيار 'نسخ رابط المستخدم' في قائمة السياق للمستخدم.", "Adds a 'Copy User URL' option to the user context menu."),
     tags: ["Utility", "Friends"],
     contextMenus: {
         "user-context": UserContextMenuPatch

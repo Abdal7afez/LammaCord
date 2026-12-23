@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { currentNotice, noticesQueue, popNotice, showNotice } from "@api/Notices";
+import { currentNotice, NoticeColors, noticesQueue, showNotice } from "@api/Notices";
 import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
@@ -21,7 +21,7 @@ const settings = definePluginSettings({
         restartNeeded: true // Because of the setInterval patch
     },
     remainInIdle: {
-        description: t("عند العودة إلى Discord، ابقَ في وضع الخمول حتى تؤكد رغبتك في الظهور متصلاً", "When returning to Discord, remain idle until you confirm you want to appear online"),
+        description: t("الدقائق قبل أن يتحول Discord إلى وضع الخمول (0 لتعطيل الخمول التلقائي)", "When you come back to Discord, remain idle until you confirm you want to go online"),
         type: OptionType.BOOLEAN,
         default: true
     }
@@ -29,7 +29,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "CustomIdle",
-    get description() { return t("يُتيح ضبط مهلة مخصصة لتغيير الحالة إلى غير نشط", "Allows setting a custom timeout before changing status to idle"); },
+    description: t("الدقائق قبل أن يتحول Discord إلى وضع الخمول (0 لتعطيل الخمول التلقائي)", "Allows you to set the time before Discord goes idle (or disable auto-idle)"),
     tags: ["Activity", "Customisation"],
     authors: [Devs.newwares],
     settings,
@@ -38,11 +38,11 @@ export default definePlugin({
             find: 'type:"IDLE",idle:',
             replacement: [
                 {
-                    match: /(?<=Date\.now\(\)-\i>)\i\.\i\|\|/,
-                    replace: "$self.getIdleTimeout()||"
+                    match: /(?<=Date\.now\(\)-\i>)6e5(?=\|\|)/,
+                    replace: "$self.getIdleTimeout()"
                 },
                 {
-                    match: /Math\.min\((\i\*\i\.\i\.\i\.SECOND),\i\.\i\)/,
+                    match: /Math\.min\((\i\*\i\.\i\.\i\.SECOND),6e5\)/,
                     replace: "$1" // Decouple idle from afk (phone notifications will remain at user setting or 10 min maximum)
                 },
                 {
@@ -64,16 +64,21 @@ export default definePlugin({
 
         const backOnlineMessage = "Welcome back! Click the button to go online. Click the X to stay idle until reload.";
         if (
-            currentNotice?.[1] === backOnlineMessage ||
-            noticesQueue.some(([, noticeMessage]) => noticeMessage === backOnlineMessage)
+            currentNotice?.message === backOnlineMessage ||
+            noticesQueue.some(notice => notice.message === backOnlineMessage)
         ) return;
 
-        showNotice(backOnlineMessage, "Exit idle", () => {
-            popNotice();
-            FluxDispatcher.dispatch({
-                type: "IDLE",
-                idle: false
-            });
+        showNotice({
+            message: backOnlineMessage,
+            buttonText: "Exit idle",
+            color: NoticeColors.DEFAULT,
+            callback({ dismiss }) {
+                dismiss();
+                FluxDispatcher.dispatch({
+                    type: "IDLE",
+                    idle: false
+                });
+            }
         });
     },
 

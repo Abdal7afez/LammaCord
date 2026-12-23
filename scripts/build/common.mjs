@@ -48,17 +48,7 @@ if (!IS_COMPANION_TEST && process.argv.includes("--companion-test"))
     console.error("--companion-test must be run with --reporter for any effect");
 
 export const IS_UPDATER_DISABLED = process.argv.includes("--disable-updater");
-export const gitHash = process.env.EQUICORD_HASH || getGitHash();
-
-/** Source archives have no .git folder, so fall back instead of failing the build */
-function getGitHash() {
-    try {
-        return execSync("git rev-parse HEAD", { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    } catch {
-        console.warn("Could not read the git commit hash. Set EQUICORD_HASH to override. Using \"unknown\".");
-        return "unknown";
-    }
-}
+export const gitHash = process.env.EQUICORD_HASH || execSync("git rev-parse HEAD", { encoding: "utf-8" }).trim();
 
 export const banner = {
     js: `
@@ -68,6 +58,20 @@ export const banner = {
 // Updater Disabled: ${IS_UPDATER_DISABLED}
 `.trim()
 };
+
+export async function getMonacoEditorCdnUrl() {
+    const manifest = await readFile(resolve(import.meta.dirname, "../../node_modules/@vencord/monaco-editor/package.json"), "utf8");
+    /**
+     * @type {import("type-fest").PackageJson}
+     */
+    const { version } = JSON.parse(manifest);
+
+    if (!version) {
+        throw new Error("Failed to extract editor version");
+    }
+
+    return `https://cdn.jsdelivr.net/npm/@vencord/monaco-editor@${version}/dist/index.html`;
+}
 
 /**
  * JSON.stringify all values in an object
@@ -181,6 +185,7 @@ export const globPlugins = kind => ({
                         const excluded =
                             (target === "dev" && !IS_DEV) ||
                             (target === "web" && kind === "discordDesktop") ||
+                            (target === "browser" && kind !== "web") ||
                             (target === "desktop" && kind === "web") ||
                             (target === "discordDesktop" && kind !== "discordDesktop") ||
                             (target === "vesktop" && kind !== "vesktop" && kind !== "equibop") ||
@@ -239,20 +244,13 @@ export const gitRemotePlugin = {
             namespace: "git-remote", path: args.path
         }));
         build.onLoad({ filter, namespace: "git-remote" }, async () => {
-            let remote = process.env.LammaCord_REMOTE;
+            let remote = process.env.EQUICORD_REMOTE;
             if (!remote) {
-                let url;
-                try {
-                    const res = await promisify(exec)("git remote get-url origin", { encoding: "utf-8" });
-                    url = res.stdout.trim();
-                } catch {
-                    url = PackageJSON.repository.url.replace(/^git\+/, "");
-                }
-
-                remote = url
+                const res = await promisify(exec)("git remote get-url origin", { encoding: "utf-8" });
+                remote = res.stdout.trim()
                     .replace("https://github.com/", "")
                     .replace("git@github.com:", "")
-                    .replace(/\.git$/, "");
+                    .replace(/.git$/, "");
             }
 
             return { contents: `export default "${remote}"` };
@@ -385,4 +383,3 @@ export const commonRendererPlugins = [
     // @ts-expect-error this is never undefined
     ...commonOpts.plugins
 ];
-

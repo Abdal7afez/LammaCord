@@ -44,12 +44,12 @@ const { ModalStack, DraftManager } = proxyLazyWebpack(() => {
 const settings = definePluginSettings({
     attemptToPreventCrashes: {
         type: OptionType.BOOLEAN,
-        description: t("محاولة منع انهيار Discord تلقائيًا.", "Attempt to prevent Discord from crashing automatically."),
+        description: t("محاولة منع انهيار Discord تلقائيًا.", "Whether to attempt to prevent Discord crashes."),
         default: true
     },
     attemptToNavigateToHome: {
         type: OptionType.BOOLEAN,
-        description: t("محاولة الانتقال إلى الصفحة الرئيسية عند منع أعطال Discord.", "Attempt to navigate to the home page when preventing Discord crashes."),
+        description: t("محاولة منع انهيار Discord تلقائيًا.", "Whether to attempt to navigate to the home when preventing Discord crashes."),
         default: false
     }
 });
@@ -60,7 +60,7 @@ let shouldAttemptRecover = true;
 
 export default definePlugin({
     name: "CrashHandler",
-    get description() { return t("يتعامل مع أعطال ديسكورد ويُتيح التعافي منها", "Handles Discord crashes and enables recovery"); },
+    description: t("محاولة منع انهيار Discord تلقائيًا.", "Utility plugin for handling and possibly recovering from crashes without a restart"),
     authors: [Devs.Nuckyz],
     tags: ["Utility", "Developers"],
     enabledByDefault: true,

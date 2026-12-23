@@ -23,6 +23,15 @@ export const serviceMap: Record<string, string> = {
     velocity: "Velocity",
     enmity: "Enmity",
     paicord: "Paicord",
+    bunny: "Bunny",
+    goosemod: "GooseMod",
+    replugged: "Replugged",
+    betterdiscord: "BetterDiscord",
+    vendroidenhanced: "VendroidEnhanced",
+    revenge: "Revenge",
+    record: "ReCord",
+    vencord: "Vencord",
+    equicord: "Equicord"
 };
 
 const blockedMods = ["vencord", "equicord"];
@@ -45,21 +54,26 @@ export async function loadBadges() {
                 reviewdb: settings.store.showReviewDB,
                 aliucord: settings.store.showAliucord,
                 raincord: settings.store.showRaincord,
-                enmity: settings.store.showEnmity
+                enmity: settings.store.showEnmity,
+                paicord: settings.store.showPaicord,
+                bunny: settings.store.showBunny,
+                goosemod: settings.store.showGooseMod,
+                replugged: settings.store.showReplugged,
+                betterdiscord: settings.store.showBetterDiscord,
+                vendroidenhanced: settings.store.showVendroidEnhanced,
+                revenge: settings.store.showRevenge,
+                record: settings.store.showReCord
             };
 
             if (mod in conditionalMods && !conditionalMods[mod]) return false;
 
             return true;
         }).map(b => {
-            const modFormatted = serviceMap[b.mod];
-            const prefix = settings.store.showPrefix ? `${modFormatted} - ` : "";
-            const suffix = settings.store.showSuffix ? ` - ${modFormatted}` : "";
-            const tooltip = prefix + b.tooltip + suffix;
+
             return {
                 ...b,
                 key: b.tooltip,
-                tooltip
+                source: serviceMap[b.mod],
             };
         });
     }

@@ -9,17 +9,17 @@ import { showNotification } from "@api/Notifications";
 import { sleep } from "@utils/misc";
 import type { PluginNative } from "@utils/types";
 import type { Quest } from "@vencord/discord-types";
-import { findByCodeLazy, findStoreLazy } from "@webpack";
+import { findByCodeLazy } from "@webpack";
 import { QuestStore, RestAPI } from "@webpack/common";
 import { NavigationRouter } from "@webpack/common/utils";
 
 import { getQuestifySettings } from "../settings/access";
-import { questIsIgnored } from "../settings/ignoredQuests";
-import { getNewQuests, normalizeQuestName, type QuestIncludedTypes, questMatchesIncludedTypes } from "./filtering";
+import { getIgnoredQuestIDs } from "../settings/ignoredQuests";
+import { getNewQuests, isQuestNotificationPrevented, normalizeQuestName } from "./filtering";
 import { QL } from "./logging";
+import { isQuestHidden } from "./questState";
 import { QUEST_PAGE } from "./ui";
 
-export const AuthorizedAppsStore = findStoreLazy("AuthorizedAppsStore");
 const QuestifyNative = VencordNative?.pluginHelpers?.Questify as PluginNative<typeof import("../native")> | undefined;
 
 export function snakeToCamel(obj: any): any {
@@ -103,18 +103,18 @@ function getQuestNotificationText(quests: Quest[], excluded: boolean): { title: 
 
     if (quests.length === 1) {
         return {
-            title: excluded ? "تم اكتشاف مهمة مستبعدة جديدة!" : "تم اكتشاف مهمة جديدة!",
+            title: excluded ? "New Excluded Quest Detected!" : "New Quest Detected!",
             body: excluded
-                ? `تم اكتشاف المهمة المستبعدة ${firstQuestName}. المعرّف: ${firstQuest.id}`
-                : `مهمة ${firstQuestName} متاحة الآن.`
+                ? `The excluded ${firstQuestName} Quest was detected. ID: ${firstQuest.id}`
+                : `The ${firstQuestName} Quest is now available.`
         };
     }
 
     return {
-        title: excluded ? "تم اكتشاف مهام مستبعدة جديدة!" : "تم اكتشاف مهام جديدة!",
+        title: excluded ? "New Excluded Quests Detected!" : "New Quests Detected!",
         body: excluded
-            ? `تم اكتشاف ${quests.length} مهمة مستبعدة جديدة. راجع وحدة التحكم لمعرفة معرّفاتها.`
-            : `${quests.length} مهمة جديدة متاحة الآن.`
+            ? `${quests.length} new excluded Quests were detected. Check the console for their Quest IDs.`
+            : `${quests.length} new Quests are now available.`
     };
 }
 
@@ -146,7 +146,6 @@ export async function fetchAndAlertQuests(source: string): Promise<Quest[] | nul
     const shouldFetchExcludedQuests = settings.notifyOnNewExcludedQuests || Boolean(excludedAlertSound);
     const currentQuests = Array.from(QuestStore.quests.values());
     const currentExcludedQuestIds = new Set(Array.from(QuestStore.excludedQuests.values()).map(quest => quest.id));
-    const includedTypes = settings.questButtonIncludedTypes as QuestIncludedTypes;
 
     await fetchAndDispatchQuests();
     await sleep(1000);
@@ -169,8 +168,12 @@ export async function fetchAndAlertQuests(source: string): Promise<Quest[] | nul
     }
 
     const newExcludedQuests = newExcludedQuestIds.length > 0 ? await fetchExcludedQuestConfigs(newExcludedQuestIds) : [];
-    const newIncludedQuests = newQuests.filter(quest => questMatchesIncludedTypes(quest, includedTypes) && !questIsIgnored(quest.id));
-    const newIncludedExcludedQuests = newExcludedQuests.filter(quest => questMatchesIncludedTypes(quest, includedTypes) && !questIsIgnored(quest.id));
+    const ignoredQuestIds = getIgnoredQuestIDs();
+    const includeQuest = (quest: Quest) => !ignoredQuestIds.includes(quest.id)
+        && !isQuestHidden(quest, ignoredQuestIds)
+        && !isQuestNotificationPrevented(quest, settings.preventNotificationCombinations, settings.preventNotificationTerms);
+    const newIncludedQuests = newQuests.filter(includeQuest);
+    const newIncludedExcludedQuests = newExcludedQuests.filter(includeQuest);
     const shouldAlert = Boolean(alertSound) && newIncludedQuests.length > 0;
     const shouldAlertExcluded = Boolean(excludedAlertSound) && newIncludedExcludedQuests.length > 0;
     const shouldNotify = settings.notifyOnNewQuests && newIncludedQuests.length > 0;

@@ -12,23 +12,79 @@ import { OptionType } from "@utils/types";
 import { QuestButtonSetting } from "../components/questButtonSettings";
 import { QuestFeaturesSetting } from "../components/questFeaturesSetting";
 import { QuestNotificationsSetting } from "../components/questNotificationsSetting";
+import { QuestRelevancySetting } from "../components/questRelevancySetting";
 import { QuestTilesSetting } from "../components/questTilesSetting";
 import { ReorderQuestsSetting } from "../components/reorderQuestsSetting";
-import { defaultAllowChangingDangerousSettings, defaultAutoCompleteQuestsSimultaneously, defaultAutoCompleteQuestTypes, defaultClaimedSubsort, defaultCompleteVideoQuestsQuicker, defaultDisableAccountPanelPromo, defaultDisableAccountPanelQuestProgress, defaultDisableFriendsListPromo, defaultDisableMembersListPromo, defaultDisableOrbsAndQuestsBadges, defaultDisableQuestsEverything, defaultDisableRelocationNotices, defaultDisableSponsoredBanner, defaultExpiredSubsort, defaultIgnoredQuestIDs, defaultIgnoredSubsort, defaultIsOnQuestsPage, defaultLastQuestPageFilters, defaultLastQuestPageSort, defaultLeftClickAction, defaultMakeMobileVideoQuestsDesktopCompatible, defaultMiddleClickAction, defaultNewExcludedQuestAlertSound, defaultNewExcludedQuestAlertVolume, defaultNewQuestAlertSound, defaultNewQuestAlertVolume, defaultNotifyOnNewExcludedQuests, defaultNotifyOnNewQuests, defaultNotifyOnQuestComplete, defaultQuestButtonBadgeColor, defaultQuestButtonBadgeCount, defaultQuestButtonDisplay, defaultQuestButtonIncludedTypes, defaultQuestButtonIndicator, defaultQuestCompletedAlertSound, defaultQuestCompletedAlertVolume, defaultQuestFetchInterval, defaultQuestOrder, defaultQuestTileClaimedColorSetting, defaultQuestTileExpiredColorSetting, defaultQuestTileGradient, defaultQuestTileIgnoredColorSetting, defaultQuestTilePreload, defaultQuestTileUnclaimedColorSetting, defaultRememberQuestPageFilters, defaultRememberQuestPageSort, defaultResumeInterruptedQuests, defaultResumeQuestIDs, defaultRightClickAction, defaultUnclaimedSubsort, type QuestButtonAction, type QuestButtonDisplayMode, type QuestButtonIncludedTypes, type QuestButtonIndicatorMode, type QuestOrderStatus } from "./def";
+import { SettingsSearch } from "../components/settingsSearch";
+import { allQuestRewardTypes, allQuestTaskTypes, autoCompleteQuestTaskTypes, defaultAcknowledgedNotices, defaultAllowChangingDangerousSettings, defaultAutoCompleteQuestCombinations, defaultAutoCompleteQuests, defaultAutoCompleteQuestsSimultaneously, defaultAutoEnrollQuests, defaultClaimedSubsort, defaultCompleteVideoQuestsQuicker, defaultDisableAccountPanelPromo, defaultDisableAccountPanelQuestProgress, defaultDisableFriendsListPromo, defaultDisableMembersListPromo, defaultDisableOrbsAndQuestsBadges, defaultDisableQuestsEverything, defaultDisableSponsoredBanner, defaultExpiredSubsort, defaultHiddenQuestCombinations, defaultHiddenQuestStatuses, defaultHiddenQuestTerms, defaultHideNonAutoCompletableQuests, defaultIgnoredQuestIDs, defaultIgnoredSubsort, defaultIsOnQuestsPage, defaultLastQuestPageFilters, defaultLastQuestPageSort, defaultLeftClickAction, defaultMakeMobileVideoQuestsDesktopCompatible, defaultMiddleClickAction, defaultNewExcludedQuestAlertSound, defaultNewExcludedQuestAlertVolume, defaultNewQuestAlertSound, defaultNewQuestAlertVolume, defaultNotifyOnNewExcludedQuests, defaultNotifyOnNewQuests, defaultNotifyOnQuestComplete, defaultPreventNotificationCombinations, defaultPreventNotificationTerms, defaultPreventVideoQuestsPausing, defaultQuestButtonBadgeColor, defaultQuestButtonBadgeCount, defaultQuestButtonDisplay, defaultQuestButtonIndicator, defaultQuestCompletedAlertSound, defaultQuestCompletedAlertVolume, defaultQuestFetchInterval, defaultQuestOrder, defaultQuestTileClaimedColorSetting, defaultQuestTileExpiredColorSetting, defaultQuestTileGradient, defaultQuestTileIgnoredColorSetting, defaultQuestTilePreload, defaultQuestTileUnclaimedColorSetting, defaultRememberQuestPageFilters, defaultRememberQuestPageSort, defaultResumeInterruptedQuests, defaultResumeQuestIDs, defaultRightClickAction, defaultStaggerSequentialAutoCompletes, defaultUnclaimedSubsort, getQuestCombinationKey, type QuestButtonAction, type QuestButtonDisplayMode, type QuestButtonIndicatorMode, type QuestCombinationKey, type QuestOrderStatus } from "./def";
 
-const MIGRATION_TARGET = 1;
-const CURRENT_SETTINGS = PlainSettings.plugins.Questify;
+const MIGRATION_TARGET = 2;
 
-if (CURRENT_SETTINGS) {
-    let migrationVersion = CURRENT_SETTINGS.migrationVersion ?? 0;
+if (PlainSettings.plugins.Questify) {
+    let currentSettings = PlainSettings.plugins.Questify;
+    const initialMigrationVersion = currentSettings.migrationVersion;
+    let migrationVersion = initialMigrationVersion ?? 0;
 
     // 0 -> 1: Reset Settings
     if (migrationVersion === 0) {
-        PlainSettings.plugins.Questify = { enabled: CURRENT_SETTINGS.enabled, migrationVersion: 1 };
+        currentSettings = { enabled: currentSettings.enabled, migrationVersion: 1 };
+        PlainSettings.plugins.Questify = currentSettings;
         migrationVersion = 1;
     }
 
-    if (migrationVersion !== CURRENT_SETTINGS.migrationVersion) {
+    // 1 -> 2: Migrate included reward/task maps to combination lists
+    if (migrationVersion === 1) {
+        const oldIncludedTypes = currentSettings.questButtonIncludedTypes && typeof currentSettings.questButtonIncludedTypes === "object"
+            ? currentSettings.questButtonIncludedTypes as Record<string | number, unknown>
+            : null;
+        const oldAutoCompleteTypes = currentSettings.autoCompleteQuestTypes && typeof currentSettings.autoCompleteQuestTypes === "object"
+            ? currentSettings.autoCompleteQuestTypes as Record<string, unknown>
+            : null;
+
+        if (oldIncludedTypes) {
+            const excludedCombinations: QuestCombinationKey[] = [];
+
+            for (const rewardType of allQuestRewardTypes) {
+                const rewardIncluded = oldIncludedTypes[rewardType] !== false;
+
+                for (const taskType of allQuestTaskTypes) {
+                    const taskIncluded = oldIncludedTypes[taskType] !== false;
+
+                    if (!(rewardIncluded && taskIncluded)) {
+                        excludedCombinations.push(getQuestCombinationKey(rewardType, taskType));
+                    }
+                }
+            }
+
+            currentSettings.preventNotificationCombinations = excludedCombinations;
+        }
+
+        if (oldAutoCompleteTypes) {
+            const enabledTasks = autoCompleteQuestTaskTypes.filter(taskType =>
+                oldAutoCompleteTypes[taskType] === true
+                && (!oldIncludedTypes || oldIncludedTypes[taskType] !== false)
+            );
+            const allowedRewards = oldIncludedTypes
+                ? allQuestRewardTypes.filter(rewardType => oldIncludedTypes[rewardType] !== false)
+                : Array.from(allQuestRewardTypes);
+            const autoCompleteCombinations: QuestCombinationKey[] = [];
+
+            for (const rewardType of allowedRewards) {
+                for (const taskType of enabledTasks) {
+                    autoCompleteCombinations.push(getQuestCombinationKey(rewardType, taskType));
+                }
+            }
+
+            currentSettings.autoCompleteQuestCombinations = autoCompleteCombinations;
+        }
+
+        delete currentSettings.questButtonIncludedTypes;
+        delete currentSettings.autoCompleteQuestTypes;
+        currentSettings.migrationVersion = 2;
+        migrationVersion = 2;
+    }
+
+    if (migrationVersion !== initialMigrationVersion) {
         SettingsStore.markAsChanged();
     }
 }
@@ -40,63 +96,65 @@ export const settings = definePluginSettings({
         default: MIGRATION_TARGET,
         hidden: true,
     },
+    acknowledgedNotices: {
+        type: OptionType.CUSTOM,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "One-time notices that the user has acknowledged."),
+        default: { ...defaultAcknowledgedNotices },
+        hidden: true,
+    },
+    settingsSearch: {
+        type: OptionType.COMPONENT,
+        component: ErrorBoundary.wrap(SettingsSearch) as any,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Search Questify settings."),
+    },
     questFeatures: {
         type: OptionType.COMPONENT,
         component: ErrorBoundary.wrap(QuestFeaturesSetting) as any,
-        description: t("اختر ميزات المهام التي تريد تعطيلها.", "Choose which quest features to disable."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Select which Quest features to disable."),
     },
     disableQuestsEverything: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل جميع ميزات المهام.", "Disable all quest features."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Disable all Quest features."),
         default: defaultDisableQuestsEverything,
-        restartNeeded: true,
-        hidden: true,
-    },
-    disableRelocationNotices: {
-        type: OptionType.BOOLEAN,
-        description: t("تعطيل إشعارات نقل المهام في صفحة الاكتشاف.", "Disable quest relocation notices on the Discovery page."),
-        default: defaultDisableRelocationNotices,
         restartNeeded: true,
         hidden: true,
     },
     disableSponsoredBanner: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل البانر الممول في صفحة المهام.", "Disable the sponsored banner on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Disable the sponsored banner on the Quest page."),
         default: defaultDisableSponsoredBanner,
-        restartNeeded: true,
         hidden: true,
     },
     disableAccountPanelPromo: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل نافذة المهمة المروّجة فوق لوحة الحساب.", "Disable the promoted quest popup above the account panel."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Disable the promoted Quest popup above your account panel."),
         default: defaultDisableAccountPanelPromo,
-        restartNeeded: true,
         hidden: true,
     },
     disableAccountPanelQuestProgress: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل تقدم المهام النشطة والمكتملة فوق لوحة الحساب.", "Disable active and completed quest progress above the account panel."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Disable active and completed Quest progress above your account panel."),
         default: defaultDisableAccountPanelQuestProgress,
         restartNeeded: true,
         hidden: true,
     },
     disableOrbsAndQuestsBadges: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل شارة المهام في ملفات المستخدمين الشخصية.", "Disable the quests badge on user profiles."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Disable the Quest badge on user profiles."),
         default: defaultDisableOrbsAndQuestsBadges,
         restartNeeded: true,
         hidden: true,
     },
     disableFriendsListPromo: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل الترويج للمهام في الألعاب التي يلعبها الأصدقاء.", "Disable quest promotion in games being played by friends."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Disable the promotion of Quests for games played by friends."),
         default: defaultDisableFriendsListPromo,
         restartNeeded: true,
         hidden: true,
     },
     disableMembersListPromo: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل أيقونة اللعب النشط في عناصر قائمة الأعضاء.", "Disable the active play icon on member list items."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Disable the actively playing icon in members list items."),
         default: defaultDisableMembersListPromo,
         restartNeeded: true,
         hidden: true,
@@ -109,231 +167,291 @@ export const settings = definePluginSettings({
     },
     resumeInterruptedQuests: {
         type: OptionType.BOOLEAN,
-        description: t("استئناف الإكمال التلقائي للمهام بعد إعادة التحميل أو إعادة التشغيل.", "Resume automatic quest completion after a reload or restart."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Resume auto-completing Quests after a reload or restart."),
         default: defaultResumeInterruptedQuests,
         restartNeeded: true,
         hidden: true,
     },
     makeMobileVideoQuestsDesktopCompatible: {
         type: OptionType.BOOLEAN,
-        description: t("جعل مهام الفيديو الخاصة بالجوال متوافقة مع سطح المكتب.", "Make mobile video quests compatible with desktop."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Make mobile-only Video Quests compatible with desktop."),
         default: defaultMakeMobileVideoQuestsDesktopCompatible,
         restartNeeded: true,
         hidden: true,
     },
+    hideNonAutoCompletableQuests: {
+        type: OptionType.BOOLEAN,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Hide incomplete Quests without a supported and enabled auto-complete task."),
+        default: defaultHideNonAutoCompletableQuests,
+        hidden: true,
+    },
+    autoEnrollQuests: {
+        type: OptionType.BOOLEAN,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Automatically enroll in eligible available Quests on successful fetches while Discord is running."),
+        default: defaultAutoEnrollQuests,
+        hidden: true,
+    },
+    autoCompleteQuests: {
+        type: OptionType.BOOLEAN,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Automatically enroll in and complete eligible available Quests with supported and enabled task types on successful fetches while Discord is running."),
+        default: defaultAutoCompleteQuests,
+        hidden: true,
+    },
+    staggerSequentialAutoCompletes: {
+        type: OptionType.BOOLEAN,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Stagger sequentially auto-completing Quests with 5s-3m delays."),
+        default: defaultStaggerSequentialAutoCompletes,
+        hidden: true,
+    },
     autoCompleteQuestsSimultaneously: {
         type: OptionType.BOOLEAN,
-        description: t("إكمال المهام في آن واحد بدلاً من إكمالها بالتسلسل.", "Complete quests simultaneously instead of sequentially."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Simultaneously auto-complete Quests rather than sequentially."),
         default: defaultAutoCompleteQuestsSimultaneously,
         restartNeeded: true,
         hidden: true,
     },
     completeVideoQuestsQuicker: {
         type: OptionType.BOOLEAN,
-        description: t("استخدام هامش التقدم في Discord والوقت المنقضي منذ التسجيل لإكمال مهام الفيديو تلقائياً.", "Use Discord's progress margin and time elapsed since enrollment to complete video quests faster."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Use Discord's progress leeway and elapsed enrollment time for Video Quest auto-completion."),
         default: defaultCompleteVideoQuestsQuicker,
         restartNeeded: true,
         hidden: true,
     },
-    autoCompleteQuestTypes: {
-        type: OptionType.CUSTOM,
-        description: t("أنواع المهام التي يتم إكمالها تلقائياً في الخلفية.", "Quest types that are automatically completed in the background."),
-        default: defaultAutoCompleteQuestTypes,
+    preventVideoQuestsPausing: {
+        type: OptionType.BOOLEAN,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Prevent pausing the video when the Quest modal loses focus."),
+        default: defaultPreventVideoQuestsPausing,
         restartNeeded: true,
+        hidden: true,
+    },
+    autoCompleteQuestCombinations: {
+        type: OptionType.CUSTOM,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Which reward and task combinations to auto-complete."),
+        default: Array.from(defaultAutoCompleteQuestCombinations),
+        restartNeeded: true,
+        hidden: true,
+    },
+    questRelevancy: {
+        type: OptionType.COMPONENT,
+        component: ErrorBoundary.wrap(QuestRelevancySetting) as any,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Filter which Quests are eligible for various Questify settings."),
+    },
+    preventNotificationCombinations: {
+        type: OptionType.CUSTOM,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Reward and task combinations ignored by Quest Button visibility, badge count, and new Quest alerts."),
+        default: Array.from(defaultPreventNotificationCombinations),
+        hidden: true,
+    },
+    preventNotificationTerms: {
+        type: OptionType.STRING,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Comma-separated terms ignored by Quest Button visibility, badge count, and new Quest alerts."),
+        default: defaultPreventNotificationTerms,
+        hidden: true,
+    },
+    hiddenQuestCombinations: {
+        type: OptionType.CUSTOM,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Reward and task combinations hidden from the Quests page and ignored by all Questify settings."),
+        default: Array.from(defaultHiddenQuestCombinations),
+        hidden: true,
+    },
+    hiddenQuestTerms: {
+        type: OptionType.STRING,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Comma-separated terms hidden from the Quests page and ignored by all Questify settings."),
+        default: defaultHiddenQuestTerms,
         hidden: true,
     },
     questButton: {
         type: OptionType.COMPONENT,
         component: ErrorBoundary.wrap(QuestButtonSetting) as any,
-        description: t("تخصيص زر المهام في قائمة الخوادم.", "Customize the quests button in the server list."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Customize the Quest button in the server list."),
     },
     questButtonDisplay: {
         type: OptionType.CUSTOM,
-        description: t("نوع العرض المستخدم لزر المهام في قائمة الخوادم.", "The display type used for the quests button in the server list."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Which display type to use for the Quest button in the server list."),
         default: defaultQuestButtonDisplay as QuestButtonDisplayMode,
         restartNeeded: true,
         hidden: true,
     },
-    questButtonIncludedTypes: {
-        type: OptionType.CUSTOM,
-        description: t("أنواع المكافآت وأنواع المهام التي تُحتسب عند عرض عدد المهام على زر المهام.", "Reward types and quest types that are counted when displaying the quest count on the quests button."),
-        default: defaultQuestButtonIncludedTypes as QuestButtonIncludedTypes,
-        hidden: true,
-    },
     questButtonIndicator: {
         type: OptionType.CUSTOM,
-        description: t("نوع العرض المستخدم لمؤشر المهام غير المطالب بها على زر المهام في قائمة الخوادم.", "The display type used for the unclaimed quests indicator on the quests button in the server list."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Which display type to use for the unclaimed indicator on the Quest button in the server list."),
         default: defaultQuestButtonIndicator as QuestButtonIndicatorMode,
         hidden: true,
     },
     questButtonBadgeCount: {
         type: OptionType.NUMBER,
-        description: t("العدد الحالي للمهام غير المطالب بها ذات الصلة.", "The current count of relevant unclaimed quests."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The current number of relevant unclaimed Quests."),
         default: defaultQuestButtonBadgeCount,
         hidden: true,
     },
     questButtonBadgeColor: {
         type: OptionType.NUMBER | OptionType.CUSTOM,
-        description: t("لون شارة زر المهام في قائمة الخوادم.", "The color of the quests button badge in the server list."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The color of the Quest button badge in the server list."),
         default: defaultQuestButtonBadgeColor as number | null,
         hidden: true,
     },
     questButtonLeftClickAction: {
         type: OptionType.CUSTOM,
-        description: t("الإجراء الذي يُنفَّذ عند النقر بالزر الأيسر على زر المهام في قائمة الخوادم.", "The action performed when left-clicking the quests button in the server list."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The action to perform when left-clicking the Quest button in the server list."),
         default: defaultLeftClickAction as QuestButtonAction,
         hidden: true,
     },
     questButtonMiddleClickAction: {
         type: OptionType.CUSTOM,
-        description: t("الإجراء الذي يُنفَّذ عند النقر بالزر الأوسط على زر المهام في قائمة الخوادم.", "The action performed when middle-clicking the quests button in the server list."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The action to perform when middle-clicking the Quest button in the server list."),
         default: defaultMiddleClickAction as QuestButtonAction,
         hidden: true,
     },
     questButtonRightClickAction: {
         type: OptionType.CUSTOM,
-        description: t("الإجراء الذي يُنفَّذ عند النقر بالزر الأيمن على زر المهام في قائمة الخوادم.", "The action performed when right-clicking the quests button in the server list."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The action to perform when right-clicking the Quest button in the server list."),
         default: defaultRightClickAction as QuestButtonAction,
         hidden: true,
     },
     questNotifications: {
         type: OptionType.COMPONENT,
         component: ErrorBoundary.wrap(QuestNotificationsSetting) as any,
-        description: t("ضبط إشعارات اكتمال المهام واكتشاف مهام جديدة.", "Configure notifications for quest completion and new quest discovery."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Configure Quest completed and new Quest detected notifications."),
     },
     notifyOnQuestComplete: {
         type: OptionType.BOOLEAN,
-        description: t("عرض إشعار عند اكتمال مهمة.", "Show a notification when a quest is completed."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Show a notification when a Quest is completed."),
         default: defaultNotifyOnQuestComplete,
         hidden: true,
     },
     notifyOnNewQuests: {
         type: OptionType.BOOLEAN,
-        description: t("عرض إشعار عند اكتشاف مهام جديدة.", "Show a notification when new quests are discovered."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Show a notification when new Quests are detected."),
         default: defaultNotifyOnNewQuests,
         hidden: true,
     },
     notifyOnNewExcludedQuests: {
         type: OptionType.BOOLEAN,
-        description: t("عرض إشعار عند اكتشاف مهام مستثناة جديدة.", "Show a notification when new excluded quests are discovered."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Show a notification when new excluded Quests are detected."),
         default: defaultNotifyOnNewExcludedQuests,
         hidden: true,
     },
     questCompletedAlertSound: {
         type: OptionType.STRING | OptionType.CUSTOM,
-        description: t("الصوت الذي يُشغَّل عند اكتمال مهمة.", "The sound played when a quest is completed."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The sound to play when a Quest is completed."),
         default: defaultQuestCompletedAlertSound as string | null,
         hidden: true,
     },
     questCompletedAlertVolume: {
         type: OptionType.NUMBER,
-        description: t("مستوى صوت تنبيه اكتمال المهمة.", "The volume of the quest completion alert sound."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The volume for the Quest completed alert sound."),
         default: defaultQuestCompletedAlertVolume,
         hidden: true,
     },
     questFetchInterval: {
         type: OptionType.NUMBER,
-        description: t("الفترة الزمنية بالثواني لجلب المهام من Discord.", "The time interval in seconds for fetching quests from Discord."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The interval in seconds to fetch Quests from Discord."),
         default: defaultQuestFetchInterval,
         hidden: true,
     },
     newQuestAlertSound: {
         type: OptionType.STRING | OptionType.CUSTOM,
-        description: t("الصوت الذي يُشغَّل عند اكتشاف مهام جديدة.", "The sound played when new quests are discovered."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The sound to play when new Quests are detected."),
         default: defaultNewQuestAlertSound as string | null,
         hidden: true,
     },
     newQuestAlertVolume: {
         type: OptionType.NUMBER,
-        description: t("مستوى صوت تنبيه المهام الجديدة.", "The volume of the new quest alert sound."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The volume for the new Quest alert sound."),
         default: defaultNewQuestAlertVolume,
         hidden: true,
     },
     newExcludedQuestAlertSound: {
         type: OptionType.STRING | OptionType.CUSTOM,
-        description: t("الصوت الذي يُشغَّل عند اكتشاف مهام مستثناة جديدة.", "The sound played when new excluded quests are discovered."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The sound to play when new excluded Quests are detected."),
         default: defaultNewExcludedQuestAlertSound as string | null,
         hidden: true,
     },
     newExcludedQuestAlertVolume: {
         type: OptionType.NUMBER,
-        description: t("مستوى صوت تنبيه المهام المستثناة الجديدة.", "The volume of the new excluded quest alert sound."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The volume for the new excluded Quest alert sound."),
         default: defaultNewExcludedQuestAlertVolume,
         hidden: true,
     },
     questTiles: {
         type: OptionType.COMPONENT,
         component: ErrorBoundary.wrap(QuestTilesSetting) as any,
-        description: t("تخصيص مظهر بلاطات المهام في صفحة المهام.", "Customize the appearance of quest tiles on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Customize the appearance of Quest tiles in the Quests page."),
     },
     questTileUnclaimedColor: {
         type: OptionType.CUSTOM,
-        description: t("لون بلاطات المهام غير المطالب بها في صفحة المهام.", "The color of unclaimed quest tiles on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The color of unclaimed Quest tiles in the Quests page."),
         default: { ...defaultQuestTileUnclaimedColorSetting },
         hidden: true,
     },
     questTileClaimedColor: {
         type: OptionType.CUSTOM,
-        description: t("لون بلاطات المهام المطالب بها في صفحة المهام.", "The color of claimed quest tiles on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The color of claimed Quest tiles in the Quests page."),
         default: { ...defaultQuestTileClaimedColorSetting },
         hidden: true,
     },
     questTileIgnoredColor: {
         type: OptionType.CUSTOM,
-        description: t("لون بلاطات المهام المتجاهلة في صفحة المهام.", "The color of ignored quest tiles on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The color of ignored Quest tiles in the Quests page."),
         default: { ...defaultQuestTileIgnoredColorSetting },
         hidden: true,
     },
     questTileExpiredColor: {
         type: OptionType.CUSTOM,
-        description: t("لون بلاطات المهام المنتهية الصلاحية في صفحة المهام.", "The color of expired quest tiles on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "The color of expired Quest tiles in the Quests page."),
         default: { ...defaultQuestTileExpiredColorSetting },
         hidden: true,
     },
     questTileGradient: {
         type: OptionType.STRING,
-        description: t("نمط التدرج المستخدم في بلاطات المهام.", "The gradient pattern used in quest tiles."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Style of the gradient used in the Quest tiles."),
         default: defaultQuestTileGradient,
         hidden: true,
     },
     questTilePreload: {
         type: OptionType.BOOLEAN,
-        description: t("محاولة تحميل أصول بلاطات المهام مسبقاً.", "Attempt to preload quest tile assets."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Attempt to preload the assets for the Quest tiles."),
         default: defaultQuestTilePreload,
         hidden: true,
     },
     reorderQuests: {
         type: OptionType.COMPONENT,
-        description: t("ترتيب المهام حسب حالتها.", "Order quests by their status."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Sort Quests by their status."),
         component: ErrorBoundary.wrap(ReorderQuestsSetting) as any,
     },
     questOrder: {
         type: OptionType.CUSTOM,
-        description: t("ترتيب الفرز لمجموعات حالة المهام.", "The sort order for quest status groups."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Sort order for Quest status groups."),
         default: Array.from(defaultQuestOrder) as QuestOrderStatus[],
+        hidden: true,
+    },
+    hiddenQuestStatuses: {
+        type: OptionType.CUSTOM,
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Quest status groups to hide."),
+        default: Array.from(defaultHiddenQuestStatuses),
         hidden: true,
     },
     unclaimedSubsort: {
         type: OptionType.STRING,
-        description: t("طريقة الترتيب الفرعي للمهام غير المطالب بها.", "The sub-sort method for unclaimed quests."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Subsort method for unclaimed Quests."),
         default: defaultUnclaimedSubsort,
         hidden: true,
     },
     claimedSubsort: {
         type: OptionType.STRING,
-        description: t("طريقة الترتيب الفرعي للمهام المطالب بها.", "The sub-sort method for claimed quests."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Subsort method for claimed Quests."),
         default: defaultClaimedSubsort,
         hidden: true,
     },
     ignoredSubsort: {
         type: OptionType.STRING,
-        description: t("طريقة الترتيب الفرعي للمهام المتجاهلة.", "The sub-sort method for ignored quests."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Subsort method for ignored Quests."),
         default: defaultIgnoredSubsort,
         hidden: true,
     },
     expiredSubsort: {
         type: OptionType.STRING,
-        description: t("طريقة الترتيب الفرعي للمهام المنتهية الصلاحية.", "The sub-sort method for expired quests."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Subsort method for expired Quests."),
         default: defaultExpiredSubsort,
         hidden: true,
     },
@@ -345,38 +463,43 @@ export const settings = definePluginSettings({
     },
     rememberQuestPageSort: {
         type: OptionType.BOOLEAN,
-        description: t("تذكّر آخر ترتيب فرز مستخدم في صفحة المهام.", "Remember the last sort order used on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Remember the last used sort on the Quests page."),
         default: defaultRememberQuestPageSort,
         hidden: true,
     },
     rememberQuestPageFilters: {
         type: OptionType.BOOLEAN,
-        description: t("تذكّر آخر فلاتر مستخدمة في صفحة المهام.", "Remember the last filters used on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Remember the last used filters on the Quests page."),
         default: defaultRememberQuestPageFilters,
         hidden: true,
     },
     lastQuestPageSort: {
         type: OptionType.STRING,
-        description: t("آخر ترتيب فرز مستخدم في صفحة المهام.", "The last sort order used on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Remember the last used sort on the Quests page."),
         default: defaultLastQuestPageSort,
         hidden: true,
     },
     lastQuestPageFilters: {
         type: OptionType.CUSTOM,
-        description: t("آخر فلاتر مستخدمة في صفحة المهام.", "The last filters used on the Quests page."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "Remember the last used filters on the Quests page."),
         default: defaultLastQuestPageFilters,
         hidden: true,
     },
     ignoredQuestIDs: {
         type: OptionType.CUSTOM,
-        description: t("مصفوفة من معرّفات المهام المتجاهلة.", "An array of ignored quest IDs."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "An array of Quest IDs that are ignored."),
         default: defaultIgnoredQuestIDs,
         hidden: true,
     },
     resumeQuestIDs: {
         type: OptionType.CUSTOM,
-        description: t("مصفوفة من معرّفات المهام التي يجري إكمالها تلقائياً أو المُجدولة للإكمال في الخلفية.", "An array of quest IDs being auto-completed or scheduled for background completion."),
+        description: t("إصدار الترحيل الحالي للإعدادات.", "An array of Quest IDs that are being or are queued to be auto-completed in the background."),
         default: defaultResumeQuestIDs,
         hidden: true,
     },
-});
+}).withPrivateSettings<{
+    usedKonamiCode?: boolean;
+    autoEnrollQuestsUnpaused?: boolean;
+    autoCompleteQuestsUnpaused?: boolean;
+    enrollmentRateLimitBlockedUntil?: Record<string, number>;
+}>();

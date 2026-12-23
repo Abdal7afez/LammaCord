@@ -6,6 +6,7 @@
 
 import { findGroupChildrenByChildId, NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { definePluginSettings } from "@api/Settings";
+import { InfoIcon } from "@components/Icons";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
@@ -14,13 +15,14 @@ import { Menu } from "@webpack/common";
 
 import { openGuildInfoModal } from "./GuildInfoModal";
 
-const Patch: NavContextMenuPatchCallback = (children, { guild }: { guild: Guild; }) => {
+const makePatch: (showIcon: boolean) => NavContextMenuPatchCallback = showIcon => (children, { guild }: { guild: Guild; }) => {
     const group = findGroupChildrenByChildId("privacy", children);
 
     group?.push(
         <Menu.MenuItem
             id="vc-server-info"
             label="Server Info"
+            leadingAccessory={showIcon ? { type: "icon", icon: InfoIcon } : undefined}
             action={() => openGuildInfoModal(guild)}
         />
     );
@@ -29,7 +31,7 @@ const Patch: NavContextMenuPatchCallback = (children, { guild }: { guild: Guild;
 export const settings = definePluginSettings({
     sorting: {
         type: OptionType.SELECT,
-        description: t("اسم المستخدم أو الاسم المعروض إن وُجد", "Username or display name if available"),
+        description: t("اسم المستخدم أو الاسم المعروض إن وُجد", "Username or if applicable Display Name"),
         options: [
             {
                 label: "Username",
@@ -50,15 +52,15 @@ export const settings = definePluginSettings({
 
 export default definePlugin({
     name: "ServerInfo",
-    get description() { return t("يعرض معلومات تفصيلية عن الخادم", "Shows detailed information about the server"); },
+    description: t("اسم المستخدم أو الاسم المعروض إن وُجد", "Allows you to view info about a server"),
     tags: ["Servers", "Utility"],
     authors: [Devs.Ven, Devs.Nuckyz, EquicordDevs.Z1xus],
     dependencies: ["DynamicImageModalAPI"],
     searchTerms: ["guild", "info", "ServerProfile"],
     isModified: true,
+    settings,
     contextMenus: {
-        "guild-context": Patch,
-        "guild-header-popout": Patch
-    },
-    settings
+        "guild-context": makePatch(false),
+        "guild-header-popout": makePatch(true)
+    }
 });

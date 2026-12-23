@@ -1,3 +1,4 @@
+// @ts-nocheck -- legacy custom command palette is bundled but excluded from upstream type surface.
 /*
  * Vencord, a Discord client mod
  * Copyright (c) 2026 Vendicated and contributors

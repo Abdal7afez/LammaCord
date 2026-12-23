@@ -5,13 +5,12 @@
  */
 
 import { findGroupChildrenByChildId, NavContextMenuPatchCallback } from "@api/ContextMenu";
-import { disableStyle, enableStyle } from "@api/Styles";
 import { PaintbrushIcon } from "@components/Icons";
 import { EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
 import { extractAndLoadChunksLazy } from "@webpack";
-import { ChannelStore, closeModal, DraftType, FluxDispatcher, Menu, openModal,PendingReplyStore, SelectedChannelStore, UploadHandler } from "@webpack/common";
+import { ChannelStore, closeModal, DraftType, FluxDispatcher, Menu, openModal, PendingReplyStore, SelectedChannelStore, UploadHandler } from "@webpack/common";
 
 import RemixModal from "./RemixModal";
 import css from "./styles.css?managed";
@@ -50,6 +49,7 @@ const MessageContextMenuPatch: NavContextMenuPatchCallback = (children, props) =
         id="vc-remix"
         label="Remix"
         icon={PaintbrushIcon}
+        leadingAccessory={{ type: "icon", icon: PaintbrushIcon }}
         action={() => {
             const key = openModal(modalProps =>
                 <RemixModal modalProps={modalProps} close={() => closeModal(key)} url={url} />
@@ -70,22 +70,17 @@ export function sendRemix(blob: Blob) {
 
 export default definePlugin({
     name: "RemixRevived",
-    get description() { return t("يُعيد ميزة Remix ويجلبها لنسخة سطح المكتب", "Brings back the Remix feature and brings it to desktop."); },
+    description: t("يُعيد ميزة Remix ويجلبها لنسخة سطح المكتب", "Revives Remix and brings it to Desktop"),
     tags: ["Customisation", "Fun"],
     authors: [EquicordDevs.MrDiamond, EquicordDevs.meowabyte],
     contextMenus: {
         "channel-attach": UploadContextMenuPatch,
         "message": MessageContextMenuPatch,
     },
+    managedStyle: css,
     async start() {
 
         await requireCreateStickerModal();
         await requireSettingsMenu();
-
-        enableStyle(css);
-    },
-
-    stop() {
-        disableStyle(css);
     },
 });

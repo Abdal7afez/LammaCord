@@ -38,61 +38,61 @@ export const settings = definePluginSettings({
     },
     volume: {
         type: OptionType.SLIDER,
-        description: t("صوت الراوي", "Narrator volume"),
+        description: t("صوت الراوي", "Narrator Volume"),
         default: 1,
         markers: [0, 0.25, 0.5, 0.75, 1],
         stickToMarkers: false
     },
     rate: {
         type: OptionType.SLIDER,
-        description: t("سرعة الراوي", "Narrator rate"),
+        description: t("صوت الراوي", "Narrator Speed"),
         default: 1,
         markers: [0.1, 0.5, 1, 2, 5, 10],
         stickToMarkers: false
     },
     sayOwnName: {
-        description: t("نطق اسمك الخاص", "Say your own name"),
+        description: t("صوت الراوي", "Say own name"),
         type: OptionType.BOOLEAN,
         default: false
     },
     latinOnly: {
-        description: t("إزالة الأحرف غير اللاتينية من الأسماء قبل نطقها", "Remove non-Latin characters from names before speaking them"),
+        description: t("صوت الراوي", "Strip non latin characters from names before saying them"),
         type: OptionType.BOOLEAN,
         default: false
     },
     joinMessage: {
         type: OptionType.STRING,
-        description: t("رسالة الانضمام", "Join message"),
+        description: t("صوت الراوي", "Join Message"),
         default: "{{USER}} joined"
     },
     leaveMessage: {
         type: OptionType.STRING,
-        description: t("رسالة المغادرة", "Leave message"),
+        description: t("صوت الراوي", "Leave Message"),
         default: "{{USER}} left"
     },
     moveMessage: {
         type: OptionType.STRING,
-        description: t("رسالة الانتقال", "Move message"),
+        description: t("صوت الراوي", "Move Message"),
         default: "{{USER}} moved to {{CHANNEL}}"
     },
     muteMessage: {
         type: OptionType.STRING,
-        description: t("رسالة الكتم (للنفس فقط حالياً)", "Mute message (currently self only)"),
+        description: t("صوت الراوي", "Mute Message (only self for now)"),
         default: "{{USER}} muted"
     },
     unmuteMessage: {
         type: OptionType.STRING,
-        description: t("رسالة إلغاء الكتم (للنفس فقط حالياً)", "Unmute message (currently self only)"),
+        description: t("صوت الراوي", "Unmute Message (only self for now)"),
         default: "{{USER}} unmuted"
     },
     deafenMessage: {
         type: OptionType.STRING,
-        description: t("رسالة الصمم (للنفس فقط حالياً)", "Deafen message (currently self only)"),
+        description: t("صوت الراوي", "Deafen Message (only self for now)"),
         default: "{{USER}} deafened"
     },
     undeafenMessage: {
         type: OptionType.STRING,
-        description: t("رسالة إلغاء الصمم (للنفس فقط حالياً)", "Undeafen message (currently self only)"),
+        description: t("صوت الراوي", "Undeafen Message (only self for now)"),
         default: "{{USER}} undeafened"
     }
 });

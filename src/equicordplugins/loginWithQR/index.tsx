@@ -6,6 +6,7 @@
 
 import { plugins } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import { QrCodeIcon } from "@components/Icons";
 import { Paragraph } from "@components/Paragraph";
 import SettingsPlugin from "@plugins/_core/settings";
@@ -14,7 +15,6 @@ import { getIntlMessage } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
 import { removeFromArray } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
-import { Button } from "@webpack/common";
 
 import { preload, unload } from "./images";
 import openQrModal from "./ui/modals/QrModal";
@@ -22,7 +22,7 @@ import openQrModal from "./ui/modals/QrModal";
 const settings = definePluginSettings({
     scanQr: {
         type: OptionType.COMPONENT,
-        description: t("مسح رمز QR", "Scan QR code"),
+        description: t("مسح رمز QR", "Scan a QR code"),
         component() {
             if (!plugins.LoginWithQR.started)
                 return (
@@ -32,7 +32,7 @@ const settings = definePluginSettings({
                 );
 
             return (
-                <Button size={Button.Sizes.SMALL} onClick={openQrModal}>
+                <Button size="small" onClick={openQrModal}>
                     {getIntlMessage("USER_SETTINGS_SCAN_QR_CODE")}
                 </Button>
             );
@@ -42,7 +42,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "LoginWithQR",
-    get description() { return t("يتيح لك تسجيل الدخول إلى جهاز آخر عن طريق مسح رمز QR للدخول، تماماً كما في الجوال!", "Allows you to log into another device by scanning a login QR code, just like on mobile!"); },
+    description: t("مسح رمز QR", "Allows you to login to another device by scanning a login QR code, just like on mobile!"),
     tags: ["Utility"],
     authors: [EquicordDevs.nexpid],
 

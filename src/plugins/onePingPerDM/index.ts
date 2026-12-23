@@ -15,7 +15,7 @@ import { ChannelStore, ReadStateStore, UserStore } from "@webpack/common";
 const settings = definePluginSettings({
     channelToAffect: {
         type: OptionType.SELECT,
-        description: t("اختر نوع المحادثة الخاصة التي تؤثر عليها الإضافة", "Choose which type of private conversation the plugin affects"),
+        description: t("اختر نوع المحادثة الخاصة التي تؤثر عليها الإضافة", "Select the type of DM for the plugin to affect"),
         options: [
             { label: "Both", value: "both_dms", default: true },
             { label: "User DMs", value: "user_dm" },
@@ -24,23 +24,23 @@ const settings = definePluginSettings({
     },
     allowMentions: {
         type: OptionType.BOOLEAN,
-        description: t("تلقّي إشعارات صوتية عند @الإشارة", "Receive sound notifications when @mentioned"),
+        description: t("اختر نوع المحادثة الخاصة التي تؤثر عليها الإضافة", "Receive audio pings for @mentions"),
         default: false,
     },
     allowEveryone: {
         type: OptionType.BOOLEAN,
-        description: t("تلقّي إشعارات صوتية عند @everyone و @here في المجموعات", "Receive sound notifications for @everyone and @here in group DMs"),
+        description: t("اختر نوع المحادثة الخاصة التي تؤثر عليها الإضافة", "Receive audio pings for @everyone and @here in group DMs"),
         default: false,
     },
     ignoreUsers: {
         type: OptionType.STRING,
-        description: t("معرّفات المستخدمين (مفصولة بفاصلة ومسافة) الذين يجب ألا تُحدَّ إشعاراتهم أبداً", "User IDs (comma and space separated) whose notifications should never be limited"),
+        description: t("اختر نوع المحادثة الخاصة التي تؤثر عليها الإضافة", "User IDs (comma + space) whose pings should NEVER be throttled"),
         restartNeeded: true,
         default: ""
     },
     alwaysPlaySound: {
         type: OptionType.BOOLEAN,
-        description: t("تشغيل صوت إشعار الرسائل حتى عند تعطيله", "Play the message notification sound even when disabled"),
+        description: t("اختر نوع المحادثة الخاصة التي تؤثر عليها الإضافة", "Play the message notification sound even when its disabled"),
         restartNeeded: true,
         default: false
     }
@@ -48,21 +48,21 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "OnePingPerDM",
-    get description() { return t("يُرسل إشعاراً واحداً فقط لكل محادثة خاصة", "Sends only one notification per DM conversation"); },
+    description: t("اختر نوع المحادثة الخاصة التي تؤثر عليها الإضافة", "If unread messages are sent by a user in DMs multiple times, you'll only receive one audio ping. Read the messages to reset the limit"),
     tags: ["Notifications", "Customisation"],
     authors: [Devs.ProffDea],
     isModified: true,
     settings,
     patches: [
         {
-            find: ".getDesktopType()===",
+            find: '"NotificationStore"',
             replacement: [
                 {
-                    match: /(\i\.\i\.getDesktopType\(\)===\i\.\i\.NEVER)\)(?=.*?(\i\.\i\.playNotificationSound\(.{0,5}\)))/,
-                    replace: "$&if(!$self.isPrivateChannelRead(arguments[0]?.message))return;else if($self.playSound())return $2;else "
+                    match: /\i\.\i\.getDesktopType\(\)===\i\.\i\.NEVER\)(?=.*?(\i\.\i\.playNotificationSound\(.{0,5}\)))/,
+                    replace: "$&if(!$self.isPrivateChannelRead(arguments[0]?.message))return;else if($self.playSound())return $1;else "
                 },
                 {
-                    match: /sound:(\i\?(\i):void 0,volume:\i,onClick)/,
+                    match: /sound:(\i\?\i:void 0,volume:)/,
                     replace: "sound:!$self.isPrivateChannelRead(arguments[0]?.message)?undefined:$self.playSound()?$2:$1"
                 }
             ]

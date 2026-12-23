@@ -9,13 +9,13 @@ import { Card } from "@components/Card";
 import { ErrorCard } from "@components/ErrorCard";
 import { Flex } from "@components/Flex";
 import { Link } from "@components/Link";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { Span } from "@components/Span";
 import { t } from "@utils/lammaCordI18n";
-import { Margins } from "@utils/margins";
-import { relaunch } from "@utils/native";
+import { promptToRestart } from "@utils/promptToRestart";
 import { changes, checkForUpdates, update, updateError } from "@utils/updater";
-import { ConfirmModal, openModal, React, Toasts, useState } from "@webpack/common";
+import { React, showToast, useState } from "@webpack/common";
 
 import { runWithDispatch } from "./runWithDispatch";
 
@@ -91,18 +91,12 @@ export function Updatable(props: CommonProps) {
                         } else {
                             setUpdates([]);
 
-                            Toasts.show({
-                                message: "No updates found!",
-                                id: Toasts.genId(),
-                                type: Toasts.Type.MESSAGE,
-                                options: {
-                                    position: Toasts.Position.BOTTOM
-                                }
-                            });
+                            showToast({ text: "No updates found!", position: "bottom" });
+
                         }
                     })}
                 >
-                    {t("تحقق من التحديثات", "Check for Updates")}
+                    Check for Updates
                 </Button>
                 {isOutdated && (
                     <Button
@@ -110,33 +104,14 @@ export function Updatable(props: CommonProps) {
                         variant="primary"
                         disabled={isUpdating || isChecking}
                         onClick={runWithDispatch(setIsUpdating, async () => {
-                            const didUpdate = await update();
-                            if (didUpdate) {
+                            if (await update()) {
                                 setUpdates([]);
 
-                                await new Promise<void>(r => {
-                                    openModal(props => (
-                                        <ConfirmModal
-                                            {...props}
-                                            title={t("تم التحديث بنجاح!", "Update Successful!")}
-                                            subtitle={t("تم التحديث بنجاح. هل تريد إعادة التشغيل الآن لتطبيق التغييرات؟", "Successfully updated. Restart now to apply the changes?")}
-                                            confirmText={t("إعادة تشغيل", "Restart")}
-                                            cancelText={t("ليس الآن", "Not now!")}
-                                            variant="primary"
-                                            onConfirm={() => {
-                                                relaunch();
-                                                r();
-                                            }}
-                                            onCancel={r}
-                                        />
-                                    ));
-                                });
-                            } else {
-                                Toasts.show({
-                                    message: t("فشل التحديث. تحقق من اتصالك وحاول مجدداً.", "Update failed. Check your connection and try again."),
-                                    id: Toasts.genId(),
-                                    type: Toasts.Type.FAILURE,
-                                    options: { position: Toasts.Position.BOTTOM }
+                                promptToRestart("relaunch", {
+                                    title: "Update Success!",
+                                    subtitle: t("تم التحديث بنجاح. هل تريد إعادة التشغيل الآن لتطبيق التغييرات؟", "Successfully updated. Restart now to apply the changes?"),
+                                    confirmText: t("إعادة تشغيل", "Restart"),
+                                    cancelText: t("ليس الآن", "Not now!")
                                 });
                             }
                         })}
@@ -161,7 +136,7 @@ export function Updatable(props: CommonProps) {
                 </>
             ) : (
                 <Paragraph>
-                    {t("أنت تستخدم أحدث إصدار من LammaCord", "You are running the latest version of LammaCord")}
+                    You're running the latest version of Equicord.
                 </Paragraph>
             )}
         </>

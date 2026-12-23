@@ -12,7 +12,7 @@ import definePlugin, { OptionType } from "@utils/types";
 const settings = definePluginSettings({
     onlySnow: {
         type: OptionType.BOOLEAN,
-        description: t("شغّل موضوع Snow Halation فقط", "Only play the Snow Halation theme"),
+        description: t("شغّل موضوع Snow Halation فقط", "Only play the Snow Halation Theme"),
         default: false,
         restartNeeded: true
     }
@@ -20,7 +20,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "SecretRingToneEnabler",
-    get description() { return t("يُغيّر نغمة رنين المكالمات", "Changes the call ringtone"); },
+    description: t("شغّل موضوع Snow Halation فقط", "Always play the secret version of the discord ringtone (except during special ringtone events)"),
     tags: ["Notifications", "Fun"],
     authors: [Devs.AndrewDLO, Devs.FieryFlames, Devs.RamziAH],
     settings,

@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "HeaderBarAPI",
-    get description() { return t("واجهة برمجية لإضافة أزرار إلى شريط الرأس وشريط أدوات القناة.", "An API for adding buttons to the header bar and channel toolbar."); },
+    description: t("واجهة برمجية لإضافة أزرار إلى شريط الرأس وشريط أدوات القناة.", "API to add buttons to the header bar and channel toolbar."),
     authors: [Devs.prism],
 
     patches: [

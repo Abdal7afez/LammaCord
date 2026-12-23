@@ -16,13 +16,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { _renderNotice, VENCORD_NOTICE_TYPE } from "@api/Notices";
+import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NoticesAPI",
-    get description() { return t("يمنع إغلاق الإشعارات تلقائياً", "Prevents notices from auto-closing"); },
+    description: t("يمنع إغلاق الإشعارات تلقائياً", "Fixes notices being automatically dismissed"),
     authors: [Devs.Ven],
     required: true,
     patches: [
@@ -30,14 +32,23 @@ export default definePlugin({
             find: '"NoticeStore"',
             replacement: [
                 {
-                    match: /(?<=!1;)\i=null;(?=.{0,80}getPremiumSubscription\(\))/g,
+                    match: /(?<=!1(?:;|}))\i=null;(?=.{0,80}getPremiumSubscription\(\))/g,
                     replace: "if(Vencord.Api.Notices.currentNotice)return false;$&"
                 },
                 {
                     match: /(?<=,NOTICE_DISMISS:function\(\i\){)return null!=(\i)/,
-                    replace: (m, notice) => `if(${notice}?.id=="EquicordNotice")return(${notice}=null,Vencord.Api.Notices.nextNotice(),true);${m}`
+                    replace: (m, notice) => `if(${notice}?.type=="${VENCORD_NOTICE_TYPE}")return(${notice}=null,Vencord.Api.Notices.nextNotice(),true);${m}`
                 }
             ]
+        },
+        {
+            find: ".GLOBAL_BANNER_PREVIEW:return",
+            replacement: {
+                match: /switch\((\i)\.type\){(?=case \i\.\i\.GLOBAL_BANNER_PREVIEW:)/,
+                replace: `$&case "${VENCORD_NOTICE_TYPE}":return $self.renderNotice($1);`
+            }
         }
     ],
+
+    renderNotice: ErrorBoundary.wrap(_renderNotice, { noop: true })
 });

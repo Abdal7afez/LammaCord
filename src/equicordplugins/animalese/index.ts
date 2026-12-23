@@ -7,44 +7,44 @@
 import { definePluginSettings } from "@api/Settings";
 import { EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
-import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import { SelectedChannelStore, UserStore } from "@webpack/common";
-
-const logger = new Logger("Animalese");
 
 const settings = definePluginSettings({
     volume: {
         type: OptionType.SLIDER,
-        description: t("مستوى صوت الـ Animalese", "Animalese Volume"),
+        description: t("مستوى صوت الـ Animalese", "Volume of the animalese sound"),
         default: 0.5,
         markers: [0, 0.1, 0.25, 0.5, 0.6, 0.75, 1],
+        stickToMarkers: false,
     },
     speed: {
         type: OptionType.SLIDER,
-        description: t("سرعة صوت الـ Animalese", "Animalese Speed"),
+        description: t("مستوى صوت الـ Animalese", "Speed of the animalese sound"),
         default: 1,
         markers: [0.5, 0.75, 1, 1.25, 1.5],
+        stickToMarkers: false,
     },
     pitch: {
         type: OptionType.SLIDER,
-        description: t("مضاعف درجة الصوت", "Pitch Multiplier"),
+        description: t("مستوى صوت الـ Animalese", "Pitch multiplier"),
         default: 1,
         markers: [0.75, 0.8, 0.85, 1, 1.15, 1.25, 1.35, 1.5],
+        stickToMarkers: false,
     },
     messageLengthLimit: {
         type: OptionType.NUMBER,
-        description: t("الحد الأقصى لطول الرسالة المراد معالجتها", "Maximum message length to process"),
+        description: t("مستوى صوت الـ Animalese", "Maximum length of message to process"),
         default: 50,
     },
     processOwnMessages: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل لتشغيل الصوت على رسائلك الخاصة أيضاً", "Enable to play sound for your own messages too"),
+        description: t("مستوى صوت الـ Animalese", "Enable to yap your own messages too"),
         default: true,
     },
     soundQuality: {
         type: OptionType.SELECT,
-        description: t("جودة الصوت المستخدم", "Sound quality to use"),
+        description: t("مستوى صوت الـ Animalese", "Quality of sound to use"),
         options: [
             {
                 label: t("عالية", "High"),
@@ -196,7 +196,7 @@ async function playSound(buffer: AudioBuffer, volume: number) {
 
 export default definePlugin({
     name: "Animalese",
-    get description() { return t("يشغّل صوت Animalese من Animal Crossing لكل رسالة مرسلة", "Plays Animalese sounds from Animal Crossing for each sent message"); },
+    description: t("مستوى صوت الـ Animalese", "Plays animal crossing animalese for every message sent (they yap a lot)"),
     tags: ["Customisation", "Fun"],
     authors: [EquicordDevs.ryanamay, EquicordDevs.Mocha],
     settings,
@@ -222,7 +222,7 @@ export default definePlugin({
                 const buffer = await generateAnimalese(message.content);
                 if (buffer) await playSound(buffer, settings.store.volume);
             } catch (err) {
-                logger.error(err);
+                console.error("[Animalese]", err);
             }
         }
     },

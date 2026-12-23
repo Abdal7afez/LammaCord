@@ -26,25 +26,25 @@ import { openTranslateModal } from "./TranslateModal";
 export const settings = definePluginSettings({
     receivedInput: {
         type: OptionType.STRING,
-        description: t("اللغة التي تُترجم منها الرسائل الواردة", "The language to translate received messages from"),
+        description: t("اللغة التي تُترجم منها الرسائل الواردة", "Language incoming messages are translated from"),
         default: "auto",
         hidden: true
     },
     receivedOutput: {
         type: OptionType.STRING,
-        description: t("اللغة التي تُترجم إليها الرسائل الواردة", "The language to translate received messages to"),
+        description: t("اللغة التي تُترجم منها الرسائل الواردة", "Language incoming messages are translated to"),
         default: "en",
         hidden: true
     },
     sentInput: {
         type: OptionType.STRING,
-        description: t("اللغة التي تُترجم منها رسائلك", "The language to translate your messages from"),
+        description: t("اللغة التي تُترجم منها الرسائل الواردة", "Language your messages are translated from"),
         default: "auto",
         hidden: true
     },
     sentOutput: {
         type: OptionType.STRING,
-        description: t("اللغة التي تُترجم إليها رسائلك", "The language to translate your messages to"),
+        description: t("اللغة التي تُترجم منها الرسائل الواردة", "Language your messages are translated to"),
         default: "en",
         hidden: true
     },
@@ -54,14 +54,15 @@ export const settings = definePluginSettings({
         hidden: IS_WEB,
         options: [
             { label: "Google Translate", value: "google", default: true },
-            { label: "DeepL Free — API key required", value: "deepl" },
-            { label: "DeepL Pro — API key required", value: "deepl-pro" },
-            { label: "Kagi Translate — API key required", value: "kagi" }
+            { label: "DeepL Free - API key required", value: "deepl" },
+            { label: "DeepL Pro - API key required", value: "deepl-pro" },
+            { label: "Kagi Translate - API key required", value: "kagi" }
         ] as const,
         onChange: resetLanguageDefaults
     },
     deeplApiKey: {
         type: OptionType.STRING,
+        displayName: "DeepL API Key",
         description: t("مفتاح DeepL API الخاص بك (من deepl.com/your-account)", "Your DeepL API key (from deepl.com/your-account)"),
         default: ""
     },
@@ -72,7 +73,7 @@ export const settings = definePluginSettings({
     },
     autoTranslate: {
         type: OptionType.BOOLEAN,
-        description: t("ترجمة رسائلك تلقائياً قبل الإرسال. يمكنك أيضاً الضغط مع Shift أو النقر بالزر الأيمن على زر الترجمة لتبديل هذا الخيار", "Automatically translate your messages before sending. You can also Shift-click or right-click the translate button to toggle this option"),
+        description: t("اللغة التي تُترجم منها الرسائل الواردة", "Automatically translate your messages before sending. You can also Shift+click or right-click the translate button to toggle this"),
         default: false
     },
     showAutoTranslateTooltip: {

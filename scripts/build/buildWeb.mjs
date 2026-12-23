@@ -19,12 +19,12 @@
 
 // @ts-check
 
-import { readFileSync, statSync } from "fs";
+import { zipSync } from "fflate";
+import { readFileSync } from "fs";
 import { appendFile, mkdir, readdir, readFile, rm, writeFile } from "fs/promises";
-import JSZip from "jszip";
-import path, { join } from "path";
+import { join, relative } from "path";
 
-import { BUILD_TIMESTAMP, commonOpts, globPlugins, IS_DEV, IS_REPORTER, IS_COMPANION_TEST, IS_STANDALONE, VERSION, commonRendererPlugins, buildOrWatchAll, stringifyValues, IS_ANTI_CRASH_TEST } from "./common.mjs";
+import { BUILD_TIMESTAMP, buildOrWatchAll, commonOpts, commonRendererPlugins, globPlugins, IS_ANTI_CRASH_TEST, IS_COMPANION_TEST, IS_DEV, IS_REPORTER, IS_STANDALONE, stringifyValues, VERSION } from "./common.mjs";
 
 /**
  * @type {import("esbuild").BuildOptions}
@@ -53,37 +53,13 @@ const commonOptions = {
         IS_VESKTOP: false,
         IS_EQUIBOP: false,
         IS_UPDATER_DISABLED: true,
-        IS_LammaCord: true,
         VERSION,
         BUILD_TIMESTAMP
     })
 };
 
-const MonacoWorkerEntryPoints = [
-    "vs/language/css/css.worker.js",
-    "vs/editor/editor.worker.js"
-];
-
 /** @type {import("esbuild").BuildOptions[]} */
 const buildConfigs = [
-    {
-        entryPoints: MonacoWorkerEntryPoints.map(entry => `node_modules/monaco-editor/esm/${entry}`),
-        bundle: true,
-        minify: true,
-        format: "iife",
-        outbase: "node_modules/monaco-editor/esm/",
-        outdir: "dist/browser/vendor/monaco"
-    },
-    {
-        entryPoints: ["browser/monaco.ts"],
-        bundle: true,
-        minify: true,
-        format: "iife",
-        outfile: "dist/browser/vendor/monaco/index.js",
-        loader: {
-            ".ttf": "file"
-        }
-    },
     {
         ...commonOptions,
         outfile: "dist/browser/browser.js",
@@ -137,18 +113,28 @@ async function globDir(dir) {
 }
 
 /**
- * @type {(dir: string, basePath?: string) => Promise<Record<string, string>>}
+ * @type {(dir: string, outDir: string) => Promise<Record<string, string>>}
  */
-async function loadDir(dir, basePath = "") {
+async function loadDir(dir, outDir) {
     const files = await globDir(dir);
-    return Object.fromEntries(
+    return Object.fromEntries(await Promise.all(files.map(async f => [join(outDir, relative(dir, f)), await readFile(f)])));
+}
+
+/** @type {(dir: string, outPath: string, label: string) => Promise<void>} */
+async function zipDir(dir, outPath, label) {
+    const files = await globDir(dir);
+    const entries = Object.fromEntries(
         await Promise.all(
             files.map(
-                async f =>
-                    [f.slice(basePath.length), await readFile(f)]
+                async file => [
+                    relative(dir, file).replaceAll("\\", "/"),
+                    await readFile(file)
+                ]
             )
         )
     );
+    await writeFile(outPath, zipSync(entries));
+    console.info(`Packed ${label} Extension written to ${outPath}`);
 }
 
 /**
@@ -158,7 +144,7 @@ async function buildExtension(target, files) {
     const entries = {
         "dist/Equicord.js": await readFile("dist/browser/extension.js"),
         "dist/Equicord.css": await readFile("dist/browser/extension.css"),
-        ...await loadDir("dist/browser/vendor/monaco", "dist/browser/"),
+        ...await loadDir("node_modules/@vencord/monaco-editor/dist", "vendor/monaco"),
         ...Object.fromEntries(await Promise.all(files.map(async f => {
             let content = await readFile(join("browser", f));
             if (f.startsWith("manifest")) {
@@ -174,7 +160,7 @@ async function buildExtension(target, files) {
         })))
     };
 
-    await rm(target, { recursive: true, force: true });
+    await rm(join("dist/browser", target), { recursive: true, force: true });
     await Promise.all(Object.entries(entries).map(async ([file, content]) => {
         const dest = join("dist/browser", target, file);
         const parentDirectory = join(dest, "..");
@@ -194,30 +180,14 @@ const appendCssRuntime = readFile("dist/Equicord.user.css", "utf-8").then(conten
 if (!process.argv.includes("--skip-extension")) {
     await Promise.all([
         appendCssRuntime,
-        buildExtension("chromium-unpacked", ["modifyResponseHeaders.json", "content.js", "manifest.json", "icon.png"]),
-        buildExtension("firefox-unpacked", ["background.js", "content.js", "manifestv2.json", "icon.png"]),
+        buildExtension("chromium-unpacked", ["modifyResponseHeaders.json", "content.js", "manifest.json", "icons/icon-256.png", "icons/icon-16.png", "icons/icon-32.png", "icons/icon-48.png", "icons/icon-128.png", "service-worker.js"]),
+        buildExtension("firefox-unpacked", ["background.js", "content.js", "manifestv2.json", "icons/icon-256.png", "icons/icon-16.png", "icons/icon-32.png", "icons/icon-48.png", "icons/icon-128.png"]),
     ]);
 
-    const createExtensionZip = async (srcDir, destFile, label) => {
-        const zip = new JSZip();
-        const addDir = async (dir, prefix) => {
-            for (const entry of await readdir(dir)) {
-                const full = join(dir, entry);
-                const name = prefix ? `${prefix}/${entry}` : entry;
-                if (statSync(full).isDirectory()) await addDir(full, name);
-                else zip.file(name, readFileSync(full));
-            }
-        };
-        await addDir(srcDir, "");
-        const buf = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
-        await writeFile(destFile, buf);
-        console.info(`Packed ${label} written to ${destFile}`);
-    };
     await Promise.all([
-        createExtensionZip("dist/browser/chromium-unpacked", "dist/extension-chrome.zip", "Chromium Extension"),
-        createExtensionZip("dist/browser/firefox-unpacked", "dist/extension-firefox.zip", "Firefox Extension"),
+        zipDir("dist/browser/chromium-unpacked", "dist/extension-chrome.zip", "Chromium"),
+        zipDir("dist/browser/firefox-unpacked", "dist/extension-firefox.zip", "Firefox")
     ]);
 } else {
     await appendCssRuntime;
 }
-

@@ -13,14 +13,13 @@ import definePlugin from "@utils/types";
 
 import { useAuthorizationStore } from "./lib/stores/AuthorizationStore";
 import { useSongStore } from "./lib/stores/SongStore";
-import { Native } from "./service";
 import settings from "./settings";
 import ProfileSongs from "./ui/songs/ProfileSongs";
 import WidgetSongs from "./ui/songs/WidgetSongs";
 
 export default definePlugin({
     name: "SongSpotlight",
-    get description() { return t("يعرض الأغاني التي تستمع إليها على ملفك الشخصي", "Shows the songs you're listening to on your profile"); },
+    description: t("يعرض الأغاني التي تستمع إليها على ملفك الشخصي", "Show off songs on your profile"),
     dependencies: ["ProfileCollectionsAPI"],
     tags: ["Appearance", "Media"],
     authors: [EquicordDevs.nexpid],
@@ -30,15 +29,15 @@ export default definePlugin({
         {
             find: ".MUTUAL_GUILDS})),",
             replacement: {
-                match: /(\i).push\({text.{0,50}.ACTIVITY\}\);/,
-                replace: '$&$1.push({text:"Song Spotlight",section:"SONG_SPOTLIGHT"});',
+                match: /(\i)\.push\(\{text.{0,50}\.WIDGETS.{0,25}\}\),\1\.push\(\{text.{0,50}\.ACTIVITY\}\),/,
+                replace: '$&$1.push({text:"Song Spotlight",section:"SONG_SPOTLIGHT"}),',
             },
         },
         {
             find: ".hasUnsavedChanges()&&",
             replacement: {
-                match: /({user:(\i),.{0,80}return (\i===))/,
-                replace: '$1"SONG_SPOTLIGHT"?$self.renderWidgetSongs({user:$2}):$3',
+                match: /return (\i===(?=\i\.\i\.ACTIVITY))/,
+                replace: '$&"SONG_SPOTLIGHT"?$self.renderWidgetSongs({user:arguments[0].user}):$1',
             },
         },
     ],
@@ -49,12 +48,6 @@ export default definePlugin({
         },
     },
     start() {
-        // the cache lives in native.ts so it persists between reloads and
-        // only gets cleared on full restart. we don't want that since
-        // audio preview URLs expire very fast, so we just clear it on
-        // plugin restart instead
-        Native.clearCache();
-
         useSongStore.getState().$refresh();
         useAuthorizationStore.persist.rehydrate();
     },

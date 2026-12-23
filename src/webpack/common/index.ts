@@ -23,3 +23,6 @@ export * from "./react";
 export * from "./stores";
 export * from "./userSettings";
 export * from "./utils";
+export { Button } from "@components/Button";
+export { Text } from "@components/Text";
+export { Forms } from "./legacy";

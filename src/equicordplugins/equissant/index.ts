@@ -6,7 +6,7 @@
 
 import { AudioPlayerInterface, createAudioPlayer } from "@api/AudioPlayer";
 import { definePluginSettings } from "@api/Settings";
-import { Devs, EquicordDevs } from "@utils/constants";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 
@@ -26,16 +26,16 @@ function play() {
 const settings = definePluginSettings({
     amount: {
         type: OptionType.NUMBER,
-        get description() { return t("عدد النقرات اللازمة لتشغيل الصوت", "Number of clicks required to trigger the sound"); },
+        description: t("عدد النقرات اللازمة لتشغيل الصوت", "amount of clicks to trigger crossant"),
         default: 10,
     }
 });
 
 export default definePlugin({
     name: "Equissant",
-    get description() { return t("يُشغّل صوت الكرواسون عند كل عدد محدد من النقرات :trolley:", "Plays a croissant sound every N clicks :trolley:"); },
+    description: t("عدد النقرات اللازمة لتشغيل الصوت", "Crossant every specified amount of clicks :trolley:"),
     tags: ["Fun"],
-    authors: [EquicordDevs.SomeAspy, Devs.thororen],
+    authors: [Devs.SomeAspy, Devs.thororen],
     dependencies: ["AudioPlayerAPI"],
     settings,
     start() {

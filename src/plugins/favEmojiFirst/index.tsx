@@ -9,10 +9,10 @@ import "./styles.css";
 import { addGlobalContextMenuPatch, findGroupChildrenByChildId, GlobalContextMenuPatchCallback, NavContextMenuPatchCallback, removeGlobalContextMenuPatch } from "@api/ContextMenu";
 import { DataStore } from "@api/index";
 import { definePluginSettings } from "@api/Settings";
-import { BaseText } from "@components/BaseText";
 import { Button } from "@components/Button";
 import { PencilIcon } from "@components/Icons";
 import { Paragraph } from "@components/Paragraph";
+import { Text } from "@components/Text";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
@@ -20,7 +20,7 @@ import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import { Emoji, Message } from "@vencord/discord-types";
 import { findByPropsLazy } from "@webpack";
-import { EmojiStore, Menu, openModal,TextInput, Toasts, useEffect, useState } from "@webpack/common";
+import { EmojiStore, Menu, openModal, showToast,TextInput, useEffect, useState } from "@webpack/common";
 
 import { ClearAliasesConfirmModal } from "./components/modals/ClearAliasesConfirmModal";
 import { SetAliasModal } from "./components/modals/SetAliasModal";
@@ -701,18 +701,10 @@ async function removeAlias(alias: string) {
 
     try {
         await persistAliases(nextMap);
-        Toasts.show({
-            id: Toasts.genId(),
-            message: `Removed alias :${alias}:`,
-            type: Toasts.Type.SUCCESS
-        });
+        showToast({ text: `Removed alias :${alias}:`, variant: "success" });
     } catch (error) {
         logger.error("Failed to remove emoji alias.", error);
-        Toasts.show({
-            id: Toasts.genId(),
-            message: "Failed to remove alias.",
-            type: Toasts.Type.FAILURE
-        });
+        showToast({ text: "Failed to remove alias.", variant: "critical" });
     }
 }
 
@@ -721,18 +713,10 @@ async function clearAliases() {
 
     try {
         await persistAliases({});
-        Toasts.show({
-            id: Toasts.genId(),
-            message: "Deleted all emoji aliases.",
-            type: Toasts.Type.SUCCESS
-        });
+        showToast({ text: "Deleted all emoji aliases.", variant: "success" });
     } catch (error) {
         logger.error("Failed to clear emoji aliases.", error);
-        Toasts.show({
-            id: Toasts.genId(),
-            message: "Failed to delete aliases.",
-            type: Toasts.Type.FAILURE
-        });
+        showToast({ text: "Failed to delete aliases.", variant: "critical" });
     }
 }
 
@@ -751,11 +735,7 @@ function openSetAliasModal(ref: StoredEmojiRef) {
             onSave={async input => {
                 const result = await saveAlias(input, ref);
                 if (!result.ok) return result;
-                Toasts.show({
-                    id: Toasts.genId(),
-                    message: `Alias set for ${getEmojiDisplayName(ref)}.`,
-                    type: Toasts.Type.SUCCESS
-                });
+                showToast({ text: `Alias set for ${getEmojiDisplayName(ref)}.`, variant: "success" });
                 return result;
             }}
         />
@@ -951,7 +931,7 @@ function EmojiPreview({ emojiRef }: { emojiRef: StoredEmojiRef; }) {
         return <img src={previewUrl} width="20" height="20" alt={getEmojiDisplayName(emojiRef)} />;
     }
 
-    return <BaseText>{getEmojiDisplayName(emojiRef)}</BaseText>;
+    return <Text>{getEmojiDisplayName(emojiRef)}</Text>;
 }
 
 function AliasRow({ alias, emojiRef }: { alias: string; emojiRef: StoredEmojiRef; }) {
@@ -1001,12 +981,12 @@ function AliasRow({ alias, emojiRef }: { alias: string; emojiRef: StoredEmojiRef
                         }}
                     />
                 ) : (
-                    <BaseText weight="semibold">:{alias}:</BaseText>
+                    <Text weight="semibold">:{alias}:</Text>
                 )}
-                <BaseText className={cl("row-arrow")}>→</BaseText>
+                <Text className={cl("row-arrow")}>→</Text>
                 <EmojiPreview emojiRef={emojiRef} />
-                <BaseText>{`:${normalizeEmojiName(emojiRef.name)}:`}</BaseText>
-                {error && <BaseText className={cl("row-error")}>{error}</BaseText>}
+                <Text>{`:${normalizeEmojiName(emojiRef.name)}:`}</Text>
+                {error && <Text className={cl("row-error")}>{error}</Text>}
             </div>
             <div className={cl("row-button")}>
                 <Button
@@ -1102,7 +1082,7 @@ export default definePlugin({
     name: "FavoriteEmojiFirst",
     authors: [Devs.Aria, Devs.Ven, EquicordDevs.justjxke],
     tags: ["Emotes", "Customisation"],
-    get description() { return t("يُظهر إيموجيك المفضلة في مقدمة قائمة الإيموجي", "Shows your favorite emojis at the top of the emoji list"); },
+    description: t("إدارة اختصارات الإيموجي الخاصة بك.", "Puts your favorite emoji first in the emoji autocomplete and also has emoji alias."),
     dependencies: ["MessagePopoverAPI"],
     settings,
     contextMenus: {

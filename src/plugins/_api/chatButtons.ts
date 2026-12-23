@@ -10,12 +10,12 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "ChatInputButtonAPI",
-    get description() { return t("واجهة برمجية لإضافة أزرار إلى مربع الدردشة", "API to add buttons to the chat box"); },
+    description: t("واجهة برمجية لإضافة أزرار إلى مربع الدردشة", "API to add buttons to the chat input"),
     authors: [Devs.Ven],
 
     patches: [
         {
-            find: '"sticker")',
+            find: '"appLauncher"))',
             replacement: [
                 {
                     match: /0===(\i)\.length(?=.{0,25}?\(0,\i\.jsxs?\)\(.{0,75}?children:\1)/,

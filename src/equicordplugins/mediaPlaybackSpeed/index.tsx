@@ -39,7 +39,7 @@ const settings = definePluginSettings({
     defaultAudioSpeed: {
         type: OptionType.SLIDER,
         default: 1,
-        description: t("الملفات الصوتية", "Audio files"),
+        description: t("الرسائل الصوتية", "Audios"),
         markers: speeds,
     },
 });
@@ -48,7 +48,7 @@ type MediaRef = RefObject<HTMLMediaElement> | undefined;
 
 export default definePlugin({
     name: "MediaPlaybackSpeed",
-    get description() { return t("يتيح تغيير سرعة تشغيل مقاطع الوسائط (الافتراضية)", "Allows changing the (default) playback speed of media"); },
+    description: t("الرسائل الصوتية", "Allows changing the (default) playback speed of media embeds"),
     tags: ["Chat", "Media"],
     authors: [Devs.D3SOX],
     settings,

@@ -8,7 +8,7 @@
 
 ### The Arabic-Enhanced Discord Client Mod
 
-**A high-performance Discord experience with exclusive customizations by**  
+**A high-performance Discord experience with exclusive customizations by**<br>
 **LOSTSTR · krym511 · 𝚁𝙰𝚈𝙼𝙾𝙽𝙳♞ · Abo Ahmed · S99 · iosiph**
 
 ---
@@ -35,7 +35,7 @@
 
 <br>
 
-**If you'd like to keep the development going and see more features added,**  
+**If you'd like to keep the development going and see more features added,**<br>
 **consider supporting me with any amount — even the smallest contribution makes a big difference** 🙏
 
 <br>
@@ -145,7 +145,7 @@ LammaCord ships with a built-in **Arabic / English language switch**.
 2. Toggle **"Arabic Mode"** on or off
 3. Plugin names and descriptions in the plugin list update instantly — no restart needed
 
-> When Arabic Mode is **off**, all plugin descriptions revert to English.  
+> When Arabic Mode is **off**, all plugin descriptions revert to English.<br>
 > Plugin option labels inside individual plugin modals follow the same setting.
 
 ---
@@ -212,8 +212,8 @@ After building, find the ZIP file in the `dist` folder and load it as an extensi
 
 ### A special thanks to krym511
 
-A heartfelt thank you to **krym511** for their unwavering support since day one.  
-Their belief in this project has been instrumental in its growth.  
+A heartfelt thank you to **krym511** for their unwavering support since day one.<br>
+Their belief in this project has been instrumental in its growth.<br>
 This project would not be where it is today without you. 🙌
 
 </div>
@@ -289,7 +289,7 @@ If your account is critically important to you, it's safest to avoid all client 
 - 🛡️ **Security & metadata optimizations** — hardened dependency chain
 - 🤝 **Dedicated Arabic support** — community-focused technical support
 
-**Maintained by:** [LOSTSTR](https://github.com/LOSTSTR)  
+**Maintained by:** [LOSTSTR](https://github.com/LOSTSTR)<br>
 **Original project:** [Equicord](https://github.com/Equicord/Equicord)
 
 ---

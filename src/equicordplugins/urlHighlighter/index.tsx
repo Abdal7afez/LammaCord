@@ -86,7 +86,7 @@ const PatternsComponent = ErrorBoundary.wrap(() => {
 const settings = definePluginSettings({
     patterns: {
         type: OptionType.COMPONENT,
-        description: t("أنماط URL لتمييزها باستخدام نمط glob", "URL patterns to highlight using glob pattern"),
+        description: t("أنماط URL لتمييزها باستخدام نمط glob", "URL patterns to highlight using glob patterns."),
         default: [] as PatternEntry[],
         component: PatternsComponent
     },
@@ -121,7 +121,7 @@ function getMatchingPattern(url: string): PatternEntry | null {
 
 export default definePlugin({
     name: "UrlHighlighter",
-    get description() { return t("يميّز الروابط في الرسائل التي تطابق أنماطك المخصصة.", "Highlights URLs in messages that match your custom patterns."); },
+    description: t("أنماط URL لتمييزها باستخدام نمط glob", "Highlights URLs in messages that match your patterns."),
     tags: ["Appearance", "Customisation"],
     authors: [Devs.prism],
     settings,

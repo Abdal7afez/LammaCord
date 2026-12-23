@@ -34,7 +34,7 @@ function getMembersInRole(roleId: string, guildId: string) {
 
 export default definePlugin({
     name: "InRole",
-    get description() { return t("اعرف من يملك رتبة معينة عبر قائمة السياق أو أمر /inrole (اقرأ معلومات الإضافة!)", "See who has a specific role via the context menu or the /inrole command (read plugin info!)"); },
+    description: t("اعرف من يملك رتبة معينة عبر قائمة السياق أو أمر /inrole (اقرأ معلومات الإضافة!)", "Know who is in a role with the role context menu or /inrole command (read plugin info!)"),
     tags: ["Commands", "Roles"],
     authors: [Devs.nin0dev],
     dependencies: ["UserSettingsAPI", "CommandsAPI"],
@@ -57,12 +57,12 @@ export default definePlugin({
     commands: [
         {
             name: "inrole",
-            description: t("اعرف من يملك رتبة معينة", "See who has a specific role"),
+            description: t("اعرف من يملك رتبة معينة عبر قائمة السياق أو أمر /inrole (اقرأ معلومات الإضافة!)", "Know who is in a role"),
             inputType: ApplicationCommandInputType.BUILT_IN,
             options: [
                 {
                     name: "role",
-                    description: t("الرتبة", "Role"),
+                    description: t("اعرف من يملك رتبة معينة عبر قائمة السياق أو أمر /inrole (اقرأ معلومات الإضافة!)", "The role"),
                     type: ApplicationCommandOptionType.ROLE,
                     required: true
                 },
@@ -96,6 +96,7 @@ export default definePlugin({
                         showInRoleModal(getMembersInRole(role.id, guild.id), role.id, channel.id);
                     }}
                     icon={InfoIcon}
+                    leadingAccessory={{ type: "icon", icon: InfoIcon }}
                 />
             );
         },
@@ -122,6 +123,7 @@ export default definePlugin({
                         showInRoleModal(getMembersInRole(role.id, guild.id), role.id, channel.id);
                     }}
                     icon={InfoIcon}
+                    leadingAccessory={{ type: "icon", icon: InfoIcon }}
                 />
             );
         }

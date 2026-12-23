@@ -16,16 +16,18 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
+import NoBlockedMessagesPlugin from "@plugins/noBlockedMessages";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { sleep } from "@utils/misc";
 import { Queue } from "@utils/Queue";
 import { useForceUpdater } from "@utils/react";
-import definePlugin, { OptionType } from "@utils/types";
+import definePlugin, { makeRange, OptionType } from "@utils/types";
 import { CustomEmoji, Message, ReactionEmoji, User } from "@vencord/discord-types";
-import { ChannelStore, Constants, FluxDispatcher, React, RestAPI, useEffect, useLayoutEffect, UserStore, UserSummaryItem } from "@webpack/common";
+import { ChannelStore, Constants, FluxDispatcher, PermissionsBits, PermissionStore, React, RestAPI, useEffect, useLayoutEffect, UserStore, UserSummaryItem } from "@webpack/common";
 
 interface ReactionCacheEntry {
     fetched: boolean;
@@ -84,31 +86,23 @@ function getReactionsWithQueue(msg: Message, e: ReactionEmoji, type: number) {
     return cache.users;
 }
 
+function isChannelReadOnly(channelId: string): boolean {
+    const channel = ChannelStore.getChannel(channelId);
+    if (channel == null || channel.isPrivate()) return false;
+
+    return !PermissionStore.can(PermissionsBits.SEND_MESSAGES, channel);
+}
+
 function handleClickAvatar(event: React.UIEvent<HTMLElement, Event>) {
     event.stopPropagation();
 }
 
-function ReactionUsers({ message, emoji, type }: ReactionProps) {
-    const forceUpdate = useForceUpdater();
-
+function ReactionUsers({ message, users }: { message: Message, users: User[]; }) {
     useLayoutEffect(() => { // bc need to prevent autoscrolling
         if (Scroll?.scrollCounter > 0) {
             Scroll.setAutomaticAnchor(null);
         }
     });
-
-    useEffect(() => {
-        const cb = (e: any) => {
-            if (e?.messageId === message.id)
-                forceUpdate();
-        };
-        FluxDispatcher.subscribe("MESSAGE_REACTION_ADD_USERS", cb);
-
-        return () => FluxDispatcher.unsubscribe("MESSAGE_REACTION_ADD_USERS", cb);
-    }, [message.id, forceUpdate]);
-
-    const reactions = getReactionsWithQueue(message, emoji, type);
-    const users = Array.from(reactions, ([id]) => UserStore.getUser(id)).filter(Boolean);
 
     return (
         <div
@@ -117,7 +111,7 @@ function ReactionUsers({ message, emoji, type }: ReactionProps) {
             <div
                 onClick={handleClickAvatar}
                 onKeyDown={handleClickAvatar}
-                style={settings.store.avatarClick ? {} : { pointerEvents: "none" }}
+                style={!settings.store.clickableAvatars ? { pointerEvents: "none" } : {}}
             >
                 <UserSummaryItem
                     users={users}
@@ -133,20 +127,35 @@ function ReactionUsers({ message, emoji, type }: ReactionProps) {
 }
 
 const settings = definePluginSettings({
-    avatarClick: {
-        description: t("تبديل النقر على الصور الرمزية في التفاعلات", "Toggle clicking on avatars in reactions"),
+    clickableAvatars: {
+        description: t("تبديل النقر على الصور الرمزية في التفاعلات", "While this is enabled, clicking a reacting user's avatar will open their profile instead of adding the reaction"),
         type: OptionType.BOOLEAN,
-        default: false,
+        default: true,
         restartNeeded: true
-    }
+    },
+    reactionLimit: {
+        description: t("تبديل النقر على الصور الرمزية في التفاعلات", "Only show for messages with at most this many reactions"),
+        type: OptionType.SLIDER,
+        markers: makeRange(1, 10),
+        default: 8
+    },
+    reactorLimit: {
+        description: t("تبديل النقر على الصور الرمزية في التفاعلات", "Only show for reactions with at most this many users who reacted (0 to always show)"),
+        type: OptionType.NUMBER,
+        default: 0
+    },
+    disableReadOnlyChannels: {
+        description: t("تبديل النقر على الصور الرمزية في التفاعلات", "Disable showing for messages sent in channels that you cannot send messages, such as announcement channels"),
+        type: OptionType.BOOLEAN,
+        default: false
+    },
 });
 
 export default definePlugin({
     name: "WhoReacted",
-    get description() { return t("يعرض قائمة من تفاعل على كل رد فعل عند التحويم", "Shows a list of who reacted to each reaction on hover"); },
+    description: t("تبديل النقر على الصور الرمزية في التفاعلات", "Renders the avatars of users who reacted to a message"),
     tags: ["Reactions", "Chat", "Appearance"],
-    authors: [Devs.Ven, Devs.KannaDev, Devs.newwares],
-    isModified: true,
+    authors: [Devs.Ven, Devs.KannaDev, Devs.newwares, Devs.paige, Devs.BioTomateDE],
     settings,
     patches: [
         {
@@ -173,10 +182,38 @@ export default definePlugin({
         }
     ],
 
-    renderUsers: ErrorBoundary.wrap((props: ReactionProps) => {
-        return props.message.reactions.length > 10
-            ? null
-            : <ReactionUsers {...props} />;
+    renderUsers: ErrorBoundary.wrap(({ message, emoji, type }: ReactionProps) => {
+        const forceUpdate = useForceUpdater();
+
+        useEffect(() => {
+            const cb = (e: any) => {
+                if (e?.messageId === message.id)
+                    forceUpdate();
+            };
+            FluxDispatcher.subscribe("MESSAGE_REACTION_ADD_USERS", cb);
+
+            return () => FluxDispatcher.unsubscribe("MESSAGE_REACTION_ADD_USERS", cb);
+        }, [message.id, forceUpdate]);
+
+        const { reactionLimit, reactorLimit, disableReadOnlyChannels } = settings.use(["reactionLimit", "reactorLimit", "disableReadOnlyChannels"]);
+
+        if (disableReadOnlyChannels && isChannelReadOnly(message.channel_id)) return null;
+        if (message.reactions.length > reactionLimit) return null;
+
+        const reactionMap = getReactionsWithQueue(message, emoji, type);
+        let users = Array.from(reactionMap, ([id]) => UserStore.getUser(id)).filter(Boolean);
+
+        if (isPluginEnabled(NoBlockedMessagesPlugin.name)) {
+            users = users.filter(user => {
+                const { blocked, ignored } = NoBlockedMessagesPlugin.getRelationshipStatus(user);
+                return !(blocked || (ignored && NoBlockedMessagesPlugin.settings.store.alsoHideIgnoredUsers));
+            });
+        }
+
+        if (users.length === 0) return null;
+        if (reactorLimit !== 0 && users.length > reactorLimit) return null;
+
+        return <ReactionUsers message={message} users={users} />;
     }, { noop: true }),
 
     setScrollObj(scroll: any) {

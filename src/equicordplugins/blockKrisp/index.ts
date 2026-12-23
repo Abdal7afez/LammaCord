@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "BlockKrisp",
-    get description() { return t("يمنع تحميل Krisp لإلغاء الضوضاء", "Prevents Krisp noise cancellation from loading"); },
+    description: t("يمنع تحميل Krisp لإلغاء الضوضاء", "Prevent Krisp from loading"),
     tags: ["Privacy", "Utility", "Voice"],
     authors: [Devs.D3SOX],
     patches: [

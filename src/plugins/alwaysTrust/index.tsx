@@ -21,7 +21,7 @@ import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { findByPropsLazy } from "@webpack";
-import { Alerts, Button, GuildStore } from "@webpack/common";
+import { Alerts, GuildStore } from "@webpack/common";
 
 const DeleteGuild = findByPropsLazy("deleteGuild", "sendTransferOwnershipPincode").deleteGuild;
 
@@ -36,7 +36,7 @@ const settings = definePluginSettings({
     domain: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إزالة نافذة التحذير عند فتح روابط من نطاقات غير موثوقة", "Remove the warning popup when opening links from untrusted domains"),
+        description: t("إزالة نافذة التحذير عند فتح روابط من نطاقات غير موثوقة", "Remove the untrusted domain popup when opening links"),
         restartNeeded: true
     },
     file: {
@@ -48,19 +48,19 @@ const settings = definePluginSettings({
     noDeleteSafety: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إزالة شرط إدخال اسم السيرفر عند حذفه", "Remove the requirement to type the server name when deleting it"),
+        description: t("إزالة نافذة التحذير عند فتح روابط من نطاقات غير موثوقة", "Removes the enter server name requirement when deleting a server"),
         restartNeeded: true
     },
     confirmModal: {
         type: OptionType.BOOLEAN,
-        description: t("هل يجب إظهار نافذة تأكيد 'هل أنت متأكد من الحذف'؟", "Whether to show an 'Are you sure?' confirmation modal before deleting"),
+        description: t("إزالة نافذة التحذير عند فتح روابط من نطاقات غير موثوقة", "Should a \"are you sure you want to delete\" modal be shown?"),
         default: true
     },
 });
 
 export default definePlugin({
     name: "AlwaysTrust",
-    get description() { return t("يُزيل رسائل التحقق ونوافذ التحذير عند فتح روابط خارجية أو تحميل ملفات", "Removes verification messages and warning popups when opening external links or downloading files"); },
+    description: t("إزالة نافذة التحذير عند فتح روابط من نطاقات غير موثوقة", "Removes the annoying untrusted domain and suspicious file popup"),
     tags: ["Utility"],
     authors: [Devs.zt, Devs.Trwy],
     isModified: true,
@@ -96,7 +96,7 @@ export default definePlugin({
             return Alerts.show({
                 title: "Delete server?",
                 body: <p>It's permanent, if that wasn't obvious.</p>,
-                confirmColor: Button.Colors.RED,
+                confirmColor: "danger",
                 confirmText: "Delete",
                 onConfirm: () => GetPropsAndDeleteGuild(server.id),
                 cancelText: "Cancel"

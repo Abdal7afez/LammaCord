@@ -9,13 +9,14 @@ import "./style.css";
 import { DecoratorProps } from "@api/MemberListDecorators";
 import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
+import ErrorBoundary from "@components/ErrorBoundary";
 import { AttachmentIcon, GifIcon, ImageIcon, Microphone, StickerIcon, VideoIcon } from "@components/Icons";
 import betterActivities from "@equicordplugins/betterActivities";
 import showMeYourName from "@plugins/showMeYourName";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
-import { classes } from "@utils/misc";
+import { classes, pluralize } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
 import { Activity, ApplicationStream, Channel, Message, OnlineStatus, User } from "@vencord/discord-types";
 import { MessageFlags } from "@vencord/discord-types/enums";
@@ -36,7 +37,7 @@ const ONE_HOUR_MS = 60 * 60 * 1000;
 const settings = definePluginSettings({
     hideMuted: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء معاينات الرسائل والتواريخ للمحادثات والمجموعات المكتومة", "Hide message previews and timestamps for muted conversations and groups"),
+        description: t("إخفاء معاينات الرسائل والتواريخ للمحادثات والمجموعات المكتومة", "Hide message previews and timestamps for muted DMs and group chats."),
         default: false
     }
 });
@@ -89,7 +90,7 @@ function getActivityIcons(activities: Activity[] | null, user: User): React.Reac
 
     if (!isPluginEnabled(betterActivities.name)) return null;
 
-    return betterActivities.patchActivityList({
+    return betterActivities.renderActivityList({
         activities,
         user,
         hideTooltip: false
@@ -114,10 +115,6 @@ function formatRelativeTime(timestamp: number): string {
     if (days > 0) return `${days}d`;
     if (hours > 0) return `${hours}h`;
     return `${Math.max(1, minutes)}m`;
-}
-
-function pluralize(count: number, singular: string, plural = singular + "s") {
-    return count === 1 ? `1 ${singular}` : `${count} ${plural}`;
 }
 
 function getMessageContent(message: Message): MessageContent | null {
@@ -226,7 +223,9 @@ function Timestamp({ channel }: { channel: Channel; }) {
     if (!lastMessage) return null;
 
     const timestamp = SnowflakeUtils.extractTimestamp(lastMessage.id);
-    const className = ExperimentStore.getUserExperimentBucket("2026-01-favorites-server") > 0 ? cl("timestamp-favorites") : cl("timestamp");
+    const isChannelPinned = UserGuildSettingsStore.isMessagesFavorite(channel?.id);
+    const isFavoritesEnabled = ExperimentStore.getUserExperimentBucket("2026-01-favorites-server") > 0;
+    const className = isFavoritesEnabled || isChannelPinned ? cl("timestamp-favorites") : cl("timestamp");
     return <span className={className}>{formatRelativeTime(timestamp)}</span>;
 }
 
@@ -240,7 +239,7 @@ function shouldShowActivity(lastMessage: Message | undefined, hasActivity: boole
 
 export default definePlugin({
     name: "MessagePeek",
-    get description() { return t("يُظهر معاينة آخر رسالة والطابع الزمني في قائمة الرسائل المباشرة.", "Shows a preview of the last message and timestamp in the DM list."); },
+    description: t("إخفاء معاينات الرسائل والتواريخ للمحادثات والمجموعات المكتومة", "Shows the last message preview and timestamp in the Direct Messages list."),
     dependencies: ["MemberListDecoratorsAPI"],
     tags: ["Appearance", "Chat"],
     authors: [Devs.prism, EquicordDevs.justjxke],
@@ -249,8 +248,8 @@ export default definePlugin({
         {
             find: "PrivateChannel.renderAvatar",
             replacement: {
-                match: /,subText:(\i)\.isSystemDM\(\).{0,500}:null,(?=name:)/,
-                replace: ",subText:$self.getSubText(arguments[0]),"
+                match: /,subText:\i\.isSystemDM\(\).{0,700}:null,(?=name:)/,
+                replace: ",subText:$self.renderSubText(arguments[0]),"
             }
         }
     ],
@@ -284,19 +283,21 @@ export default definePlugin({
         return <Timestamp channel={channel} />;
     },
 
-    getSubText(props: PrivateChannelProps) {
+    renderSubText(props: PrivateChannelProps) {
         const { channel, user, activities, status, applicationStream, voiceChannel } = props;
 
         if (settings.store.hideMuted && UserGuildSettingsStore.isChannelMuted(null!, channel.id)) {
             const hasActivity = hasRelevantActivity({ activities, status, applicationStream, voiceChannel });
             if (hasActivity) {
                 return (
-                    <ActivityText
-                        user={user}
-                        activities={activities}
-                        voiceChannel={voiceChannel}
-                        applicationStream={applicationStream}
-                    />
+                    <ErrorBoundary noop>
+                        <ActivityText
+                            user={user}
+                            activities={activities}
+                            voiceChannel={voiceChannel}
+                            applicationStream={applicationStream}
+                        />
+                    </ErrorBoundary>
                 );
             }
             return null;
@@ -307,15 +308,17 @@ export default definePlugin({
         const showActivity = shouldShowActivity(lastMessage, hasActivity);
 
         return (
-            <SubText
-                channel={channel}
-                user={user}
-                activities={activities}
-                status={status}
-                applicationStream={applicationStream}
-                voiceChannel={voiceChannel}
-                showActivity={showActivity}
-            />
+            <ErrorBoundary noop>
+                <SubText
+                    channel={channel}
+                    user={user}
+                    activities={activities}
+                    status={status}
+                    applicationStream={applicationStream}
+                    voiceChannel={voiceChannel}
+                    showActivity={showActivity}
+                />
+            </ErrorBoundary>
         );
     }
 });

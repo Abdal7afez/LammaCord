@@ -8,7 +8,7 @@ import "./style.css";
 
 import { definePluginSettings, useSettings } from "@api/Settings";
 import { Divider } from "@components/Divider";
-import { Heading, HeadingPrimary } from "@components/Heading";
+import { Heading } from "@components/Heading";
 import { Link } from "@components/Link";
 import { Paragraph } from "@components/Paragraph";
 import { Devs, EquicordDevs } from "@utils/constants";
@@ -46,7 +46,7 @@ const format = (date: Date, formatTemplate: string): string => {
     const sameElseFormat = settings.store?.formats?.sameElseFormat || timeFormats.sameElseFormat.default;
 
     return mmt.format(formatTemplate)
-        .replace("calendar", () => mmt.calendar(null, {
+        .replace("calendar", () => mmt.calendar(undefined, {
             sameDay: sameDayFormat,
             lastDay: lastDayFormat,
             lastWeek: lastWeekFormat,
@@ -75,7 +75,7 @@ const TimeRow = (props: TimeRowProps) => {
 const settings = definePluginSettings({
     formats: {
         type: OptionType.COMPONENT,
-        description: t("تخصيص تنسيقات التوقيت", "Customize timestamp formats"),
+        description: t("تخصيص تنسيقات التوقيت", "Customize the timestamp formats"),
         component: componentProps => {
             const [settingsState, setSettingsState] = useState(useSettings().plugins?.CustomTimestamps?.formats ?? {});
 
@@ -125,13 +125,13 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "CustomTimestamps",
-    get description() { return t("تنسيقات وقت مخصصة للرسائل والتلميحات", "Custom time formats for messages and tooltips"); },
+    description: t("تخصيص تنسيقات التوقيت", "Custom timestamps on messages and tooltips"),
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Rini, EquicordDevs.nvhhr, EquicordDevs.Suffocate, Devs.Obsidian],
     settings,
     settingsAboutComponent: () => (
         <div className={"vc-cmt-info-card"}>
-            <HeadingPrimary>How to use:</HeadingPrimary>
+            <Heading tag="h2" className={Margins.bottom20}>How to use:</Heading>
             <Paragraph>
                 <Link href="https://momentjs.com/docs/#/displaying/format/">Moment.js formatting documentation</Link>
                 <div className={Margins.top8}>
@@ -165,7 +165,7 @@ export default definePlugin({
             ]
         },
         {
-            find: /.full,.{0,15}children:/,
+            find: ".full,ariaHidden:!0",
             replacement: {
                 // Tooltips for timestamp markdown (e.g. <t:1234567890>)
                 match: /(__unsupportedReactNodeAsText:)\i.full/,
@@ -194,7 +194,7 @@ export default definePlugin({
 
         useEffect(() => {
             if (formatTemplate.includes("calendar") || formatTemplate.includes("relative")) {
-                const interval = setInterval(forceUpdater, 10_000);
+                const interval = setInterval(forceUpdater, 1000);
                 return () => clearInterval(interval);
             }
         }, []);

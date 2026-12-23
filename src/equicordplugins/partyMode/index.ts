@@ -44,7 +44,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "PartyMode",
-    get description() { return t("يتيح لك استخدام وضع الحفلة لأن الحفلة لا تنتهي أبداً ✨", "Lets you use party mode because the party never stops ✨"); },
+    description: t("مستوى الحفلة", "Allows you to use party mode cause the party never ends ✨"),
     tags: ["Fun"],
     authors: [Devs.UwUDev],
     reporterTestable: ReporterTestable.None,

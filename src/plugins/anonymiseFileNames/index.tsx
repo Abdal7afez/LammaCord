@@ -33,6 +33,7 @@ const enum Methods {
     Random,
     Consistent,
     Timestamp,
+    Date
 }
 
 const ANONYMISE_UPLOAD_SYMBOL = Symbol("vcAnonymise");
@@ -40,47 +41,57 @@ export const tarExtMatcher = /\.tar\.\w+$/;
 
 const settings = definePluginSettings({
     anonymiseByDefault: {
-        description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Anonymise file names by default"),
+        description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Whether to anonymise file names by default"),
         type: OptionType.BOOLEAN,
         default: true,
     },
     spoilerMessages: {
-        description: t("إضافة بادئة السبويلر للرسائل", "Prepend spoiler to messages"),
+        description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Spoiler messages"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     method: {
-        description: t("طريقة إخفاء الهوية", "Anonymisation method"),
+        description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Anonymising method"),
         type: OptionType.SELECT,
         options: [
             { label: "Random Characters", value: Methods.Random, default: true },
             { label: "Consistent", value: Methods.Consistent },
             { label: "Timestamp", value: Methods.Timestamp },
+            { label: "Date", value: Methods.Date },
         ],
     },
     randomisedLength: {
-        description: t("طول الأحرف العشوائية", "Length of random characters"),
+        description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Random characters length"),
         type: OptionType.NUMBER,
-        default: 7
+        default: 7,
+        min: 1
     },
     consistent: {
-        description: t("اسم الملف الثابت", "Consistent file name"),
+        description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Consistent filename"),
         type: OptionType.STRING,
         default: "image"
     },
+    dateFormat: {
+        description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Date format (YYYY, MM, DD, HH, mm, ss, SSS are supported)"),
+        type: OptionType.STRING,
+        default: "YYYY-MM-DD_HH-mm-ss-SSS"
+    }
 }, {
     randomisedLength: {
         disabled() { return this.store.method !== Methods.Random; },
     },
     consistent: {
         disabled() { return this.store.method !== Methods.Consistent; },
-    }
+    },
+    dateFormat: {
+        disabled() { return this.store.method !== Methods.Date; },
+    },
 });
 
 export default definePlugin({
     name: "AnonymiseFileNames",
     authors: [Devs.fawn],
-    get description() { return t("يُعيّن أسماء عشوائية للملفات قبل رفعها", "Anonymises file names before uploading"); },
+    description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Anonymise uploaded file names"),
     dependencies: ["CommandsAPI"],
     tags: ["Privacy", "Utility"],
     isModified: true,
@@ -152,6 +163,18 @@ export default definePlugin({
                     return addSpoilerPrefix(settings.store.consistent + ext);
                 case Methods.Timestamp:
                     return addSpoilerPrefix(Date.now().toString() + ext);
+                case Methods.Date:
+                    const now = new Date();
+                    const format = settings.store.dateFormat
+                        .replace(/YYYY/g, now.getFullYear().toString())
+                        .replace(/MM/g, (now.getMonth() + 1).toString().padStart(2, "0"))
+                        .replace(/DD/g, now.getDate().toString().padStart(2, "0"))
+                        .replace(/HH/g, now.getHours().toString().padStart(2, "0"))
+                        .replace(/mm/g, now.getMinutes().toString().padStart(2, "0"))
+                        .replace(/ss/g, now.getSeconds().toString().padStart(2, "0"))
+                        .replace(/SSS/g, now.getMilliseconds().toString().padStart(3, "0"));
+
+                    return format ? addSpoilerPrefix(format + ext) : addSpoilerPrefix(Date.now().toString() + ext);
             }
         })();
 
@@ -161,12 +184,12 @@ export default definePlugin({
     commands: [
         {
             name: "Spoiler",
-            description: t("تبديل الحذف التشويقي", "Toggle spoiler"),
+            description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Toggle your spoiler"),
             inputType: ApplicationCommandInputType.BUILT_IN,
             options: [
                 {
                     name: "value",
-                    description: t("تبديل الحذف التشويقي (الافتراضي هو التبديل)", "Toggle spoiler (default is toggle)"),
+                    description: t("إخفاء هوية أسماء الملفات تلقائياً افتراضياً", "Toggle your Spoiler (default is toggle)"),
                     required: false,
                     type: ApplicationCommandOptionType.BOOLEAN,
                 },

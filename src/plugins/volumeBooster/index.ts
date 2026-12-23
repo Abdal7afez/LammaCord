@@ -23,7 +23,7 @@ import definePlugin, { makeRange, OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     multiplier: {
-        description: t("مضاعف الصوت", "Volume multiplier"),
+        description: t("مضاعف الصوت", "Volume Multiplier"),
         type: OptionType.SLIDER,
         markers: makeRange(1, 5, 0.5),
         default: 2,
@@ -51,7 +51,7 @@ interface StreamData {
 export default definePlugin({
     name: "VolumeBooster",
     authors: [Devs.Nuckyz, Devs.sadan],
-    get description() { return t("يُتيح رفع مستوى الصوت فوق 200%", "Allows raising the volume above 200%"); },
+    description: t("مضاعف الصوت", "Allows you to set the user and stream volume above the default maximum"),
     tags: ["Voice", "Utility"],
     settings,
 
@@ -60,8 +60,8 @@ export default definePlugin({
         {
             find: "#{intl::USER_VOLUME}",
             replacement: {
-                match: /(?<=maxValue:)\i\.isPlatformEmbedded\?(\i\.\i):\i\.\i(?=,)/,
-                replace: (_, higherMaxVolume) => `${higherMaxVolume}*$self.settings.store.multiplier`
+                match: /(?<=maxValue:)\i\.isPlatformEmbedded\?200:100(?=,)/,
+                replace: "200*$self.settings.store.multiplier"
             }
         },
         // Change the max volume for sliders to allow for values above 200

@@ -8,7 +8,7 @@ import "./styles.css";
 
 import { MagnifyingGlassIcon } from "@components/Icons";
 import SettingsPlugin from "@plugins/_core/settings";
-import { EquicordDevs } from "@utils/constants";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { removeFromArray } from "@utils/misc";
 import definePlugin, { StartAt } from "@utils/types";
@@ -19,9 +19,9 @@ import { SettingsAbout } from "./components/Modals";
 
 export default definePlugin({
     name: "IconViewer",
-    get description() { return t("يضيف تبويباً جديداً في الإعدادات لمعاينة جميع الأيقونات", "Adds a new tab in settings to preview all icons"); },
+    description: t("يضيف تبويباً جديداً في الإعدادات لمعاينة جميع الأيقونات", "Adds a new tab to settings to preview all icons."),
     tags: ["Developers"],
-    authors: [EquicordDevs.iamme],
+    authors: [Devs.iamme],
     dependencies: ["Settings", "ConcatenatedModules"],
     startAt: StartAt.WebpackReady,
     toolboxActions: {

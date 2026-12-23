@@ -24,30 +24,15 @@ import { t } from "@utils/lammaCordI18n";
 import { classes } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
 import { DiscordPlatform, User } from "@vencord/discord-types";
-import { filters, findStoreLazy, mapMangledModuleLazy } from "@webpack";
-import { AuthenticationStore, PresenceStore, Tooltip, UserStore, useStateFromStores } from "@webpack/common";
-
-export interface Session {
-    sessionId: string;
-    status: string;
-    active: boolean;
-    clientInfo: {
-        version: number;
-        os: string;
-        client: string;
-    };
-}
-
-const SessionsStore = findStoreLazy("SessionsStore") as {
-    getSessions(): Record<string, Session>;
-};
+import { filters, mapMangledModuleLazy } from "@webpack";
+import { AuthenticationStore, PresenceStore, SessionsStore, Tooltip, UserStore, useStateFromStores } from "@webpack/common";
 
 const { useStatusFillColor } = mapMangledModuleLazy([".5625*", "translate"], {
     useStatusFillColor: filters.byCode(".hex")
 });
 
 const platformMap = {
-    embedded: "Console",
+    embedded: "Embedded (Console or Game)",
     vr: "VR"
 };
 
@@ -104,12 +89,11 @@ const PlatformIcon = ({ platform, status, small }) => {
 };
 
 function useEnsureOwnStatus(user: User) {
-    if (user.id !== AuthenticationStore.getId()) {
-        return;
-    }
+    if (user.id !== AuthenticationStore.getId()) return;
 
     const sessions = useStateFromStores([SessionsStore], () => SessionsStore.getSessions());
     if (typeof sessions !== "object") return null;
+
     const sortedSessions = Object.values(sessions).sort(({ status: a }, { status: b }) => {
         if (a === b) return 0;
         if (a === "online") return 1;
@@ -152,10 +136,7 @@ const PlatformIndicator = ({ user, isProfile, isMessage, isMemberList }: Platfor
         />
     ));
 
-    if (!icons.length) {
-        return null;
-    }
-
+    if (!icons.length) return null;
     return (
         <div
             className={classes("vc-platform-indicator", isProfile && "vc-platform-indicator-profile", isMessage && "vc-platform-indicator-message")}
@@ -170,7 +151,7 @@ migratePluginSetting("PlatformIndicators", "profiles", "badges");
 const settings = definePluginSettings({
     list: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار الأيقونات في قائمة الأعضاء", "Show icons in the member list"),
+        description: t("إظهار الأيقونات في قائمة الأعضاء", "Show indicators in the member list"),
         default: true,
     },
     profiles: {
@@ -185,19 +166,19 @@ const settings = definePluginSettings({
     },
     colorMobileIndicator: {
         type: OptionType.BOOLEAN,
-        description: t("جعل مؤشر الجوال يطابق لون حالة المستخدم.", "Make the mobile indicator match the user's status color."),
+        description: t("إظهار الأيقونات في قائمة الأعضاء", "Whether to make the mobile indicator match the color of the user status."),
         default: true,
         restartNeeded: true
     },
     showBots: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار مؤشرات المنصة على البوتات", "Show platform indicators on bots"),
+        description: t("إظهار الأيقونات في قائمة الأعضاء", "Whether to show platform indicators on bots"),
         default: false,
         restartNeeded: false
     },
     ConsoleIcon: {
         type: OptionType.SELECT,
-        description: t("أيقونة وحدة التحكم المستخدمة", "The console icon to use"),
+        description: t("إظهار الأيقونات في قائمة الأعضاء", "What console icon to use"),
         restartNeeded: true,
         options: [
             {
@@ -219,7 +200,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "PlatformIndicators",
-    get description() { return t("يعرض أيقونة الجهاز المستخدم بجانب اسم المستخدم", "Displays the device icon next to the username"); },
+    description: t("إظهار الأيقونات في قائمة الأعضاء", "Adds platform indicators (Desktop, Mobile, Web...) to users"),
     dependencies: ["MemberListDecoratorsAPI", "MessageDecorationsAPI", "NicknameIconsAPI"],
     tags: ["Appearance"],
     authors: [Devs.kemo, Devs.TheSun, Devs.Nuckyz, Devs.Ven, EquicordDevs.neoarz],

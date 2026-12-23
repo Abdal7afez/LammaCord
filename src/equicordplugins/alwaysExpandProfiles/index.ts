@@ -10,14 +10,14 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "AlwaysExpandProfiles",
-    get description() { return t("يفتح ملفات المستخدمين بشكل موسّع دائماً في النافذة الكاملة", "Always opens user profiles in expanded full-window mode"); },
+    description: t("يفتح ملفات المستخدمين بشكل موسّع دائماً في النافذة الكاملة", "Always expands profile popouts to the full modal"),
     tags: ["Appearance", "Utility"],
     authors: [Devs.thororen],
     patches: [
         {
             find: '"view-profile"',
             replacement: {
-                match: /(\i)=.{0,45}\(0,\i\.openUserProfileModal.{0,300}(?=return)/,
+                match: /function (\i)\(\i?\)\{.{0,45}\(0,\i\.openUserProfileModal.{0,300}(?=return)/,
                 replace: "$&return $1();"
             },
             all: true

@@ -37,7 +37,7 @@ function toggleStreamerMode({ streamKey }: StreamEvent, value: boolean) {
 
 export default definePlugin({
     name: "StreamerModeOn",
-    get description() { return t("يُفعّل وضع البث تلقائياً عند بدء البث في Discord", "Automatically enables streamer mode when you start streaming in Discord"); },
+    description: t("يُفعّل وضع البث تلقائياً عند بدء البث في Discord", "Automatically enables streamer mode when you start streaming in Discord"),
     tags: ["Privacy", "Utility"],
     authors: [Devs.IcedMarina],
     flux: {

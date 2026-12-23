@@ -18,12 +18,12 @@ export const settings = definePluginSettings({
     solidIcon: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("استخدام خلفية صلبة خلف الصورة", "Use a solid background behind the image")
+        description: t("استخدام خلفية صلبة خلف الصورة", "Use a solid background on the background of the image")
     },
     folderIcons: {
         type: OptionType.COMPONENT,
         hidden: true,
-        description: t("إعدادات أيقونة المجلد", "Folder icon settings"),
+        description: t("استخدام خلفية صلبة خلف الصورة", "folder icon settings"),
         component: () => <></>
     }
 });

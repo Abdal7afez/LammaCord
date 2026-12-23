@@ -8,15 +8,17 @@ import "./styles.css";
 
 import { BadgePosition, BadgeUserArgs } from "@api/Badges";
 import { Badges } from "@api/index";
+import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
+import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
-import { Devs } from "@utils/constants";
+import { Devs, EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
-import definePlugin from "@utils/types";
+import definePlugin, { OptionType } from "@utils/types";
 import { RenderModalProps } from "@vencord/discord-types";
-import { Forms, Modal,openModal, RelationshipStore } from "@webpack/common";
+import { Modal, openModal, RelationshipStore, Tooltip, useStateFromStores } from "@webpack/common";
 
 interface rankInfo {
     title: string;
@@ -26,6 +28,14 @@ interface rankInfo {
 }
 
 const cl = classNameFactory("vc-friendship-ranks-");
+
+const settings = definePluginSettings({
+    showFriendsInChat: {
+        type: OptionType.BOOLEAN,
+        description: t("صداقتكما في بدايتها", "Show a friend icon on messages from friends."),
+        default: false,
+    },
+});
 
 function daysSince(dateString: string): number {
     const date = new Date(dateString);
@@ -42,43 +52,43 @@ const ranks: rankInfo[] =
     [
         {
             title: "Sprout",
-            description: t("صداقتكما في بدايتها", "Your friendship is just beginning"),
+            description: t("صداقتكما في بدايتها", "Your friendship is just starting"),
             requirement: 0,
             iconSrc: "https://equicord.org/assets/plugins/friendshipRanks/sprout.png"
         },
         {
             title: "Blooming",
-            description: t("صداقتكما في تقدم! (شهر واحد)", "Your friendship is progressing! (one month)"),
+            description: t("صداقتكما في بدايتها", "Your friendship is getting there! (1 Month)"),
             requirement: 30,
             iconSrc: "https://equicord.org/assets/plugins/friendshipRanks/blooming.png"
         },
         {
             title: "Burning",
-            description: t("وصلت صداقتكما إلى سرعة قصوى (3 أشهر)", "Your friendship has reached full speed (3 months)"),
+            description: t("صداقتكما في بدايتها", "Your friendship has reached terminal velocity (3 Months)"),
             requirement: 90,
             iconSrc: "https://equicord.org/assets/plugins/friendshipRanks/burning.png"
         },
         {
             title: "Fighter",
-            description: t("صداقتكما قوية (6 أشهر)", "Your friendship is strong (6 months)"),
+            description: t("صداقتكما في بدايتها", "Your friendship is strong (6 Months)"),
             requirement: 182.5,
             iconSrc: "https://equicord.org/assets/plugins/friendshipRanks/fighter.png"
         },
         {
             title: "Star",
-            description: t("استمرت صداقتكما لفترة طويلة (سنة كاملة)", "Your friendship has lasted a long time (a full year)"),
+            description: t("صداقتكما في بدايتها", "Your friendship has been going on for a WHILE (1 Year)"),
             requirement: 365,
             iconSrc: "https://equicord.org/assets/plugins/friendshipRanks/star.png"
         },
         {
             title: "Royal",
-            description: t("مرّت صداقتكما بالسرّاء والضرّاء - سنتان كاملتان!", "Your friendship has been through thick and thin - two full years!"),
+            description: t("صداقتكما في بدايتها", "Your friendship has gone through thick and thin- a whole 2 years!"),
             requirement: 730,
             iconSrc: "https://equicord.org/assets/plugins/friendshipRanks/royal.png"
         },
         {
             title: "Besties",
-            description: t("كيف تمكنتما من ذلك؟! (5 سنوات)", "How did you manage that?! (5 years)"),
+            description: t("صداقتكما في بدايتها", "How do you even manage this??? (5 Years)"),
             requirement: 1826.25,
             iconSrc: "https://equicord.org/assets/plugins/friendshipRanks/besties.png"
         }
@@ -92,13 +102,13 @@ function openRankModal(rank: rankInfo) {
                 size="sm"
                 title={
                     <Flex className={cl("flex")}>
-                        <Forms.FormTitle
+                        <Heading
                             className={cl("img")}
                             tag="h2"
                         >
                             <img src={rank.iconSrc} alt="rank icon" />
                             {rank.title}
-                        </Forms.FormTitle>
+                        </Heading>
                     </Flex>
                 }
             >
@@ -141,11 +151,34 @@ function getBadgesToApply() {
     });
 }
 
+const FriendDecoration = ErrorBoundary.wrap(({ userId }: { userId: string; }) => {
+    const isFriend = useStateFromStores([RelationshipStore], () => RelationshipStore.isFriend(userId), [userId]);
+    if (!isFriend) return null;
+
+    return (
+        <Tooltip text="Friend">
+            {tooltipProps => (
+                <span {...tooltipProps} className={cl("decoration")}>
+                    <svg className={cl("icon")} aria-hidden="true" viewBox="0 0 24 24">
+                        <path fill="currentColor" d="M13 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                        <path fill="currentColor" d="M3 5v-.75C3 3.56 3.56 3 4.25 3s1.24.56 1.33 1.25C6.12 8.65 9.46 12 13 12h1a8 8 0 0 1 8 8 2 2 0 0 1-2 2 .21.21 0 0 1-.2-.15 7.65 7.65 0 0 0-1.32-2.3c-.15-.2-.42-.06-.39.17l.25 2c.02.15-.1.28-.25.28H9a2 2 0 0 1-2-2v-2.22c0-1.57-.67-3.05-1.53-4.37A15.85 15.85 0 0 1 3 5Z" />
+                    </svg>
+                </span>
+            )}
+        </Tooltip>
+    );
+}, { noop: true });
+
 export default definePlugin({
     name: "FriendshipRanks",
-    get description() { return t("يضيف شارات تُظهر مدة صداقتك مع المستخدم", "Adds badges that show how long you have been friends with a user"); },
+    description: t("صداقتكما في بدايتها", "Adds badges showcasing how long you have been friends with a user for"),
     tags: ["Friends"],
-    authors: [Devs.Samwich],
+    authors: [Devs.Samwich, EquicordDevs.lucabeyer],
+    settings,
+    renderMessageDecoration({ message }) {
+        if (!settings.store.showFriendsInChat || !message?.author) return null;
+        return <FriendDecoration userId={message.author.id} />;
+    },
     start() {
         getBadgesToApply().forEach(b => Badges.addProfileBadge(b));
 

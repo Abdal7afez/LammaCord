@@ -35,7 +35,7 @@ const settings = definePluginSettings({
             { label: "Greet (you can only greet 3 times)", value: GreetMode.Greet, default: true },
             { label: "Normal Message (you can greet spam)", value: GreetMode.NormalMessage }
         ],
-        description: t("اختر وضع الترحيب", "Choose the greeting mode")
+        description: t("اختر وضع الترحيب", "Choose the greet mode")
     }
 }).withPrivateSettings<{
     multiGreetChoices?: string[];
@@ -151,7 +151,7 @@ function GreetMenu({ channel, message }: { message: Message, channel: Channel; }
 
 export default definePlugin({
     name: "GreetStickerPicker",
-    get description() { return t("يُحسّن محدد ستيكرات الترحيب", "Improves the greet sticker picker"); },
+    description: t("اختر وضع الترحيب", "Allows you to use any greet sticker instead of only the random one by right-clicking the 'Wave to say hi!' button"),
     tags: ["Emotes", "Customisation"],
     authors: [Devs.Ven],
 

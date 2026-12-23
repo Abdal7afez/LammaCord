@@ -21,13 +21,14 @@ import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { User } from "@vencord/discord-types";
 import { extractAndLoadChunksLazy } from "@webpack";
-import { IconUtils, Menu, openModal,UserStore } from "@webpack/common";
+import { IconUtils, Menu, openModal, UserStore } from "@webpack/common";
 
 import { SetAvatarModal } from "./AvatarModal";
 
 const cl = classNameFactory("vc-userpfp-");
 const DONO_URL = "https://ko-fi.com/coolesding";
 const INVITE_LINK = "userpfp-1129784704267210844";
+const USERPFP_IMG_URL = "https://raw.githubusercontent.com/UserPFP/img";
 
 export const requireSettingsModal = extractAndLoadChunksLazy(['type:"USER_SETTINGS_MODAL_OPEN"']);
 export const KEY_DATASTORE = "vencord-custom-avatars";
@@ -36,11 +37,11 @@ export const data = { avatars: {} as Record<string, string> };
 const settings = definePluginSettings({
     overrideServerAvatars: {
         type: OptionType.BOOLEAN,
-        description: t("استبدال صور الملف الشخصي للسيرفر بالصور المخصصة أو الافتراضية إذا لم تُضبط صورة مخصصة", "Replace server profile pictures with custom or default ones if no custom picture is set"),
+        description: t("استبدال صور الملف الشخصي للسيرفر بالصور المخصصة أو الافتراضية إذا لم تُضبط صورة مخصصة", "Override server avatars with custom avatars or the default user avatar if no custom avatar is set."),
         default: true
     },
     preferNitro: {
-        description: t("أي صورة شخصية تستخدم إذا كانت صورة نيترو المتحركة وصورة UserPFP موجودتين معاً", "Which avatar to use if both an animated Nitro avatar and a UserPFP are set"),
+        description: t("استبدال صور الملف الشخصي للسيرفر بالصور المخصصة أو الافتراضية إذا لم تُضبط صورة مخصصة", "Which avatar to use if both default animated (Nitro) pfp and UserPFP avatars are present"),
         type: OptionType.SELECT,
         options: [
             { label: "UserPFP", value: false },
@@ -48,7 +49,7 @@ const settings = definePluginSettings({
         ],
     },
     databaseSource: {
-        description: t("رابط URL لتحميل قاعدة البيانات منه", "URL to load the database from"),
+        description: t("استبدال صور الملف الشخصي للسيرفر بالصور المخصصة أو الافتراضية إذا لم تُضبط صورة مخصصة", "URL to load database from"),
         type: OptionType.STRING,
         default: "https://userpfp.github.io/UserPFP/source/data.json",
         hidden: !IS_DEV,
@@ -64,7 +65,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "UserPFP",
-    get description() { return t("يتيح لك استخدام صورة شخصية متحركة بدون نيترو", "Lets you use an animated profile picture without Nitro"); },
+    description: t("استبدال صور الملف الشخصي للسيرفر بالصور المخصصة أو الافتراضية إذا لم تُضبط صورة مخصصة", "Allows you to set local static or animated avatars for yourself and other users"),
     tags: ["Appearance", "Customisation", "Servers"],
     authors: [EquicordDevs.nexpid, Devs.thororen, EquicordDevs.soapphia, EquicordDevs.sketchmyname],
     settings,
@@ -118,6 +119,7 @@ export default definePlugin({
                     label="Set Avatar"
                     id="set-avatar"
                     icon={PencilIcon}
+                    leadingAccessory={{ type: "icon", icon: PencilIcon }}
                     action={async () => {
                         await requireSettingsModal();
                         openModal(modalProps => <SetAvatarModal userId={user.id} modalProps={modalProps} />);
@@ -136,9 +138,11 @@ export default definePlugin({
 
         try {
             const res = new URL(avatarUrl);
-            res.searchParams.set("animated", animated ? "true" : "false");
-            if (!animated) {
-                res.pathname = res.pathname.replaceAll(/\.gifv?/g, ".png");
+            if (avatarUrl.startsWith(USERPFP_IMG_URL)) {
+                res.searchParams.set("animated", animated ? "true" : "false");
+                if (!animated) {
+                    res.pathname = res.pathname.replaceAll(/\.gifv?/g, ".png");
+                }
             }
             return res.toString();
         } catch {
@@ -151,6 +155,8 @@ export default definePlugin({
 
         if (avatars[userId]) {
             const customUrl = avatars[userId];
+            if (customUrl.startsWith("data:")) return customUrl;
+
             try {
                 const res = new URL(customUrl);
                 if (size) res.searchParams.set("size", size.toString());

@@ -7,13 +7,14 @@
 import { findGroupChildrenByChildId, NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { DataStore } from "@api/index";
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { classes } from "@utils/misc";
 import definePlugin, { OptionType } from "@utils/types";
 import { findCssClassesLazy } from "@webpack";
-import { Button, Menu } from "@webpack/common";
+import { Menu } from "@webpack/common";
 import React, { ReactNode } from "react";
 
 const CodeContainerClasses = findCssClassesLazy("markup", "codeContainer");
@@ -22,25 +23,25 @@ const MessageContentClasses = findCssClassesLazy("messageContent", "messageConte
 const settings = definePluginSettings({
     showGif: {
         type: OptionType.BOOLEAN,
-        description: t("يعرض صورة GIF قطة ظريفة", "Shows a cute cat GIF"),
+        description: t("يعرض صورة GIF قطة ظريفة", "Whether to show a snazzy cat gif"),
         default: true,
         restartNeeded: true
     },
     showMessage: {
         type: OptionType.BOOLEAN,
-        description: t("ما إذا كان يجب عرض رسالة تفصّل معرّف الملصق المحظور", "Whether to show a message detailing the blocked sticker's ID"),
+        description: t("يعرض صورة GIF قطة ظريفة", "Whether to show a message detailing which id was blocked"),
         default: false,
         restartNeeded: true
     },
     showButton: {
         type: OptionType.BOOLEAN,
-        description: t("ما إذا كان يجب عرض زر لإلغاء حظر الملصق", "Whether to show a button to unblock the sticker"),
+        description: t("يعرض صورة GIF قطة ظريفة", "Whether to show a button to unblock the gif"),
         default: true,
         restartNeeded: true
     },
     blockedStickers: {
         type: OptionType.STRING,
-        description: t("قائمة معرّفات الملصقات المحظورة (لا تعدّلها إلا إذا كنت تعرف ما تفعله)", "List of blocked sticker IDs (don't edit unless you know what you're doing)"),
+        description: t("يعرض صورة GIF قطة ظريفة", "The list of blocked sticker IDs (don't edit unless you know what you're doing)"),
         default: ""
     }
 });
@@ -63,7 +64,7 @@ function blockedComponentRender(sticker) {
 
     if (showButton) {
         elements.push(
-            <Button key="button" onClick={() => toggleBlock(sticker.id)} color={Button.Colors.RED}>Unblock {(showMessage) ? "" : sticker.name}</Button>
+            <Button key="button" onClick={() => toggleBlock(sticker.id)} variant="dangerPrimary">Unblock {(showMessage) ? "" : sticker.name}</Button>
         );
     }
 
@@ -130,7 +131,7 @@ function isStickerBlocked(name) {
 
 export default definePlugin({
     name: "StickerBlocker",
-    get description() { return t("يتيح لك حظر الملصقات من العرض.", "Allows you to block stickers from being displayed."); },
+    description: t("يتيح لك حظر الملصقات من العرض.", "Allows you to block stickers from being displayed."),
     tags: ["Chat", "Emotes", "Utility"],
     authors: [Devs.Samwich],
     patches: [
@@ -138,7 +139,7 @@ export default definePlugin({
             find: ".STICKERS_CONSTANTS_STICKER_DIMENSION)",
             replacement: {
                 match: /}\),\(\i\?\?(\i)\)\.name\]\}\);/,
-                replace: "$& if($self.isBlocked($1.id)) return($self.blockedComponent($1));"
+                replace: "$& if($self.isBlocked($1.id)) return($self.renderBlockedComponent($1));"
             }
         }
     ],
@@ -156,6 +157,6 @@ export default definePlugin({
 
         return false;
     },
-    blockedComponent: ErrorBoundary.wrap(blockedComponentRender, { fallback: () => <p style={{ color: "red" }}>Failed to render :(</p> }),
+    renderBlockedComponent: ErrorBoundary.wrap(blockedComponentRender, { fallback: () => <p style={{ color: "red" }}>Failed to render :(</p> }),
     settings,
 });

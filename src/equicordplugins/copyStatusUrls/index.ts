@@ -10,7 +10,7 @@ import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
 import { User } from "@vencord/discord-types";
 import { findByCodeLazy } from "@webpack";
-import { Toasts } from "@webpack/common";
+import { showToast } from "@webpack/common";
 
 interface MakeContextMenuProps {
     user: User,
@@ -23,7 +23,7 @@ const getMetadataFromApi: (activity: any, userId: string) => Promise<any> = find
 
 export default definePlugin({
     name: "CopyStatusUrls",
-    get description() { return t("ينسخ رابط حالة المستخدم عند النقر بزر الفأرة الأيمن عليه", "Copies a user's status URL when right-clicking on it"); },
+    description: t("ينسخ رابط حالة المستخدم عند النقر بزر الفأرة الأيمن عليه", "Copy the users status url when you right-click it"),
     tags: ["Activity", "Utility"],
     authors: [Devs.sadan],
 
@@ -45,23 +45,17 @@ export default definePlugin({
                     throw new Error("button_urls does not contain index");
                 }
                 copyToClipboard(button_urls[index]);
-                Toasts.show({
-                    id: Toasts.genId(),
-                    message: "Copied URL",
-                    type: Toasts.Type.SUCCESS,
-                    options: {
-                        position: Toasts.Position.TOP
-                    }
+                showToast({
+                    text: "Copied URL",
+                    variant: "success",
+                    position: "top"
                 });
             } catch (e) {
                 console.error(e);
-                Toasts.show({
-                    id: Toasts.genId(),
-                    message: "Error copying URL, check console for more info",
-                    type: Toasts.Type.FAILURE,
-                    options: {
-                        position: Toasts.Position.TOP
-                    }
+                showToast({
+                    text: "Error copying URL, check console for more info",
+                    variant: "critical",
+                    position: "top"
                 });
             }
         };

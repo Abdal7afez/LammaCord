@@ -24,7 +24,7 @@ import managedStyle from "./style.css?managed";
 
 export default definePlugin({
     name: "MemberListDecoratorsAPI",
-    get description() { return t("واجهة برمجية لإضافة عناصر تزيينية لقائمة الأعضاء في السيرفرات والرسائل الخاصة", "API to add decorators to the member list in guilds and DMs"); },
+    description: t("واجهة برمجية لإضافة عناصر تزيينية لقائمة الأعضاء في السيرفرات والرسائل الخاصة", "API to add decorators to member list (both in servers and DMs)"),
     authors: [Devs.TheSun, Devs.Ven],
 
     managedStyle,
@@ -46,19 +46,5 @@ export default definePlugin({
                 replace: "decorators:[Vencord.Api.MemberListDecorators.__getDecorators(arguments[0],'dm'),$1]"
             }
         },
-        // fix discords styling for now
-        {
-            find: '"AvatarWithText"',
-            replacement: [
-                {
-                    match: /(?<=className:.{0,10}),\{.{0,10}\}\)(?=,children:)/,
-                    replace: ')+" vc-member-list-decorators-display-names"'
-                },
-                {
-                    match: /(?<=className:\i\.\i)(?=,children:\i\}\))/,
-                    replace: '+" vc-member-list-decorators-display-names"'
-                }
-            ]
-        }
     ]
 });

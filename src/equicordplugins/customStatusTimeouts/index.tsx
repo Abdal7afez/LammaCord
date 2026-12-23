@@ -5,7 +5,7 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
-import { EquicordDevs } from "@utils/constants";
+import { Devs, EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 
@@ -22,31 +22,31 @@ const Millis = {
 const settings = definePluginSettings({
     showForeverOnTop: {
         type: OptionType.BOOLEAN,
-        description: t("عرض خيار 'للأبد' في أعلى القائمة بدلاً من الأسفل.", "Show 'Forever' option at the top of the list instead of the bottom."),
+        description: t("عرض خيار 'للأبد' في أعلى القائمة بدلاً من الأسفل.", "Show the Forever option at the top of the list instead of the bottom."),
         restartNeeded: true,
         default: true
     },
     extraSeconds: {
         type: OptionType.STRING,
-        description: t("ثوانٍ إضافية للإضافة، مفصولة بفواصل (مثل: 5, 10, 30)", "Extra seconds to add, separated by commas (e.g. 5, 10, 30)"),
+        description: t("عرض خيار 'للأبد' في أعلى القائمة بدلاً من الأسفل.", "Extra seconds to add, separated by a comma (e.g. 5, 10, 30)"),
         restartNeeded: true,
         default: "15, 30, 45"
     },
     extraMinutes: {
         type: OptionType.STRING,
-        description: t("دقائق إضافية للإضافة، مفصولة بفواصل (مثل: 5, 10, 30)", "Extra minutes to add, separated by commas (e.g. 5, 10, 30)"),
+        description: t("عرض خيار 'للأبد' في أعلى القائمة بدلاً من الأسفل.", "Extra minutes to add, separated by a comma (e.g. 5, 10, 30)"),
         restartNeeded: true,
         default: "5, 10, 30"
     },
     extraHours: {
         type: OptionType.STRING,
-        description: t("ساعات إضافية للإضافة، مفصولة بفواصل (مثل: 2, 4, 6, 12)", "Extra hours to add, separated by commas (e.g. 2, 4, 6, 12)"),
+        description: t("عرض خيار 'للأبد' في أعلى القائمة بدلاً من الأسفل.", "Extra hours to add, separated by a comma (e.g. 2, 4, 6, 12)"),
         restartNeeded: true,
         default: "2, 4, 6, 12"
     },
     extraDays: {
         type: OptionType.STRING,
-        description: t("أيام إضافية للإضافة، مفصولة بفواصل (مثل: 1, 2)", "Extra days to add, separated by commas (e.g. 1, 2)"),
+        description: t("عرض خيار 'للأبد' في أعلى القائمة بدلاً من الأسفل.", "Extra days to add, separated by a comma (e.g. 1, 2)"),
         restartNeeded: true,
         default: "1, 2"
     },
@@ -54,9 +54,9 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "CustomStatusTimeouts",
-    get description() { return t("يضيف إعدادات مسبقة قابلة للتخصيص لمدة انتهاء الحالة في قائمة الحضور", "Adds customizable preset durations for status timeouts in the presence menu"); },
+    description: t("عرض خيار 'للأبد' في أعلى القائمة بدلاً من الأسفل.", "Adds configurable timeout presets to the status (presence) menu."),
     tags: ["Activity", "Utility"],
-    authors: [EquicordDevs.Kiri, EquicordDevs.thororen],
+    authors: [EquicordDevs.Kiri, Devs.thororen],
     settings,
     patches: [
         {

@@ -28,7 +28,7 @@ const settings = definePluginSettings(
         sortByAffinity: {
             type: OptionType.BOOLEAN,
             default: true,
-            description: t("ترتيب العلاقات الضمنية بحسب درجة التقارب معك", "Sort implicit relationships by affinity level with you"),
+            description: t("ترتيب العلاقات الضمنية بحسب درجة التقارب معك", "Whether to sort implicit relationships by their affinity to you."),
             restartNeeded: true
         },
     }
@@ -36,7 +36,7 @@ const settings = definePluginSettings(
 
 export default definePlugin({
     name: "ImplicitRelationships",
-    get description() { return t("يُضيف قنوات DM غير الرسمية إلى قائمة الأصدقاء", "Adds unofficial DM channels to the friends list"); },
+    description: t("ترتيب العلاقات الضمنية بحسب درجة التقارب معك", "Shows your implicit relationships in the Friends tab."),
     tags: ["Friends", "Servers"],
     authors: [Devs.Dolfies],
     settings,
@@ -102,7 +102,7 @@ export default definePlugin({
             }
         },
         {
-            find: "GUILD_MEMBERS_REQUEST:",
+            find: "GUILD_SEARCH_RECENT_MEMBERS:",
             replacement: {
                 match: /presences:!!(\i)\.presences/,
                 replace: "$&,nonce:$1.nonce"
@@ -164,7 +164,7 @@ export default definePlugin({
             FluxDispatcher.dispatch({
                 type: "GUILD_MEMBERS_REQUEST",
                 guildIds: allGuildIds,
-                userIds: toRequest.slice(i, i + 100),
+                userIds: toRequest.slice(i, i + 100).map(e => e.otherUserId),
                 presences: true,
                 nonce: sentNonce,
             });

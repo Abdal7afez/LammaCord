@@ -11,7 +11,7 @@ import { OptionType } from "@utils/types";
 const settings = definePluginSettings({
     logJoinLeave: {
         type: OptionType.BOOLEAN,
-        description: t("تسجيل دخول/خروج/انتقال المستخدمين بين القنوات الصوتية", "Log users joining/leaving/moving between voice channels"),
+        description: t("تسجيل دخول/خروج/انتقال المستخدمين بين القنوات الصوتية", "Log when users join, leave, or move between voice channels."),
         default: true
     },
     logSoundboard: {
@@ -31,7 +31,7 @@ const settings = definePluginSettings({
     },
     logStream: {
         type: OptionType.BOOLEAN,
-        description: t("تسجيل عندما يبدأ المستخدمون مشاركة الشاشة أو يوقفونها.", "Log when users start or stop screen sharing."),
+        description: t("تسجيل دخول/خروج/انتقال المستخدمين بين القنوات الصوتية", "Log when users start or stop screensharing."),
         default: true
     },
     logActivity: {
@@ -41,7 +41,7 @@ const settings = definePluginSettings({
     },
     ignoreBlockedUsers: {
         type: OptionType.BOOLEAN,
-        description: t("عدم تسجيل المستخدمين المحظورين.", "Don't log blocked users."),
+        description: t("تسجيل دخول/خروج/انتقال المستخدمين بين القنوات الصوتية", "Do not log blocked users."),
         default: false
     },
     soundboardFileType: {

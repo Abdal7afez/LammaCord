@@ -10,12 +10,12 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "ProfileCollectionsAPI",
-    get description() { return t("واجهة برمجية لإضافة مجموعات إلى لوحة ملف المستخدم كمجموعة الألعاب في Discord.", "An API for adding collections to the user profile panel like the games collection in Discord."); },
+    description: t("واجهة برمجية لإضافة مجموعات إلى لوحة ملف المستخدم كمجموعة الألعاب في Discord.", "API to add collections to the user profile panel like discords game collection."),
     authors: [Devs.thororen],
     patches: [
         // message and member list popouts
         {
-            find: "#{intl::USER_PROFILE_FRIEND_REQUEST_TOAST}",
+            find: '"UserProfilePopout");',
             replacement: {
                 match: /user:\i,widgets:.{0,100}?\}\),/,
                 replace: "$&Vencord.Api.ProfileCollections.renderProfileCollections(arguments[0]),",
@@ -32,10 +32,12 @@ export default definePlugin({
         // dm sidebar
         {
             find: ".SIDEBAR,disableToolbar:",
-            replacement: {
-                match: /user:(\i),widgets:.{0,100}?\}\),/,
-                replace: "$&Vencord.Api.ProfileCollections.renderProfileCollections({...arguments[0],isSideBar:true}),"
-            }
+            replacement: [
+                {
+                    match: /user:\i,widgets:.{0,100}?\}\),(?=.{0,100}user:\i,currentUser:\i)/,
+                    replace: "$&Vencord.Api.ProfileCollections.renderProfileCollections({...arguments[0],isSideBar:true}),"
+                }
+            ]
         }
     ]
 });

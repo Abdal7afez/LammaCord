@@ -22,7 +22,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "DisableCallIdle",
-    get description() { return t("يمنع الطرد التلقائي من مكالمة صوتية في الرسائل الخاصة بعد 3 دقائق ونقلك إلى قناة AFK.", "Prevents automatic disconnection from a private voice call after 3 minutes of inactivity and being moved to the AFK channel."); },
+    description: t("يمنع الطرد التلقائي من مكالمة صوتية في الرسائل الخاصة بعد 3 دقائق ونقلك إلى قناة AFK.", "Disables automatically getting kicked from a DM voice call after 3 minutes and being moved to an AFK voice channel."),
     tags: ["Voice", "Utility"],
     authors: [Devs.Nuckyz],
     patches: [

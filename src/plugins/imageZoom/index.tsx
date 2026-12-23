@@ -34,37 +34,37 @@ import managedStyle from "./styles.css?managed";
 export const settings = definePluginSettings({
     saveZoomValues: {
         type: OptionType.BOOLEAN,
-        description: t("حفظ قيم التكبير وحجم العدسة", "Save zoom values and lens size"),
+        description: t("حفظ قيم التكبير وحجم العدسة", "Whether to save zoom and lens size values"),
         default: true,
     },
 
     invertScroll: {
         type: OptionType.BOOLEAN,
-        description: t("عكس اتجاه التمرير", "Invert the scroll direction"),
+        description: t("حفظ قيم التكبير وحجم العدسة", "Invert scroll"),
         default: true,
     },
 
     nearestNeighbour: {
         type: OptionType.BOOLEAN,
-        description: t("استخدام تقنية الاستيفاء بأقرب جار عند تحجيم الصور", "Use nearest neighbour interpolation when scaling images"),
+        description: t("حفظ قيم التكبير وحجم العدسة", "Use Nearest Neighbour Interpolation when scaling images"),
         default: false,
     },
 
     square: {
         type: OptionType.BOOLEAN,
-        description: t("جعل العدسة مربعة الشكل", "Make the lens square shaped"),
+        description: t("حفظ قيم التكبير وحجم العدسة", "Make the lens square"),
         default: false,
     },
 
     zoom: {
-        description: t("مستوى تكبير العدسة", "Zoom level of the lens"),
+        description: t("حفظ قيم التكبير وحجم العدسة", "Zoom of the lens"),
         type: OptionType.SLIDER,
         markers: [1, 5, 10, 20, 30, 40, 50],
         default: 2,
         stickToMarkers: false,
     },
     size: {
-        description: t("نصف القطر / حجم العدسة", "Radius / size of the lens"),
+        description: t("حفظ قيم التكبير وحجم العدسة", "Radius / Size of the lens"),
         type: OptionType.SLIDER,
         markers: [50, 100, 250, 500, 750, 1000],
         default: 100,
@@ -72,7 +72,7 @@ export const settings = definePluginSettings({
     },
 
     zoomSpeed: {
-        description: t("سرعة تغيير مستوى التكبير / حجم العدسة", "Speed of changing the zoom level / lens size"),
+        description: t("حفظ قيم التكبير وحجم العدسة", "How fast the zoom / lens size changes"),
         type: OptionType.SLIDER,
         markers: [0.1, 0.5, 1, 2, 3, 4, 5],
         default: 0.5,
@@ -117,6 +117,7 @@ const imageContextMenuPatch: NavContextMenuPatchCallback = (children, props) => 
                         maxValue={50}
                         value={settings.store.zoom}
                         onChange={debounce((value: number) => settings.store.zoom = value, 100)}
+                        renderValue={(value: number) => `${value.toFixed(3)}x`}
                     />
                 )}
             />
@@ -155,7 +156,7 @@ const imageContextMenuPatch: NavContextMenuPatchCallback = (children, props) => 
 
 export default definePlugin({
     name: "ImageZoom",
-    get description() { return t("يُتيح تكبير الصور بالسحب والتحريك", "Allows zooming images by dragging and panning"); },
+    description: t("حفظ قيم التكبير وحجم العدسة", "Lets you zoom in to images and gifs. Use scroll wheel to zoom in and shift + scroll wheel to increase lens radius / size"),
     tags: ["Media", "Utility"],
     authors: [Devs.Aria],
     searchTerms: ["ImageUtilities"],
@@ -171,8 +172,8 @@ export default definePlugin({
                     replace: `id:"${ELEMENT_ID}",$&`
                 },
                 {
-                    match: /(?<=null!=(\i)\?.{0,20})\i(?:\.\i)?,{children:\1/, // TODO: (?:\.\i)? is stable compat
-                    replace: "'div',{onClick:e=>e.stopPropagation(),children:$1"
+                    match: /(null!=(\i)\?.{0,20}?)\i,{children:\2/,
+                    replace: "$1'div',{onClick:e=>e.stopPropagation(),children:$2"
                 }
             ]
         },

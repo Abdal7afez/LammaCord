@@ -5,13 +5,14 @@
  */
 
 import { definePluginSettings, Settings, SettingsStore } from "@api/Settings";
-import { HeadingSecondary } from "@components/Heading";
+import { Heading } from "@components/Heading";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { debounce } from "@shared/debounce";
 import { Devs, IS_MAC } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType, StartAt } from "@utils/types";
-import { showToast, Toasts } from "@webpack/common";
+import { showToast } from "@webpack/common";
 
 const { VencordNative } = window;
 
@@ -52,7 +53,7 @@ const refreshThemeList = async (silent = false) => {
         const diff = themeList.length - oldCount;
         const action = diff > 0 ? "Added" : "Removed";
         const count = Math.abs(diff);
-        showToast(`${action} ${count} theme${count > 1 ? "s" : ""}`, Toasts.Type.SUCCESS);
+        showToast({ text: `${action} ${count} theme${count > 1 ? "s" : ""}`, variant: "success" });
     }
 };
 
@@ -73,7 +74,7 @@ const settings = definePluginSettings({
     },
     sortOrder: {
         type: OptionType.SELECT,
-        description: t("طريقة الترتيب", "Sort order"),
+        description: t("تضمين الثيمات المحلية", "Sort method"),
         options: [
             { label: "A-Z", value: "alphabetical", default: true },
             { label: "Z-A", value: "reverse" },
@@ -83,12 +84,12 @@ const settings = definePluginSettings({
     },
     autoRefresh: {
         type: OptionType.BOOLEAN,
-        description: t("تحديث قائمة الثيمات تلقائياً عند اكتشاف تغييرات", "Automatically refresh the theme list when changes are detected"),
+        description: t("تضمين الثيمات المحلية", "Auto-refresh theme list when changes are detected"),
         default: true,
     },
     showNotifications: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار الإشعارات عند إضافة أو إزالة الثيمات", "Show notifications when themes are added or removed"),
+        description: t("تضمين الثيمات المحلية", "Show notifications when themes are added/removed"),
         default: true,
     },
 });
@@ -187,7 +188,7 @@ function toggleCurrentTheme(enable: boolean) {
 
 async function reloadThemes() {
     await refreshThemeList(true);
-    showToast(`Reloaded ${themeList.length} themes`, Toasts.Type.SUCCESS);
+    showToast({ text: `Reloaded ${themeList.length} themes`, variant: "success" });
 }
 
 async function watchForLocalThemeChanges() {
@@ -205,7 +206,7 @@ async function watchForLocalThemeChanges() {
         if (settings.store.showNotifications) {
             const action = diff > 0 ? "Added" : "Removed";
             const count = Math.abs(diff);
-            showToast(`${action} ${count} local theme${count > 1 ? "s" : ""}`, Toasts.Type.SUCCESS);
+            showToast({ text: `${action} ${count} local theme${count > 1 ? "s" : ""}`, variant: "success" });
         }
     }
 
@@ -244,14 +245,14 @@ const handleThemeNamesChange = () => settings.store.autoRefresh && debouncedRefr
 
 export default definePlugin({
     name: "QuickThemeSwitcher",
-    get description() { return t("التبديل السريع بين الثيمات باستخدام اختصارات لوحة المفاتيح.", "Quickly switch between themes using keyboard shortcuts."); },
+    description: t("التبديل السريع بين الثيمات باستخدام اختصارات لوحة المفاتيح.", "Quickly switch between themes using keyboard shortcuts."),
     tags: ["Appearance", "Utility"],
     authors: [Devs.prism],
     settings,
     startAt: StartAt.DOMContentLoaded,
     settingsAboutComponent: () => (
         <>
-            <HeadingSecondary>Bindings</HeadingSecondary>
+            <Heading tag="h3" className={Margins.bottom8}>Bindings</Heading>
             <Paragraph>
                 Use Ctrl/Cmd+Shift+Arrows to navigate (Left/Right: cycle themes, Up: enable, Down: disable).
                 <br />

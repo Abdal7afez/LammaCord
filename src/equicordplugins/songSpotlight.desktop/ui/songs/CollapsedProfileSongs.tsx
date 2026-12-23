@@ -4,40 +4,39 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { BaseText } from "@components/index";
+import { Span } from "@components/Span";
+import { Text } from "@components/Text";
 import { Native } from "@equicordplugins/songSpotlight.desktop/service";
 import {
-    ContainerClasses,
-    DMSideBarClasses,
     OverlayClasses,
     ProfileCardClasses,
+    ProfileCardContainerClasses,
     Spinner,
 } from "@equicordplugins/songSpotlight.desktop/ui/common";
 import { RenderSongInfo } from "@song-spotlight/api/handlers";
 import { UserData } from "@song-spotlight/api/structs";
 import { sid } from "@song-spotlight/api/util";
-import { classes } from "@utils/index";
+import { classes } from "@utils/misc";
+import { User } from "@vencord/discord-types";
 import {
+    openUserProfileModal,
     SelectedChannelStore,
     SelectedGuildStore,
     useEffect,
     useMemo,
-    UserProfileActions,
     UserStore,
     useState,
 } from "@webpack/common";
 
-import { ProfileSongsProps } from "./ProfileSongs";
-
-const shownSongs = 4;
-
-interface CollapsedProfileSongsProps extends ProfileSongsProps {
+interface CollapsedProfileSongsProps {
     data?: UserData;
+    user: User;
+    isSideBar: boolean;
 }
 
 export default function CollapsedProfileSongs({ data, user, isSideBar }: CollapsedProfileSongsProps) {
     const [renders, setRenders] = useState(new Map<string, RenderSongInfo>());
-    const previews = useMemo(() => data?.slice(0, shownSongs), [data]);
+    const previews = useMemo(() => data?.slice(0, 4), [data]);
     const userId = user?.id;
 
     useEffect(() => {
@@ -54,12 +53,12 @@ export default function CollapsedProfileSongs({ data, user, isSideBar }: Collaps
         }
     }, [previews]);
 
-    const songsSection = (
+    return (
         <section className={ProfileCardClasses.container}>
             <ul className={ProfileCardClasses.cardsList} tabIndex={-1}>
                 <li className={ProfileCardClasses.firstCardContainer}>
                     <div
-                        className={ContainerClasses.breadcrumb}
+                        className={ProfileCardContainerClasses.breadcrumb}
                         aria-label="Song Spotlight"
                         role="button"
                         tabIndex={0}
@@ -68,38 +67,40 @@ export default function CollapsedProfileSongs({ data, user, isSideBar }: Collaps
                             if (!user) return;
 
                             const guildId = SelectedGuildStore.getGuildId();
-                            UserProfileActions.openUserProfileModal({
+                            openUserProfileModal({
                                 userId,
                                 guildId,
                                 channelId: SelectedChannelStore.getChannelId(),
-                                analyticsLocation: {
-                                    page: guildId ? "Guild Channel" : "DM Channel",
-                                    section: "Profile Popout",
-                                },
+                                sourceAnalyticsLocations: [
+                                    "username",
+                                    "user profile popout",
+                                ],
                                 tabSection: "SONG_SPOTLIGHT",
                             });
                         }}
                     >
-                        <div className={classes(OverlayClasses.overlay, ContainerClasses.innerContainer, ProfileCardClasses.card)}>
-                            <BaseText size={isSideBar ? "sm" : "xs"} weight="medium">Song Spotlight</BaseText>
-                            <div className={ContainerClasses.icons}>
+                        <div className={classes(OverlayClasses.overlay, ProfileCardContainerClasses.innerContainer, ProfileCardClasses.card)}>
+                            <Text size={isSideBar ? "sm" : "xs"} weight="medium">Song Spotlight</Text>
+                            <div className={ProfileCardContainerClasses.icons}>
                                 {previews && data
                                     ? previews.map((song, i) => {
                                         const render = renders.get(sid(song));
-                                        const extra = i === shownSongs - 1 && data.length > shownSongs;
+                                        const showCount = i === 3 && data.length > 4;
 
                                         return (
-                                            <div className={ContainerClasses.icon} key={i}>
+                                            <div className={ProfileCardContainerClasses.icon} key={i}>
                                                 {render?.thumbnailUrl && (
                                                     <img
                                                         src={render.thumbnailUrl}
                                                         alt={render.label}
-                                                        className={classes(extra && ContainerClasses.displayCount)}
+                                                        className={classes(showCount && ProfileCardContainerClasses.displayCount)}
                                                     />
                                                 )}
-                                                {extra && (
-                                                    <div className={ContainerClasses.displayCountText}>
-                                                        <BaseText size={isSideBar ? "sm" : "xs"} weight="medium">+{data.length - shownSongs}</BaseText>
+                                                {showCount && (
+                                                    <div className={ProfileCardContainerClasses.displayCountText}>
+                                                        <Span className={ProfileCardContainerClasses.displayCountTextColor} size="xs" weight="medium" defaultColor={false}>
+                                                            +{data.length - 3}
+                                                        </Span>
                                                     </div>
                                                 )}
                                             </div>
@@ -113,8 +114,4 @@ export default function CollapsedProfileSongs({ data, user, isSideBar }: Collaps
             </ul>
         </section>
     );
-
-    return isSideBar
-        ? <div className={DMSideBarClasses.widgetPreviews}>{songsSection}</div>
-        : songsSection;
 }

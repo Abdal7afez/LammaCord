@@ -26,14 +26,14 @@ const FriendInvites = findByPropsLazy("createFriendInvite");
 
 export default definePlugin({
     name: "FriendInvites",
-    get description() { return t("إنشاء وإدارة روابط دعوة الأصدقاء عبر أوامر الشرطة المائلة.", "Create and manage friend invite links via slash commands."); },
+    description: t("إنشاء وإدارة روابط دعوة الأصدقاء عبر أوامر الشرطة المائلة.", "Create and manage friend invite links via slash commands (/create friend invite, /view friend invites, /revoke friend invites)."),
     dependencies: ["CommandsAPI"],
     tags: ["Friends", "Commands"],
     authors: [Devs.afn, Devs.Dziurwa],
     commands: [
         {
             name: "create friend invite",
-            description: t("ينشئ رابط دعوة صداقة.", "Creates a friend invite link."),
+            description: t("إنشاء وإدارة روابط دعوة الأصدقاء عبر أوامر الشرطة المائلة.", "Generates a friend invite link."),
             inputType: ApplicationCommandInputType.BUILT_IN,
 
             execute: async (args, ctx) => {
@@ -42,7 +42,7 @@ export default definePlugin({
                 sendBotMessage(ctx.channel.id, {
                     content: `
                         discord.gg/${invite.code} ·
-                        Expires: <t:${new Date(invite.expires_at).getTime() / 1000}:R> ·
+                        Expires: <t:${Math.round(new Date(invite.expires_at).getTime() / 1000)}:R> ·
                         Max uses: \`${invite.max_uses}\`
                     `.trim().replace(/\s+/g, " ")
                 });
@@ -50,14 +50,14 @@ export default definePlugin({
         },
         {
             name: "view friend invites",
-            description: t("عرض قائمة بجميع دعوات الصداقة المنشأة.", "View a list of all created friend invites."),
+            description: t("إنشاء وإدارة روابط دعوة الأصدقاء عبر أوامر الشرطة المائلة.", "View a list of all generated friend invites."),
             inputType: ApplicationCommandInputType.BUILT_IN,
             execute: async (_, ctx) => {
                 const invites = await FriendInvites.getAllFriendInvites();
                 const friendInviteList = invites.map(i =>
                     `
                     _discord.gg/${i.code}_ ·
-                    Expires: <t:${new Date(i.expires_at).getTime() / 1000}:R> ·
+                    Expires: <t:${Math.round(new Date(i.expires_at).getTime() / 1000)}:R> ·
                     Times used: \`${i.uses}/${i.max_uses}\`
                     `.trim().replace(/\s+/g, " ")
                 );
@@ -69,7 +69,7 @@ export default definePlugin({
         },
         {
             name: "revoke friend invites",
-            description: t("إلغاء جميع دعوات الصداقة المنشأة.", "Revoke all created friend invites."),
+            description: t("إنشاء وإدارة روابط دعوة الأصدقاء عبر أوامر الشرطة المائلة.", "Revokes all generated friend invites."),
             inputType: ApplicationCommandInputType.BUILT_IN,
             execute: async (_, ctx) => {
                 await FriendInvites.revokeFriendInvites();

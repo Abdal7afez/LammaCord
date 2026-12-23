@@ -23,7 +23,7 @@ interface MessageCreatePayload {
 const settings = definePluginSettings({
     users: {
         type: OptionType.STRING,
-        description: t("قائمة معرّفات المستخدمين مفصولة بفاصلة للحصول على إشعارات رسائلهم", "Comma-separated list of user IDs to receive notifications for their messages"),
+        description: t("قائمة معرّفات المستخدمين مفصولة بفاصلة للحصول على إشعارات رسائلهم", "Comma separated list of user ids to get message toasts for"),
         default: "",
         isValid(value: string) {
             if (value === "") return true;
@@ -38,7 +38,7 @@ const settings = definePluginSettings({
 export default definePlugin({
     authors: [EquicordDevs.cassie, EquicordDevs.mochienya],
     name: "MessageNotifier",
-    get description() { return t("يُرسل إشعارات عند إرسال مستخدمين مختارين رسالة", "Sends notifications when selected users send a message"); },
+    description: t("قائمة معرّفات المستخدمين مفصولة بفاصلة للحصول على إشعارات رسائلهم", "Get toasts for when chosen users send a message"),
     tags: ["Chat", "Notifications"],
     settings,
     flux: {

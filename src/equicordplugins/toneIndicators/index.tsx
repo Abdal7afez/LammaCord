@@ -17,7 +17,7 @@ import ToneIndicator from "./ToneIndicator";
 const settings = definePluginSettings({
     prefix: {
         type: OptionType.STRING,
-        description: t("الحرف/الأحرف البادئة لمؤشرات النبرة.", "The prefix character(s) for tone indicators."),
+        description: t("الحرف/الأحرف البادئة لمؤشرات النبرة.", "Prefix character(s) for tone indicators."),
         default: "/",
     },
     customIndicators: {
@@ -163,7 +163,7 @@ function patchChildrenTree(children: any): any {
 
 export default definePlugin({
     name: "ToneIndicators",
-    get description() { return t("تعرض تلميحات لمؤشرات النبرة مثل /srs و/gen وغيرها في الرسائل المرسلة.", "Shows tooltips for tone indicators like /srs and /gen in sent messages."); },
+    description: t("الحرف/الأحرف البادئة لمؤشرات النبرة.", "Show tooltips for tone indicators like /srs, /gen, etc. in sent messages."),
     tags: ["Chat", "Utility"],
     authors: [EquicordDevs.justjxke],
     settings,

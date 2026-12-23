@@ -26,7 +26,7 @@ const MessagesClasses = findCssClassesLazy("messagesWrapper", "navigationDescrip
 
 export default definePlugin({
     name: "RevealAllSpoilers",
-    get description() { return t("اكشف جميع السبويلرات بالنقر Ctrl+Click على سبويلر، أو في المحادثة بـ Ctrl+Shift+Click", "Reveal all spoilers by Ctrl+Click on a spoiler, or in the chat with Ctrl+Shift+Click"); },
+    description: t("اكشف جميع السبويلرات بالنقر Ctrl+Click على سبويلر، أو في المحادثة بـ Ctrl+Shift+Click", "Reveal all spoilers in a message by Ctrl-clicking a spoiler, or in the chat with Ctrl+Shift-click"),
     authors: [Devs.whqwert],
     tags: ["Accessibility", "Chat", "Shortcuts", "Utility"],
     patches: [

@@ -116,6 +116,7 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { msg }: { msg: 
             id="vc-repeat"
             label={shift ? "Repeat and Reply" : "Repeat"}
             icon={RepeatMessageIcon}
+            leadingAccessory={{ type: "icon", icon: RepeatMessageIcon }}
             action={async () => repeatMessage(msg)}
         />
     ));
@@ -132,7 +133,7 @@ const keydownListener = (event: KeyboardEvent) => {
 migratePluginSettings("RepeatMessages", "RepeatMessage");
 export default definePlugin({
     name: "RepeatMessages",
-    get description() { return t("يتيح تكرار الرسائل بسرعة. إذا ضغطت Shift أثناء النقر على خيار التكرار، سيردّ على الرسالة.", "Allows quickly repeating messages. Holding Shift while clicking repeat will reply to the message."); },
+    description: t("يتيح تكرار الرسائل بسرعة. إذا ضغطت Shift أثناء النقر على خيار التكرار، سيردّ على الرسالة.", "Allows you to repeat messages quickly. If you hold shift while clicking the Repeat option, it will reply to the message."),
     dependencies: ["MessagePopoverAPI"],
     tags: ["Chat"],
     authors: [EquicordDevs.Tolgchu, Devs.thororen],

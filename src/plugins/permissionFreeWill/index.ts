@@ -7,27 +7,26 @@
 import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
-import { canonicalizeMatch } from "@utils/patches";
 import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     lockout: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t('تجاوز حماية الإقفال من الصلاحيات ("متأكد أنك لا تريد فعل هذا")', 'Bypass the permission lockout protection ("Are you sure you want to do this")'),
+        description: t("يعطّل القيود من جهة العميل عند إدارة صلاحيات القنوات.", "Bypass the permission lockout prevention (\"Pretty sure you don't want to do this\")"),
         restartNeeded: true
     },
     onboarding: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t('تجاوز متطلبات الإعداد الأولي ("هذا التغيير سيجعل سيرفرك غير متوافق [...]")', 'Bypass onboarding requirements ("This change will make your server non-compliant [...]")'),
+        description: t("يعطّل القيود من جهة العميل عند إدارة صلاحيات القنوات.", "Bypass the onboarding requirements (\"Making this change will make your server incompatible [...]\")"),
         restartNeeded: true
     }
 });
 
 export default definePlugin({
     name: "PermissionFreeWill",
-    get description() { return t("يعطّل القيود من جهة العميل عند إدارة صلاحيات القنوات.", "Disables client-side restrictions when managing channel permissions."); },
+    description: t("يعطّل القيود من جهة العميل عند إدارة صلاحيات القنوات.", "Disables the client-side restrictions for channel permission management."),
     tags: ["Servers", "Roles"],
     authors: [Devs.lewisakura],
 
@@ -48,10 +47,13 @@ export default definePlugin({
             find: "#{intl::ONBOARDING_CHANNEL_THRESHOLD_WARNING}",
             replacement: [
                 {
-                    // replace export getters with functions that always resolve to true
-                    match: /{(?:\i:\(\)=>\i,?){2}}/,
-                    replace: m => m.replaceAll(canonicalizeMatch(/\(\)=>\i/g), "()=>()=>Promise.resolve(true)")
-                }
+                    match: /async function\(\i,\i\){(?=.{0,60}?removingView:)/,
+                    replace: "$&return true;"
+                },
+                {
+                    match: /async function\(\i,\i,\i\){(?=.{0,80}?\.permissionOverwrites)/,
+                    replace: "$&return true;"
+                },
             ],
             predicate: () => settings.store.onboarding
         }

@@ -21,7 +21,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "NotificationVolume",
-    get description() { return t("يُتيح ضبط مستوى صوت الإشعارات بشكل مستقل", "Allows adjusting notification volume independently"); },
+    description: t("مستوى صوت الإشعارات", "Save your ears and set a separate volume for notifications and in-app sounds"),
     tags: ["Notifications", "Voice"],
     authors: [Devs.philipbry],
     settings,

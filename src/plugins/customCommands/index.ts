@@ -18,7 +18,7 @@
 
 import "./styles.css";
 
-import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, registerCommand, sendBotMessage } from "@api/Commands";
+import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, registerCommand, sendBotMessage, unregisterCommand } from "@api/Commands";
 import { migratePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import { sendMessage } from "@utils/discord";
@@ -63,7 +63,7 @@ export function registerTagCommand(tag: Tag) {
             })),
             {
                 name: "ephemeral",
-                description: t("هل يكون الرد مرئيًا لك فقط", "Should the reply be visible to you only"),
+                description: t("هل يكون الرد مرئيًا لك فقط", "Whether the response should only be visible to you"),
                 type: ApplicationCommandOptionType.BOOLEAN,
                 required: false
             }
@@ -90,18 +90,19 @@ export function registerTagCommand(tag: Tag) {
 migratePluginSettings("CustomCommands", "MessageTags");
 export default definePlugin({
     name: "CustomCommands",
-    get description() { return t("يُضيف أوامر مخصصة لاستبدال النصوص في رسائلك", "Adds custom commands to replace text in your messages"); },
+    description: t("هل يكون الرد مرئيًا لك فقط", "Allows you to create custom slash commands / tags"),
     dependencies: ["CommandsAPI"],
     searchTerms: ["MessageTags"],
     authors: [Devs.Ven, Devs.Luna,],
     tags: ["Commands", "Customisation", "Utility"],
     settings,
 
-    async start() {
-        const tags = getTags();
-        for (const tagName in tags) {
-            registerTagCommand(tags[tagName]);
-        }
+    start() {
+        getTags().forEach(registerTagCommand);
+    },
+
+    stop() {
+        getTags().forEach(tag => unregisterCommand(tag.name));
     },
 
     commands: [
@@ -123,12 +124,12 @@ export default definePlugin({
                 },
                 {
                     name: "delete",
-                    description: t("حذف وسم بالاسم", "Delete a tag by name"),
+                    description: t("هل يكون الرد مرئيًا لك فقط", "Remove a tag by name"),
                     type: ApplicationCommandOptionType.SUB_COMMAND,
                     options: [
                         {
                             name: "tag-name",
-                            description: t("اسم الوسم", "The tag name"),
+                            description: t("هل يكون الرد مرئيًا لك فقط", "The name of the tag"),
                             type: ApplicationCommandOptionType.STRING,
                             required: true
                         }
@@ -161,7 +162,7 @@ export default definePlugin({
                     }
 
                     case "list": {
-                        const content = Object.values(getTags())
+                        const content = getTags()
                             .map(tag => `\`${tag.name}\`: ${tag.message.slice(0, 72).replaceAll("\\n", " ")}${tag.message.length > 72 ? "..." : ""}`)
                             .join("\n");
 

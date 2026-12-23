@@ -19,7 +19,7 @@
 import { ApplicationCommandInputType, ApplicationCommandOptionType, findOption, OptionalMessageOption, RequiredMessageOption, sendBotMessage } from "@api/Commands";
 import { addMessagePreEditListener, addMessagePreSendListener, MessageObject, removeMessagePreEditListener, removeMessagePreSendListener } from "@api/MessageEvents";
 import { migratePluginSettings } from "@api/Settings";
-import { Devs, EquicordDevs } from "@utils/constants";
+import { Devs, EquicordDevs, GUILD_IDS } from "@utils/constants";
 import { sendMessage } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
@@ -34,7 +34,7 @@ import {
     generatePoissonDiskPosition,
     getCuteAnimeBoys,
     getCuteNeko,
-    getMessage,
+    getFavoriteGif,
     isMorse,
     loadFriendImage,
     loadImage,
@@ -51,7 +51,7 @@ migratePluginSettings("MoreCommands", "FriendCloud", "GifRoulette", "ImgToGif", 
 
 export default definePlugin({
     name: "MoreCommands",
-    get description() { return t("يضيف أوامر متنوعة ممتعة ومفيدة", "Adds various fun and useful commands"); },
+    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Adds various fun and useful commands"),
     dependencies: ["CommandsAPI"],
     tags: ["Commands", "Fun", "Shortcuts"],
     authors: [
@@ -73,7 +73,7 @@ export default definePlugin({
     commands: [
         {
             name: "systeminfo",
-            description: t("يعرض معلومات النظام", "Displays system information"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Shows system information"),
             options: [],
             execute: async (opts, ctx) => {
                 try {
@@ -122,7 +122,7 @@ export default definePlugin({
         },
         {
             name: "choose",
-            description: t("يختار عشوائياً من الخيارات المقدمة", "Randomly chooses from the provided options"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Randomly chooses from provided options"),
             options: [
                 {
                     name: "choices",
@@ -141,7 +141,7 @@ export default definePlugin({
         },
         {
             name: "rolldice",
-            description: t("يرمي نرداً بالعدد المحدد من الأوجه", "Rolls a die with the specified number of sides"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Roll a die with the specified number of sides"),
             options: [RequiredMessageOption],
             execute: opts => {
                 const sides = parseInt(findOption(opts, "message", "6"));
@@ -153,7 +153,7 @@ export default definePlugin({
         },
         {
             name: "flipcoin",
-            description: t("يقلب عملة معدنية ويعيد نتيجة الوجه", "Flips a coin and returns the face result"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Flips a coin and returns heads or tails"),
             options: [],
             execute: (opts, ctx) => {
                 const flip = Math.random() < 0.5 ? "Heads" : "Tails";
@@ -177,11 +177,11 @@ export default definePlugin({
         },
         {
             name: "randomanimal",
-            description: t("احصل على صورة حيوان عشوائية", "Get a random animal image"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Get a random cat picture"),
             options: [
                 {
                     name: "animal",
-                    description: t("اختر حيوانك", "Choose your animal"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "pick your animal"),
                     type: ApplicationCommandOptionType.STRING,
                     required: true,
                     choices: [
@@ -246,13 +246,13 @@ export default definePlugin({
             options: [
                 {
                     name: "text",
-                    description: t("النص للتحويل", "Text to transform"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "TEXT TO UPPERCASE"),
                     type: ApplicationCommandOptionType.STRING,
                     required: true
                 },
                 {
                     name: "transformation",
-                    description: t("التحويل المراد تطبيقه على نصك", "The transformation to apply to your text"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "transformation to apply to your text"),
                     type: ApplicationCommandOptionType.STRING,
                     required: true,
                     choices: [
@@ -265,19 +265,19 @@ export default definePlugin({
                 },
                 {
                     name: "repeat",
-                    description: t("عدد مرات التكرار", "Number of repetitions"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "how many times to repeat"),
                     type: ApplicationCommandOptionType.INTEGER,
                     required: false
                 },
                 {
                     name: "reverse",
-                    description: t("عكس نصك", "Reverse your text"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "reverse your text"),
                     type: ApplicationCommandOptionType.BOOLEAN,
                     required: false
                 },
                 {
                     name: "normalize",
-                    description: t("خيار التطبيع المراد استخدامه", "The normalization option to use"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "which normailze option to use"),
                     type: ApplicationCommandOptionType.STRING,
                     required: false,
                     choices: [
@@ -324,7 +324,7 @@ export default definePlugin({
             options: [
                 {
                     name: "number",
-                    description: t("الرقم للعد التنازلي منه (الحد الأقصى 10)", "The number to count down from (max 10)"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Number to countdown from (max 10)"),
                     type: ApplicationCommandOptionType.INTEGER,
                     required: true
                 }
@@ -351,7 +351,7 @@ export default definePlugin({
         },
         {
             name: "nekos",
-            description: t("إرسال Neko", "Send a Neko"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Send Neko"),
             execute: async () => ({
                 content: await getCuteNeko()
             })
@@ -362,7 +362,7 @@ export default definePlugin({
             options: [
                 {
                     name: "cat",
-                    description: t("إذا تم الضبط، سيرسل صبيان قطة أنيمي لطيفين فقط", "If set, will only send cute anime cat boys"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "If set, this will send exclusively cute anime cat boys"),
                     type: ApplicationCommandOptionType.BOOLEAN,
                     required: false,
                 },
@@ -376,7 +376,7 @@ export default definePlugin({
         },
         {
             name: "ping",
-            description: t("يختبر استجابة البوت", "Tests the bot response"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Pings the bot to check if it's responding"),
             options: [],
             inputType: ApplicationCommandInputType.BOT,
             execute: (opts, ctx) => {
@@ -405,7 +405,7 @@ export default definePlugin({
         },
         {
             name: "mock",
-            description: t("مزاح مع الناس", "Mock people"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "mOcK PeOpLe"),
             options: [RequiredMessageOption],
             execute: opts => ({
                 content: mock(findOption(opts, "message", ""))
@@ -414,10 +414,10 @@ export default definePlugin({
         {
             inputType: ApplicationCommandInputType.BUILT_IN_TEXT,
             name: "slap",
-            description: t("يصفع شخصاً أو شيئاً.", "Slap a person or thing."),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Slap someone/something."),
             options: [{
                 name: "victim",
-                description: t("الشيء المراد صفعه", "The thing to slap"),
+                description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Thing to slap"),
                 required: true,
                 type: ApplicationCommandOptionType.STRING,
             }],
@@ -428,11 +428,11 @@ export default definePlugin({
         },
         {
             name: "freaky",
-            description: t("تحويل النص إلى خط خيالي.", "Transform text into a fancy font."),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "it's freaky."),
             inputType: ApplicationCommandInputType.BUILT_IN,
             options: [{
                 name: "message",
-                description: t("النص المراد تحويله", "Text to transform"),
+                description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "yoooo freaky"),
                 type: ApplicationCommandOptionType.STRING,
                 required: true
             }],
@@ -462,7 +462,7 @@ export default definePlugin({
         },
         {
             name: "uwuify",
-            description: t("يحوّل رسائلك إلى أسلوب uwu", "Converts your messages to uwu style"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "uwuifies your messages"),
             options: [RequiredMessageOption],
             execute: opts => ({
                 content: uwuify(findOption(opts, "message", "")),
@@ -470,15 +470,21 @@ export default definePlugin({
         },
         {
             name: "gifroulette",
-            description: t("جرب حظك وأرسل GIF", "Try your luck and send a GIF"),
-            execute: (opts, other) => ({
-                content: getMessage(opts, other)
-            }),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Tempt fate and send a gif"),
+            execute: (opts, other) => {
+                if (GUILD_IDS.includes(other?.guild?.id ?? "")) return sendBotMessage(other.channel.id, {
+                    content: "This command is restricted in this server."
+                });
+
+                return {
+                    content: getFavoriteGif(opts, other)
+                };
+            }
         },
         {
             inputType: ApplicationCommandInputType.BUILT_IN,
             name: "friendcloud",
-            description: t("يعرض المستخدمين الذين تتفاعل معهم أكثر في سحابة", "Displays the users you interact with most in a cloud"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Display user you most interact with in a cloud"),
             options: [
                 {
                     name: "count",
@@ -593,7 +599,7 @@ export default definePlugin({
         {
             inputType: ApplicationCommandInputType.BUILT_IN,
             name: "imgtogif",
-            description: t("يتيح لك تحويل صورة إلى GIF", "Allows you to convert an image to a GIF"),
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Allows you to turn an image to a gif"),
             options: [
                 {
                     name: "image",
@@ -602,12 +608,12 @@ export default definePlugin({
                 },
                 {
                     name: "width",
-                    description: t("عرض الـ GIF", "Width of the GIF"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Width of the gif"),
                     type: ApplicationCommandOptionType.INTEGER
                 },
                 {
                     name: "height",
-                    description: t("ارتفاع الـ GIF", "Height of the GIF"),
+                    description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Height of the gif"),
                     type: ApplicationCommandOptionType.INTEGER
                 }
             ],
@@ -669,7 +675,7 @@ export default definePlugin({
         },
         {
             name: "dissatisfaction",
-            description: " ＞﹏＜",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", " ＞﹏＜"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + " ＞﹏＜",
@@ -677,7 +683,7 @@ export default definePlugin({
         },
         {
             name: "smug",
-            description: "ಠ_ಠ",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "ಠ_ಠ"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "ಠ_ಠ",
@@ -685,7 +691,7 @@ export default definePlugin({
         },
         {
             name: "happy",
-            description: "ヽ(´▽`)/",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "ヽ(´▽`)/"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "ヽ(´▽`)/",
@@ -693,7 +699,7 @@ export default definePlugin({
         },
         {
             name: "crying",
-            description: "ಥ_ಥ",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "ಥ_ಥ"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "ಥ_ಥ",
@@ -701,7 +707,7 @@ export default definePlugin({
         },
         {
             name: "angry",
-            description: "ヽ(｀Д´)ﾉ",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "ヽ(｀Д´)ﾉ"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "ヽ(｀Д´)ﾉ",
@@ -709,7 +715,7 @@ export default definePlugin({
         },
         {
             name: "anger",
-            description: "ヽ(ｏ`皿′ｏ)ﾉ",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "ヽ(ｏ`皿′ｏ)ﾉ"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "ヽ(ｏ`皿′ｏ)ﾉ",
@@ -717,7 +723,7 @@ export default definePlugin({
         },
         {
             name: "joy",
-            description: "<(￣︶￣)>",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "<(￣︶￣)>"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "<(￣︶￣)>",
@@ -725,7 +731,7 @@ export default definePlugin({
         },
         {
             name: "blush",
-            description: "૮ ˶ᵔ ᵕ ᵔ˶ ა",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "૮ ˶ᵔ ᵕ ᵔ˶ ა"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "૮ ˶ᵔ ᵕ ᵔ˶ ა",
@@ -733,7 +739,7 @@ export default definePlugin({
         },
         {
             name: "confused",
-            description: "(•ิ_•ิ)?",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(•ิ_•ิ)?"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(•ิ_•ิ)?",
@@ -741,7 +747,7 @@ export default definePlugin({
         },
         {
             name: "sleeping",
-            description: "(ᴗ_ᴗ)",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(ᴗ_ᴗ)"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(ᴗ_ᴗ)",
@@ -749,7 +755,7 @@ export default definePlugin({
         },
         {
             name: "laughing",
-            description: "o(≧▽≦)o",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "o(≧▽≦)o"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "o(≧▽≦)o",
@@ -760,7 +766,7 @@ export default definePlugin({
         */
         {
             name: "giving",
-            description: "(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(ﾉ◕ヮ◕)ﾉ*:･ﾟ✧",
@@ -768,7 +774,7 @@ export default definePlugin({
         },
         {
             name: "peace",
-            description: "✌(◕‿-)✌",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "✌(◕‿-)✌"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "✌(◕‿-)✌",
@@ -776,7 +782,7 @@ export default definePlugin({
         },
         {
             name: "ending1",
-            description: "Ꮺ ָ࣪ ۰ ͙⊹",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "Ꮺ ָ࣪ ۰ ͙⊹"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "Ꮺ ָ࣪ ۰ ͙⊹",
@@ -784,7 +790,7 @@ export default definePlugin({
         },
         {
             name: "uwu",
-            description: "(>⩊<)",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(>⩊<)"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(>⩊<)",
@@ -792,7 +798,7 @@ export default definePlugin({
         },
         {
             name: "comfy",
-            description: "(─‿‿─)♡",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(─‿‿─)♡"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(─‿‿─)♡",
@@ -800,7 +806,7 @@ export default definePlugin({
         },
         {
             name: "lovehappy",
-            description: "(*≧ω≦*)",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(*≧ω≦*)"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(*≧ω≦*)",
@@ -808,7 +814,7 @@ export default definePlugin({
         },
         {
             name: "loveee",
-            description: "(⁄ ⁄>⁄ ▽ ⁄<⁄ ⁄)",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(⁄ ⁄>⁄ ▽ ⁄<⁄ ⁄)"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(⁄ ⁄>⁄ ▽ ⁄<⁄ ⁄)",
@@ -816,7 +822,7 @@ export default definePlugin({
         },
         {
             name: "give",
-            description: "(ノ= ⩊ = )ノ",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(ノ= ⩊ = )ノ"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(ノ= ⩊ = )ノ",
@@ -824,7 +830,7 @@ export default definePlugin({
         },
         {
             name: "lovegive",
-            description: "ღゝ◡╹)ノ♡",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "ღゝ◡╹)ノ♡"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "ღゝ◡╹)ノ♡",
@@ -832,7 +838,7 @@ export default definePlugin({
         },
         {
             name: "music",
-            description: "(￣▽￣)/♫•¨•.¸¸♪",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "(￣▽￣)/♫•¨•.¸¸♪"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "(￣▽￣)/♫•¨•.¸¸♪",
@@ -840,7 +846,7 @@ export default definePlugin({
         },
         {
             name: "stars",
-            description: ".𖥔 ݁ ˖๋ ࣭ ⭑",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", ".𖥔 ݁ ˖๋ ࣭ ⭑"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + ".𖥔 ݁ ˖๋ ࣭ ⭑",
@@ -848,7 +854,7 @@ export default definePlugin({
         },
         {
             name: "lovegiving",
-            description: "⸜(｡˃ ᵕ ˂ )⸝♡",
+            description: t("يضيف أوامر متنوعة ممتعة ومفيدة", "⸜(｡˃ ᵕ ˂ )⸝♡"),
             options: [OptionalMessageOption],
             execute: opts => ({
                 content: findOption(opts, "message", "") + " " + "⸜(｡˃ ᵕ ˂ )⸝♡",
@@ -861,7 +867,7 @@ export default definePlugin({
             find: ".isPureReactComponent=!0;",
             predicate: () => settings.store.uwuEverything,
             replacement: {
-                match: /(\.defaultProps\).{0,80}return \i\(\i,\i,void 0,void 0,null,)(\i)\)/,
+                match: /(\.defaultProps\).{0,80}return \i\(\i,\i,)(\i)\)/,
                 replace: "$1$self.uwuifyProps($2))"
             }
         }

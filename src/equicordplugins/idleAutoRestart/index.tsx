@@ -17,12 +17,12 @@ let intervalId: ReturnType<typeof setInterval> | null = null;
 
 const settings = definePluginSettings({
     isEnabled: {
-        description: t("تفعيل إعادة التشغيل التلقائية عند الخمول", "Enable automatic restart when idle"),
+        description: t("تفعيل إعادة التشغيل التلقائية عند الخمول", "Enable automatic restart after idle"),
         type: OptionType.BOOLEAN,
         default: true,
     },
     idleMinutes: {
-        description: t("دقائق الخمول قبل إعادة التشغيل (عند عدم التواجد في قناة صوتية)", "Idle minutes before restarting (when not in a voice channel)"),
+        description: t("تفعيل إعادة التشغيل التلقائية عند الخمول", "Minutes of inactivity before restarting (when not in VC)"),
         type: OptionType.SLIDER,
         markers: [5, 10, 15, 30, 60, 120],
         default: 30,
@@ -36,7 +36,7 @@ function onActivity() {
 
 export default definePlugin({
     name: "IdleAutoRestart",
-    get description() { return t("يُعيد تشغيل العميل تلقائياً بعد فترة خمول قابلة للإعداد، مع تجنب إعادة التشغيل أثناء وجودك في قناة صوتية.", "Automatically restarts the client after a configurable idle period, avoiding restarts while you're in a voice channel."); },
+    description: t("تفعيل إعادة التشغيل التلقائية عند الخمول", "Automatically restarts the client after being idle for a configurable amount of time, but avoids restarting while you are in VC."),
     tags: ["Utility"],
     authors: [EquicordDevs.SteelTech],
     settings,

@@ -24,7 +24,7 @@ import definePlugin, { OptionType } from "@utils/types";
 const settings = definePluginSettings({
     icons: {
         type: OptionType.BOOLEAN,
-        description: t("تشغيل صور السيرفرات والصور الشخصية والزخارف دائماً", "Always animate guild icons, avatars and decorations"),
+        description: t("تشغيل صور السيرفرات والصور الشخصية والزخارف دائماً", "Always animate server icons, avatars, decor and more"),
         default: true,
     },
     statusEmojis: {
@@ -51,7 +51,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "AlwaysAnimate",
-    get description() { return t("يحرّك الأفاتار والإيموجي المتحركة دائماً حتى لو لم تكن تستخدم Nitro", "Always animates avatars and animated emojis even without Nitro"); },
+    description: t("تشغيل صور السيرفرات والصور الشخصية والزخارف دائماً", "Animates anything that can be animated"),
     tags: ["Appearance", "Fun"],
     authors: [Devs.FieryFlames],
     settings,
@@ -90,11 +90,27 @@ export default definePlugin({
             }
         },
         {
+            // Gradient roles in chat
+            find: "=!1,contentOnly:",
+            replacement: {
+                match: /animate:\i/,
+                replace: "animate:!0"
+            }
+        },
+        {
+            // Gradient roles in member list
+            find: "dotAlignment:",
+            replacement: {
+                match: /,animateGradient:/,
+                replace: ",animateGradient:!0,_oldAnimateGradient:"
+            }
+        },
+        {
             // Nameplates
             find: ".MINI_PREVIEW,[",
             predicate: () => settings.store.nameplates,
             replacement: {
-                match: /animate:\i,loop:/,
+                match: /animate:\i,loop:(?=!0===)/,
                 replace: "animate:true,loop:true,_loop:"
             },
         },

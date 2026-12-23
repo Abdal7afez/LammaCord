@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { t } from "@utils/lammaCordI18n";
 import { Channel, Guild, Message, RC, User } from "@vencord/discord-types";
 import { findByCodeLazy, findLazy } from "@webpack";
+import { t } from "@utils/lammaCordI18n";
 import { GuildStore } from "@webpack/common";
 
 import { settings } from "./settings";
@@ -21,7 +21,7 @@ export const tags = [
     {
         name: "WEBHOOK",
         displayName: "Webhook",
-        description: t("الرسائل المرسلة عبر Webhooks", "Messages sent via Webhooks"),
+        description: t("الرسائل المرسلة عبر Webhooks", "Messages sent by webhooks"),
         condition: isWebhook
     }, {
         name: "OWNER",
@@ -31,27 +31,27 @@ export const tags = [
     }, {
         name: "ADMINISTRATOR",
         displayName: "Admin",
-        description: t("لديه صلاحية المسؤول", "Has administrator permission"),
+        description: t("الرسائل المرسلة عبر Webhooks", "Has the administrator permission"),
         permissions: ["ADMINISTRATOR"]
     }, {
         name: "MODERATOR_STAFF",
         displayName: "Staff",
-        description: t("يمكنه إدارة السيرفر أو القنوات أو الرتب", "Can manage server, channels, or roles"),
+        description: t("الرسائل المرسلة عبر Webhooks", "Can manage the server, channels or roles"),
         permissions: ["MANAGE_GUILD", "MANAGE_CHANNELS", "MANAGE_ROLES"]
     }, {
         name: "MODERATOR",
         displayName: "Mod",
-        description: t("يمكنه إدارة الرسائل أو طرد/حظر الأعضاء", "Can manage messages or kick/ban members"),
+        description: t("الرسائل المرسلة عبر Webhooks", "Can manage messages or kick/ban people"),
         permissions: ["MANAGE_MESSAGES", "KICK_MEMBERS", "BAN_MEMBERS"]
     }, {
         name: "VOICE_MODERATOR",
         displayName: "VC Mod",
-        description: t("يمكنه إدارة المحادثات الصوتية", "Can manage voice channels"),
+        description: t("الرسائل المرسلة عبر Webhooks", "Can manage voice chats"),
         permissions: ["MOVE_MEMBERS", "MUTE_MEMBERS", "DEAFEN_MEMBERS"]
     }, {
         name: "CHAT_MODERATOR",
         displayName: "Chat Mod",
-        description: t("يمكنه تطبيق عقوبة المهلة على الأعضاء", "Can timeout members"),
+        description: t("الرسائل المرسلة عبر Webhooks", "Can timeout people"),
         permissions: ["MODERATE_MEMBERS"]
     }
 ] as const satisfies ITag[];

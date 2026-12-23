@@ -11,8 +11,8 @@ import { EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { Channel, User, VoiceState } from "@vencord/discord-types";
-import { findByPropsLazy, findStoreLazy } from "@webpack";
-import { Menu, React, VoiceStateStore } from "@webpack/common";
+import { findByPropsLazy } from "@webpack";
+import { Menu, React, RelationshipStore, UserStore, VoiceStateStore } from "@webpack/common";
 
 type TFollowedUserInfo = {
     lastChannelId: string;
@@ -28,19 +28,17 @@ interface UserContextProps {
 let followedUserInfo: TFollowedUserInfo = null;
 
 const voiceChannelAction = findByPropsLazy("selectVoiceChannel");
-const UserStore = findStoreLazy("UserStore");
-const RelationshipStore = findStoreLazy("RelationshipStore");
 
 const settings = definePluginSettings({
     onlyWhenInVoice: {
         type: OptionType.BOOLEAN,
         default: true,
-        get description() { return t("يتابع المستخدم فقط عندما تكون في قناة صوتية", "Only follow the user when you are in a voice channel"); },
+        description: t("يتابع المستخدم فقط عندما تكون في قناة صوتية", "Only follow the user when you are in a voice channel")
     },
     leaveWhenUserLeaves: {
         type: OptionType.BOOLEAN,
         default: false,
-        get description() { return t("مغادرة القناة الصوتية عند مغادرة المستخدم. (قد يتسبب ذلك أحياناً في حلقة لا نهائية من المغادرة/الانضمام)", "Leave the voice channel when the user leaves. (May sometimes cause an infinite leave/join loop)"); },
+        description: t("يتابع المستخدم فقط عندما تكون في قناة صوتية", "Leave the voice channel when the user leaves. (That can cause you to sometimes enter infinite leave/join loop)")
     }
 });
 
@@ -74,7 +72,7 @@ const UserContextMenuPatch: NavContextMenuPatchCallback = (children, { channel, 
 
 export default definePlugin({
     name: "FollowVoiceUser",
-    get description() { return t("تابع صديقاً في الدردشة الصوتية.", "Follow a friend into voice chat."); },
+    description: t("يتابع المستخدم فقط عندما تكون في قناة صوتية", "Follow a friend in voice chat."),
     tags: ["Voice"],
     authors: [EquicordDevs.TheArmagan],
     settings,

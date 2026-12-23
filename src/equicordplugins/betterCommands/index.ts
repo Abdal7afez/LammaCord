@@ -13,15 +13,10 @@ import { FluxDispatcher, UserStore } from "@webpack/common";
 
 const settings = definePluginSettings({
     autoFillArguments: {
-        description: t("ملء الأمر تلقائياً بجميع المعطيات بدلاً من المطلوبة فقط", "Auto-fill command with all arguments instead of only required ones"),
+        description: t("ملء الأمر تلقائياً بجميع المعطيات بدلاً من المطلوبة فقط", "Automatically fill command with all arguments instead of just required ones."),
         type: OptionType.BOOLEAN,
         default: true,
     },
-    allowNewlinesInCommands: {
-        description: t("السماح بالأسطر الجديدة في مدخلات الأوامر (CTRL + Shift + Enter)", "Allow newlines in command inputs (CTRL + Shift + Enter)"),
-        type: OptionType.BOOLEAN,
-        default: true,
-    }
 });
 
 function fetchIndex(target: object) {
@@ -33,7 +28,7 @@ function fetchIndex(target: object) {
 
 export default definePlugin({
     name: "BetterCommands",
-    get description() { return t("يُحسّن نظام الأوامر بتحسينات متعددة", "Enhances the commands system with multiple improvements"); },
+    description: t("ملء الأمر تلقائياً بجميع المعطيات بدلاً من المطلوبة فقط", "Enhances the command system with miscellaneous improvements."),
     dependencies: ["CommandsAPI"],
     tags: ["Appearance", "Commands", "Shortcuts"],
     authors: [Devs.thororen],
@@ -49,35 +44,15 @@ export default definePlugin({
                 },
             ]
         },
-        {
-            find: '"italics"),!0;',
-            predicate: () => settings.store.allowNewlinesInCommands,
-            replacement: [
-                {
-                    match: /case (\i\.\i)\.TAB:if\(null!=(\i).selection&&\i\((\i)(?=.{0,300}(\i\.\i\.insertText))/,
-                    replace: (orig, keys, editor, event, insertText) => {
-                        return `case ${keys}.ENTER:
-                                    if(${event}.shiftKey && ${event}.ctrlKey){
-                                        ${event}.preventDefault();
-                                        ${event}.stopPropagation();
-                                        ${insertText}(${editor},'\\n');
-                                        return true;
-                                    }
-                                    break;
-                                ${orig}`;
-                    }
-                }
-            ]
-        }
     ],
     commands: [
         {
             name: "refresh",
-            description: t("يحدّث أوامر التطبيق المحددة محلياً", "Locally refreshes the specified application commands"),
+            description: t("ملء الأمر تلقائياً بجميع المعطيات بدلاً من المطلوبة فقط", "Refreshes the specified applications commands locally"),
             options: [
                 {
                     name: "user",
-                    description: t("مستخدم محدد لمحاولة التحديث", "A specific user to attempt the refresh for"),
+                    description: t("ملء الأمر تلقائياً بجميع المعطيات بدلاً من المطلوبة فقط", "specific user to try and refresh"),
                     type: ApplicationCommandOptionType.USER,
                 }
             ],

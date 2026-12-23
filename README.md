@@ -283,7 +283,7 @@ Discord هي علامة تجارية مسجلة لشركة Discord Inc.، ولا
 - 🛡️ **Security & Metadata Optimizations** | تحسينات أمنية وإضافة البيانات الوصفية الرسمية
 - 🤝 **Dedicated Arabic Support** | دعم فني مخصص للمجتمع العربي
 
-**Maintained by:** [LOSTSTR](https://github.com/LOSTSTR)  
+**Maintained by:** [LOSTSTR](https://github.com/LOSTSTR)<br>
 **Original Project:** [Equicord](https://github.com/Equicord/Equicord)
 
 ---

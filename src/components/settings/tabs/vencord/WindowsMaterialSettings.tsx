@@ -20,9 +20,9 @@ export function WindowsMaterialSettings() {
 
     return (
         <ErrorBoundary noop>
-            <Heading tag="h5">{t("مواد الخلفية", "Background Material")}</Heading>
+            <Heading className={Margins.bottom8}>Background Material</Heading>
             <Paragraph className={Margins.bottom8}>
-                {t("تأثيرات الخلفية الشفافة لويندوز. يتطلب قالباً يدعم الشفافية وإلا لن يكون له أثر. تستلزم إعادة تشغيل ديسكورد بعد تغيير هذا الإعداد.", "Windows transparent background effects. You need a theme that supports transparency or this will do nothing. A restart is required after changing this setting.")}
+                Windows transparent background effects. You need a theme that supports transparency or this will do nothing. A restart is required after changing this setting.
             </Paragraph>
 
             <Select

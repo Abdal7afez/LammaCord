@@ -9,26 +9,71 @@ import "./style.css";
 import { findGroupChildrenByChildId, NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { DataStore } from "@api/index";
 import { isPluginEnabled } from "@api/PluginManager";
-import { definePluginSettings } from "@api/Settings";
+import { definePluginSettings, migratePluginSetting } from "@api/Settings";
 import { TextButton } from "@components/Button";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Heading } from "@components/Heading";
 import ircColors from "@plugins/ircColors";
 import mentionAvatars from "@plugins/mentionAvatars";
 import { Devs, EquicordDevs } from "@utils/constants";
-import { classNameFactory } from "@utils/index";
+import { classNameFactory } from "@utils/css";
+import { getCurrentChannel, getCurrentGuild } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { GuildMember, Message, RenderModalProps, User } from "@vencord/discord-types";
-import { findByCodeLazy, findStoreLazy } from "@webpack";
-import { ChannelStore, GuildMemberStore, GuildStore, Menu, MessageStore, Modal, openModal, RelationshipStore, StreamerModeStore, TextInput, useEffect, useState } from "@webpack/common";
+import { findByCodeLazy, findByPropsLazy, findComponentByCodeLazy } from "@webpack";
+import { AccessibilityStore, ChannelStore, GuildMemberStore, GuildStore, Menu, MessageStore, Modal, openModal, RelationshipStore, StreamerModeStore, TextInput, useEffect, UsernameUtils, UserStore, useState } from "@webpack/common";
 import { JSX } from "react";
 
 const SMYNC = classNameFactory();
-const UserStore = findStoreLazy("UserStore");
 const wrapEmojis = findByCodeLazy("lastIndex;return");
-const adjustColor = findByCodeLazy("light1", '.get("hsl.s"))');
-const AccessibilityStore = findStoreLazy("AccessibilityStore");
+
+interface SearchUserResult {
+    text: string;
+    user: User;
+}
+
+interface UserAutocompleteResult {
+    record: User;
+}
+
+interface UserAutocompleteUtils {
+    queryUsers(options: {
+        query: string;
+        users: User[];
+        limit: number;
+    }): UserAutocompleteResult[];
+}
+
+const AutocompleteUtils: UserAutocompleteUtils = findByPropsLazy(
+    "queryUsers",
+    "queryGuildUsers",
+    "queryChannelUsers"
+);
+
+interface DisplayNameStyles {
+    colors: number[];
+    effectId: number;
+    fontId: number;
+}
+
+interface UserNameWithEffectsProps {
+    userName: string;
+    displayNameStyles: DisplayNameStyles;
+    effectDisplayType: number;
+    textClassName?: string;
+    loop?: boolean;
+    shouldWrap?: boolean;
+}
+
+const UserNameWithEffects = findComponentByCodeLazy<UserNameWithEffectsProps>(
+    "UserNameWithEffects",
+    "--custom-display-name-styles-prism-cycle"
+);
+
+const DisplayNameEffectDisplayTypes: Record<"PLAIN" | "STATIC" | "ANIMATED", number> = findByPropsLazy("PLAIN", "STATIC", "ANIMATED");
+const DisplayNameEffects: Record<"GRADIENT" | "GLOW" | "POP" | "GUMMY", number> = findByPropsLazy("SOLID", "GRADIENT", "NEON", "TOON", "POP", "GLOW", "PRISM", "GUMMY");
+const DisplayNameFonts: Record<"DEFAULT", number> = findByPropsLazy("DEFAULT", "CHERRY_BOMB", "CHICLE", "MUSEO_MODERNO");
 
 const roleColorPattern = /^role((?:\+|-)\d{0,4})?$/iu;
 const symbolPattern = /^[\p{S}\p{P}]{1,3}$/iu;
@@ -109,12 +154,12 @@ function validColor(color: string) {
 
 function resolveColor(
     colorStrings: colorStringsType,
-    displayNameStyles: { effectId: number; colors: number[]; } | null | undefined,
+    displayNameStyles: DisplayNameStyles | null | undefined,
     savedColor: string,
     canUseGradient: boolean,
     inGuild: boolean,
     ircColorsEnabled: boolean,
-    isHovering: boolean,
+    shouldShowEffects: boolean,
 ): Record<string, any> | null {
     const defaultColor = getComputedStyle(document.documentElement).getPropertyValue("--text-strong").trim() || null;
 
@@ -122,7 +167,11 @@ function resolveColor(
 
     savedColor = savedColor.trim() || defaultColor;
     const isRoleColor = savedColor.toLowerCase().includes("role");
-    const forceDefault = !inGuild && !ircColorsEnabled && (isRoleColor ? !isHovering : false);
+    const forceDefault = !inGuild
+        && !ircColorsEnabled
+        && !displayNameStyles
+        && isRoleColor
+        && !shouldShowEffects;
 
     let gradient: any = null;
     let primaryColor: any = null;
@@ -307,6 +356,16 @@ function getProcessedNames(
     return { username, display, nick, friend, custom };
 }
 
+interface SearchAutocompleteProps {
+    currentToken?: {
+        getFullMatch(): string | undefined;
+    } | null;
+    maxResults?: number;
+    searchContext: {
+        guildId: string;
+    };
+}
+
 interface mentionProps {
     userId: string;
     channelId?: string;
@@ -327,12 +386,76 @@ interface messageProps {
 
 interface memberListProfileReactionProps {
     user: User | null | undefined;
-    type: "typingIndicator" | "membersList" | "profilesPopout" | "profilesTooltip" | "reactionsTooltip" | "reactionsPopout" | "voiceChannel";
+    type: "typingIndicator" | "membersList" | "profilesPopout" | "profilesTooltip" | "reactionsTooltip" | "reactionsPopout" | "voiceChannel" | "searchAutocomplete" | "searchAutocompleteDropdown";
     guildId?: string;
     tags?: any;
+    isHovered?: boolean;
+}
+
+interface activeNowNameProps {
+    user: User | null | undefined;
+    guildId?: string;
+    isHovered: boolean;
 }
 
 type colorStringsType = { primaryColor: string | null, secondaryColor: string | null, tertiaryColor: string | null; } | null | undefined;
+
+function wrapFilterResults(options: { id: string, label: string; }[]) {
+    return options.map(item => {
+        const name = getTypingMemberListProfilesReactionsVoiceNameText({ user: UserStore.getUser(item.id), guildId: getCurrentGuild()?.id, type: "searchAutocompleteDropdown" });
+        item.label = name ?? item.label;
+        return item;
+    });
+}
+
+function addCustomNameResults(
+    results: SearchUserResult[],
+    { currentToken, maxResults = 10, searchContext }: SearchAutocompleteProps
+) {
+    const query = currentToken?.getFullMatch()?.trim();
+    if (!query) return results;
+
+    const candidates = new Map(
+        results.map(({ user }) => [user.id, user])
+    );
+
+    let hasCustomCandidates = false;
+
+    for (const userId in customNicknames) {
+        if (!matchableCustomName(userId)) continue;
+        if (!GuildMemberStore.getMember(searchContext.guildId, userId)) continue;
+
+        const user = UserStore.getUser(userId);
+        if (!user || user.isNonUserBot()) continue;
+
+        candidates.set(userId, user);
+        hasCustomCandidates = true;
+    }
+
+    if (!hasCustomCandidates) return results;
+
+    const ranked = AutocompleteUtils.queryUsers({
+        query,
+        users: [...candidates.values()],
+        limit: maxResults
+    });
+
+    const rerankedResults: SearchUserResult[] = [];
+
+    for (const { record: user } of ranked) {
+        const text = UsernameUtils.getUserTag(user);
+        if (text != null) rerankedResults.push({ text, user });
+    }
+
+    const rerankedIds = new Set(
+        rerankedResults.map(({ user }) => user.id)
+    );
+
+    return [
+        ...rerankedResults,
+        ...results.filter(({ user }) => !rerankedIds.has(user.id))
+    ].slice(0, maxResults);
+}
 
 function getTypingMemberListProfilesReactionsVoiceName(
     props: memberListProfileReactionProps,
@@ -343,8 +466,8 @@ function getTypingMemberListProfilesReactionsVoiceName(
     const guildId = props.guildId || props.tags?.props?.displayProfile?.guildId || null;
     const member = guildId && user ? GuildMemberStore.getMember(guildId, user.id) : null;
     const author = user && member ? { ...user, ...member } : user || member || null;
-    const shouldHookless = ["typingIndicator", "reactionsTooltip", "profilesTooltip"].includes(type);
-    return renderUsername(author, null, null, type, "", shouldHookless, !!guildId);
+    const shouldHookless = ["typingIndicator", "reactionsTooltip", "profilesTooltip", "searchAutocompleteDropdown"].includes(type);
+    return renderUsername(author, null, null, type, "", shouldHookless, !!guildId, undefined, undefined, props.isHovered);
 }
 
 function getTypingMemberListProfilesReactionsVoiceNameText(props: memberListProfileReactionProps): string | null {
@@ -353,6 +476,32 @@ function getTypingMemberListProfilesReactionsVoiceNameText(props: memberListProf
 
 function getTypingMemberListProfilesReactionsVoiceNameElement(props: memberListProfileReactionProps): JSX.Element | null {
     return getTypingMemberListProfilesReactionsVoiceName(props)[1];
+}
+
+function matchableCustomName(userId: string) {
+    const custom = customNicknames[userId];
+    if (!custom || (settings.store.customNameOnlyInDirectMessages && getCurrentChannel()?.guild_id)) return "";
+    return custom.toLocaleLowerCase();
+}
+
+function getActiveNowNameElement({ user, guildId, isHovered }: activeNowNameProps): JSX.Element | string | null {
+    const name = getTypingMemberListProfilesReactionsVoiceNameText({ user, guildId, type: "membersList" });
+
+    if (!name) return null;
+
+    const displayNameStyles: DisplayNameStyles | null = (
+        AccessibilityStore.displayNameStylesEnabled
+        && (user as any)?.displayNameStyles
+    ) || null;
+
+    return displayNameStyles
+        ? <DisplayNameEffectName
+            name={name}
+            styles={displayNameStyles}
+            animate={shouldAnimateNameEffects(isHovered, settings.store.styleActiveNow)}
+            showStaticEffect={settings.store.styleActiveNow}
+        />
+        : name;
 }
 
 function getMessageName(props: messageProps): [string | null, JSX.Element | null, string | null] {
@@ -400,78 +549,167 @@ function getMentionNameElement(props: mentionProps): JSX.Element | null {
     return renderUsername(author, channelId || null, nestedProps?.messageId || null, "mentions", mentionSymbol, false, !!channel?.guild_id, colorString, colorStrings)[1];
 }
 
-function getEffectType(effectId: number | null | undefined): string | null {
-    switch (effectId) {
-        case 1: return "solid";
-        // Delegate gradient effect handling to the guild
-        // gradient handler. This adds animation to DM
-        // gradients which are usually static.
-        // case 2: return "gradient";
-        case 3: return "neon";
-        case 4: return "toon";
-        case 5: return "pop";
-        default: return null;
-    }
+function getDisplayNameStyles(styles: DisplayNameStyles, ignoreFont: boolean): DisplayNameStyles {
+    return ignoreFont
+        ? { ...styles, fontId: DisplayNameFonts.DEFAULT }
+        : styles;
 }
 
-function computeEffectCSSVars(styles: any): Record<string, string> {
-    if (!styles?.colors?.length) return {};
+function getDisplayNameEffectDisplayType(isHovered: boolean, showStaticEffect = true): number {
+    if (shouldAnimateNameEffects(isHovered, showStaticEffect)) return DisplayNameEffectDisplayTypes.ANIMATED;
 
-    const toHex = (n: number) => `#${(n >>> 0).toString(16).padStart(6, "0")}`;
-    const primary = toHex(styles.colors[0]);
-    const secondary = styles.colors.length > 1 ? toHex(styles.colors[1]) : primary;
-    const adjusted = adjustColor(primary);
+    return showStaticEffect
+        ? DisplayNameEffectDisplayTypes.STATIC
+        : DisplayNameEffectDisplayTypes.PLAIN;
+}
 
-    return {
-        "--smyn-effect-main-color": adjusted.main,
-        "--smyn-effect-gradient-start": primary,
-        "--smyn-effect-gradient-end": secondary,
-        "--smyn-effect-light-1": adjusted.light1,
-        "--smyn-effect-light-2": adjusted.light2,
-        "--smyn-effect-dark-1": adjusted.dark1,
-        "--smyn-effect-dark-2": adjusted.dark2,
-        "--smyn-effect-neon-stroke": adjusted.neonStroke,
-        "--smyn-effect-neon-flicker": `hsl(from ${adjusted.main} h calc(min(1, s) * ((s * 1.1) + 10)) 85)`,
-        "--smyn-effect-toon-stroke": adjusted.toonStroke,
-    };
+function shouldAnimateNameEffects(isHovered: boolean, isEffectVisible = true): boolean {
+    return isHovered || (isEffectVisible && settings.store.alwaysAnimateEffects);
+}
+
+function isNativeGradientGlowActive(
+    styles: DisplayNameStyles | null | undefined,
+    animate: boolean,
+): boolean {
+    return AccessibilityStore.displayNameStylesEnabled
+        && animate
+        && styles?.effectId === DisplayNameEffects.GRADIENT
+        && settings.store.gradientGlow
+        && !AccessibilityStore.useReducedMotion;
+}
+
+function getNativeGradientGlowOverflowClassName(
+    styles: DisplayNameStyles | null | undefined,
+    effectDisplayType: number,
+    className: string,
+): string {
+    return SMYNC(className, {
+        "smyn-native-gradient-glow-overflow": isNativeGradientGlowActive(
+            styles,
+            effectDisplayType === DisplayNameEffectDisplayTypes.ANIMATED,
+        ),
+    });
+}
+
+function getDisplayNameEffectClassName(
+    styles: DisplayNameStyles | null | undefined,
+    effectDisplayType: number,
+): string {
+    const useGradientAnimationOverride = needsGradientAnimationOverride(styles)
+        && effectDisplayType === DisplayNameEffectDisplayTypes.ANIMATED
+        && !AccessibilityStore.useReducedMotion;
+    const nativeGradientGlowActive = isNativeGradientGlowActive(
+        styles,
+        effectDisplayType === DisplayNameEffectDisplayTypes.ANIMATED,
+    );
+
+    return [
+        "smyn-native-effect",
+        useGradientAnimationOverride && "smyn-native-gradient-animated",
+        styles?.effectId === DisplayNameEffects.GRADIENT && settings.store.gradientGlow && "smyn-native-gradient-glow",
+        nativeGradientGlowActive && "smyn-native-gradient-glow-active",
+        styles?.effectId === DisplayNameEffects.POP && "smyn-native-pop",
+        styles?.effectId === DisplayNameEffects.GUMMY && "smyn-native-gummy",
+        styles?.effectId === DisplayNameEffects.GUMMY
+        && effectDisplayType === DisplayNameEffectDisplayTypes.ANIMATED
+        && !AccessibilityStore.useReducedMotion
+        && "smyn-native-gummy-animated",
+    ].filter(Boolean).join(" ");
+}
+
+const DisplayNameEffectName = ErrorBoundary.wrap(function DisplayNameEffectName({ name, styles, animate, ignoreFont = false, showStaticEffect = true, useMessageLayout = false }: {
+    name: string;
+    styles: DisplayNameStyles;
+    animate: boolean;
+    ignoreFont?: boolean;
+    showStaticEffect?: boolean;
+    useMessageLayout?: boolean;
+}) {
+    const effectDisplayType = animate
+        ? DisplayNameEffectDisplayTypes.ANIMATED
+        : showStaticEffect
+            ? DisplayNameEffectDisplayTypes.STATIC
+            : DisplayNameEffectDisplayTypes.PLAIN;
+
+    return (
+        <UserNameWithEffects
+            userName={name}
+            displayNameStyles={getDisplayNameStyles(styles, ignoreFont)}
+            effectDisplayType={effectDisplayType}
+            textClassName={SMYNC(getDisplayNameEffectClassName(styles, effectDisplayType), {
+                "smyn-native-message-effect": useMessageLayout,
+            })}
+            loop
+        />
+    );
+}, { noop: true });
+
+function needsGradientAnimationOverride(styles: DisplayNameStyles | null | undefined): boolean {
+    return styles?.effectId === DisplayNameEffects.GRADIENT
+        || styles?.effectId === DisplayNameEffects.GLOW;
+}
+
+function getSecondaryNameStyle(
+    style: Record<string, any> | null,
+    useNativeEffect: boolean,
+    ignoreEffects: boolean,
+    animateGradient: boolean,
+    showGradientGlow: boolean,
+): Record<string, any> {
+    if (!style) return {};
+
+    if (useNativeEffect) {
+        if (!showGradientGlow || !style.gradient) return {};
+        return animateGradient ? style.gradient.animated : style.gradient.static.original;
+    }
+
+    if (ignoreEffects) return style.normal.adjusted;
+    if (animateGradient && style.gradient) return style.gradient.animated;
+
+    return style.gradient?.static.original ?? style.normal.adjusted;
 }
 
 function renderUsername(
     author: User | GuildMember | null,
     channelId: string | null,
     messageId: string | null,
-    type: "messages" | "replies" | "typingIndicator" | "mentions" | "membersList" | "profilesPopout" | "profilesTooltip" | "reactionsTooltip" | "reactionsPopout" | "voiceChannel",
+    type: "messages" | "replies" | "typingIndicator" | "mentions" | "membersList" | "profilesPopout" | "profilesTooltip" | "reactionsTooltip" | "reactionsPopout" | "voiceChannel" | "searchAutocomplete" | "searchAutocompleteDropdown",
     mentionSymbol: string,
     hookless: boolean,
     inGuild: boolean,
     colorString?: string,
-    colorStrings?: { primaryColor: string | null, secondaryColor: string | null, tertiaryColor: string | null; } | null
+    colorStrings?: { primaryColor: string | null, secondaryColor: string | null, tertiaryColor: string | null; } | null,
+    isHoveredOverride?: boolean,
 ): [string | null, JSX.Element | null, string | null] {
     const isMessage = type === "messages";
     const isReply = type === "replies";
     const isMention = type === "mentions";
     const isTyping = type === "typingIndicator";
     const isMember = type === "membersList";
+    const isAutocomplete = ["searchAutocomplete", "searchAutocompleteDropdown"].includes(type);
     const isProfile = type === "profilesPopout";
     const isReactionsPopout = type === "reactionsPopout";
     const isReactionsTooltip = type === "reactionsTooltip";
     const isReaction = isReactionsTooltip || isReactionsPopout;
     const isVoice = type === "voiceChannel";
 
-    const config = hookless ? settings.store : settings.use(["messages", "replies", "mentions", "typingIndicator", "memberList", "profilePopout", "reactions", "friendNameOnlyInDirectMessages", "customNameOnlyInDirectMessages", "discriminators", "hideDefaultAtSign", "truncateAllNamesWithStreamerMode", "removeDuplicates", "ignoreGradients", "ignoreFonts", "animateGradients", "includedNames", "customNameColor", "friendNameColor", "nicknameColor", "displayNameColor", "usernameColor", "nameSeparator", "triggerNameRerender"]);
-    const { messages, replies, mentions, typingIndicator, memberList, profilePopout, reactions, friendNameOnlyInDirectMessages, customNameOnlyInDirectMessages, discriminators, truncateAllNamesWithStreamerMode, removeDuplicates, ignoreGradients, ignoreFonts, animateGradients, includedNames, customNameColor, friendNameColor, nicknameColor, displayNameColor, usernameColor, nameSeparator, triggerNameRerender } = config;
+    const config = hookless ? settings.store : settings.use(["messages", "replies", "mentions", "typingIndicator", "memberList", "searchAutocomplete", "styleDirectMessagesList", "styleDirectMessagesMessages", "styleFriendsList", "styleActiveNow", "profilePopout", "reactions", "voiceChannels", "friendNameOnlyInDirectMessages", "customNameOnlyInDirectMessages", "discriminators", "hideDefaultAtSign", "truncateAllNamesWithStreamerMode", "removeDuplicates", "ignoreEffects", "ignoreFonts", "animateEffects", "alwaysAnimateEffects", "gradientGlow", "includedNames", "customNameColor", "friendNameColor", "nicknameColor", "displayNameColor", "usernameColor", "nameSeparator", "triggerNameRerender"]);
+    const { messages, replies, mentions, typingIndicator, memberList, searchAutocomplete, styleDirectMessagesMessages, profilePopout, reactions, voiceChannels, friendNameOnlyInDirectMessages, customNameOnlyInDirectMessages, discriminators, truncateAllNamesWithStreamerMode, removeDuplicates, ignoreEffects, ignoreFonts, animateEffects, includedNames, customNameColor, friendNameColor, nicknameColor, displayNameColor, usernameColor, nameSeparator } = config;
 
     const channel = channelId ? ChannelStore.getChannel(channelId) || null : null;
     const message = channelId && messageId ? MessageStore.getMessage(channelId, messageId) : null;
     const groupId = (message as any)?.showMeYourNameGroupId || null;
+    const showStaticDisplayNameEffect = !isMessage
+        || !(channel?.isDM() || channel?.isGroupDM())
+        || styleDirectMessagesMessages;
 
-    const isHovering = (isMessage || isMention)
-        ? ((messageId && hoveringMessageMap.has(messageId)) || (groupId && hoveringMessageMap.has(groupId)))
+    const isHovered = isHoveredOverride ?? ((isMessage || isMention)
+        ? Boolean((messageId && hoveringMessageMap.has(messageId)) || (groupId && hoveringMessageMap.has(groupId)))
         : isReply
-            ? (messageId && hoveringRepliesMap.has(messageId)) || (groupId && hoveringRepliesMap.has(groupId))
-            : isReactionsPopout
-                ? hoveringReactionPopoutSet.has((author as User).id)
-                : false;
+            ? Boolean((messageId && hoveringRepliesMap.has(messageId)) || (groupId && hoveringRepliesMap.has(groupId)))
+            : false);
+    const shouldShowHoverEffects = shouldAnimateNameEffects(isHovered, showStaticDisplayNameEffect);
+    const shouldShowDisplayNameStyle = showStaticDisplayNameEffect || shouldShowHoverEffects;
 
     if (colorString && !colorStrings) {
         colorStrings = {
@@ -484,26 +722,27 @@ function renderUsername(
     const ircColorsEnabled = isPluginEnabled(ircColors.name);
 
     const authorColorStrings = colorStrings || (author as any)?.colorStrings || null;
-    const authorDisplayNameStyles = (!inGuild && !ircColorsEnabled && (author as any)?.displayNameStyles) || null;
-    const effectType = authorDisplayNameStyles ? getEffectType(authorDisplayNameStyles.effectId) : null;
-    const effectCSSVars = authorDisplayNameStyles ? computeEffectCSSVars(authorDisplayNameStyles) : {};
-    const hasEffect = !!effectType;
-    const needsEffectDataAttr = effectType === "neon" || effectType === "toon" || effectType === "pop";
-    const shouldShowEffect = hasEffect && isHovering;
-    const shouldAnimateEffect = shouldShowEffect && !AccessibilityStore.useReducedMotion;
+    const authorDisplayNameStyles: DisplayNameStyles | null = (
+        !inGuild
+        && !ircColorsEnabled
+        && AccessibilityStore.displayNameStylesEnabled
+        && (author as any)?.displayNameStyles
+    ) || null;
+    const shouldShowDisplayNameEffect = !!authorDisplayNameStyles;
+    const usesGradientAnimationOverride = needsGradientAnimationOverride(authorDisplayNameStyles);
 
     const canUseGradient = ((author as GuildMember)?.guildId ? (GuildStore.getGuild((author as GuildMember).guildId) ?? {}).premiumFeatures?.features.includes("ENHANCED_ROLE_COLORS") : !inGuild);
     const useTopRoleStyle = isMention || isReactionsPopout || channel?.isDM() || channel?.isGroupDM();
-    const topRoleStyle = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, "Role", canUseGradient, inGuild, ircColorsEnabled, isHovering) : null;
+    const topRoleStyle = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, "Role", canUseGradient, inGuild, ircColorsEnabled, shouldShowHoverEffects) : null;
     const hasGradient = !!topRoleStyle?.gradient && Object.keys(topRoleStyle.gradient).length > 0;
 
     const textMutedValue = getComputedStyle(document.documentElement)?.getPropertyValue("--text-muted")?.trim() || "#72767d";
     const options = splitTemplate(includedNames);
-    const resolvedUsernameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, usernameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, isHovering) : null;
-    const resolvedDisplayNameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, displayNameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, isHovering) : null;
-    const resolvedNicknameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, nicknameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, isHovering) : null;
-    const resolvedFriendNameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, friendNameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, isHovering) : null;
-    const resolvedCustomNameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, customNameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, isHovering) : null;
+    const resolvedUsernameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, usernameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, shouldShowHoverEffects) : null;
+    const resolvedDisplayNameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, displayNameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, shouldShowHoverEffects) : null;
+    const resolvedNicknameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, nicknameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, shouldShowHoverEffects) : null;
+    const resolvedFriendNameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, friendNameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, shouldShowHoverEffects) : null;
+    const resolvedCustomNameColor = author ? resolveColor(authorColorStrings, authorDisplayNameStyles, customNameColor.trim(), canUseGradient, inGuild, ircColorsEnabled, shouldShowHoverEffects) : null;
     const affixColor = { color: textMutedValue, "-webkit-text-fill-color": textMutedValue, isolation: "isolate", "white-space": "pre", "font-family": "var(--font-primary)", "letter-spacing": "normal" };
     const { username, display, nick, friend, custom } = getProcessedNames(author, truncateAllNamesWithStreamerMode, discriminators, inGuild, friendNameOnlyInDirectMessages, customNameOnlyInDirectMessages);
 
@@ -603,11 +842,13 @@ function renderUsername(
         return [null, null, null];
     } else if (isMember && !memberList) {
         return [null, null, null];
+    } else if (isAutocomplete && !searchAutocomplete) {
+        return [null, null, null];
     } else if (isProfile && !profilePopout) {
         return [null, null, null];
     } else if (isReaction && !reactions) {
         return [null, null, null];
-    } else if (isVoice && !reactions) {
+    } else if (isVoice && !voiceChannels) {
         return [null, null, null];
     } else if (!author || !username) {
         return [null, null, null];
@@ -637,19 +878,23 @@ function renderUsername(
     fourth = remainingNames.shift();
     fifth = remainingNames.shift();
 
-    const shouldGradientGlow = isHovering && hasGradient;
-    const shouldAnimateGradients = shouldGradientGlow && !AccessibilityStore.useReducedMotion;
-    const shouldAnimateSecondaryNames = animateGradients && !ignoreGradients;
+    const shouldShowGradientGlow = shouldShowHoverEffects
+        && hasGradient
+        && (!authorDisplayNameStyles || (usesGradientAnimationOverride && authorDisplayNameStyles.effectId !== DisplayNameEffects.GRADIENT));
+    const shouldAnimatePrimaryGradient = shouldShowGradientGlow && !AccessibilityStore.useReducedMotion;
+    const shouldAnimateSecondaryEffects = shouldShowHoverEffects && animateEffects && !ignoreEffects;
+    const shouldShowSecondaryDisplayNameEffect = shouldShowDisplayNameEffect && !ignoreEffects;
+    const nativeGradientGlowActive = isNativeGradientGlowActive(authorDisplayNameStyles, shouldShowHoverEffects);
 
     const firstDataText = mentionSymbol + first.name;
-    const secondDataText = second && shouldAnimateSecondaryNames ? second.name : "";
-    const thirdDataText = third && shouldAnimateSecondaryNames ? third.name : "";
-    const fourthDataText = fourth && shouldAnimateSecondaryNames ? fourth.name : "";
-    const fifthDataText = fifth && shouldAnimateSecondaryNames ? fifth.name : "";
+    const secondDataText = second && shouldAnimateSecondaryEffects ? second.name : "";
+    const thirdDataText = third && shouldAnimateSecondaryEffects ? third.name : "";
+    const fourthDataText = fourth && shouldAnimateSecondaryEffects ? fourth.name : "";
+    const fifthDataText = fifth && shouldAnimateSecondaryEffects ? fifth.name : "";
     const allDataText = [firstDataText, secondDataText, thirdDataText, fourthDataText, fifthDataText].filter(Boolean).join(nameSeparator).trim();
 
     // Only mentions and reactions popouts should patch in the gradient glow or else a double glow will appear on messages.
-    const hoveringClass = (isHovering ? " smyn-gradient-hovered" : "");
+    const hoveringClass = (shouldShowHoverEffects ? " smyn-gradient-hovered" : "");
     const gradientClasses = useTopRoleStyle
         ? "smyn-gradient smyn-gradient-inherit-bg" + hoveringClass
         : "smyn-gradient smyn-gradient-unset-bg" + hoveringClass;
@@ -674,43 +919,51 @@ function renderUsername(
         ...(isReactionsPopout
             ? { display: "flex", flexWrap: "wrap", lineHeight: "1.1em", fontSize: "0.9em" }
             : {}),
-        ...(hasEffect ? effectCSSVars : {}),
-        "--smyn-gradient-duration": `${animationDuration}s`
+        "--smyn-gradient-duration": `${animationDuration}s`,
+        "--smyn-underline-color": topRoleStyle?.normal.original?.["text-decoration-color"],
     } as React.CSSProperties;
 
     const nameElement = (
         <span
             style={{
                 ...topLevelStyle,
-                ...(topRoleStyle?.normal.original || {})
+                ...(shouldShowDisplayNameEffect ? {} : topRoleStyle?.normal.original || {})
             }}
-            className="smyn-container"
+            className={SMYNC("smyn-container", { "smyn-native-gradient-glow-overflow": nativeGradientGlowActive })}
         >
             {mentionSymbol && <span>{mentionSymbol}</span>}
             {(
                 <span
-                    className={SMYNC(firstGroupClasses, { [gradientClasses]: shouldGradientGlow })}
-                    data-text={shouldGradientGlow ? firstDataText : undefined}
-                    style={(shouldGradientGlow && useTopRoleStyle && topRoleStyle ? topRoleStyle.gradient.animated : undefined) as React.CSSProperties}
+                    className={SMYNC(firstGroupClasses, { [gradientClasses]: shouldShowGradientGlow })}
+                    data-text={shouldShowGradientGlow ? firstDataText : undefined}
+                    style={(shouldShowGradientGlow && useTopRoleStyle && topRoleStyle?.gradient
+                        ? shouldAnimatePrimaryGradient
+                            ? topRoleStyle.gradient.animated
+                            : topRoleStyle.gradient.static.original
+                        : undefined) as React.CSSProperties}
                 >
                     <span
-                        className={SMYNC(firstNameClasses, {
-                            "smyn-effect-container": shouldShowEffect,
-                            [`smyn-effect-${effectType}`]: shouldShowEffect,
-                            "smyn-effect-animated": shouldAnimateEffect
-                        })}
-                        data-username-with-effects={needsEffectDataAttr && shouldShowEffect ? first.name : undefined}
-                        style={shouldShowEffect
+                        className={SMYNC(firstNameClasses)}
+                        style={shouldShowDisplayNameEffect
                             ? undefined
                             : topRoleStyle ?
-                                shouldAnimateGradients && topRoleStyle.gradient
+                                shouldAnimatePrimaryGradient && topRoleStyle.gradient
                                     ? topRoleStyle.gradient.animated
                                     : topRoleStyle.gradient
                                         ? topRoleStyle.gradient.static.original
                                         : topRoleStyle.normal.original
                                 : undefined
                         }>
-                        {first.wrapped}</span>
+                        {shouldShowDisplayNameEffect && authorDisplayNameStyles
+                            ? <DisplayNameEffectName
+                                name={first.name}
+                                styles={authorDisplayNameStyles}
+                                animate={shouldShowHoverEffects}
+                                showStaticEffect={showStaticDisplayNameEffect}
+                                useMessageLayout={isMessage}
+                            />
+                            : first.wrapped}
+                    </span>
                 </span>
             )}
             {[
@@ -729,26 +982,30 @@ function renderUsername(
                     <span
                         // On non-primary names, allow disabling the effects completely, or just their animation & glow.
                         className={SMYNC(nameClass, {
-                            [gradientClasses]: shouldGradientGlow && shouldAnimateSecondaryNames,
-                            "smyn-effect-container": shouldShowEffect && !ignoreGradients,
-                            [`smyn-effect-${effectType}`]: shouldShowEffect && !ignoreGradients,
-                            "smyn-effect-animated": shouldAnimateEffect && shouldAnimateSecondaryNames
+                            [gradientClasses]: shouldShowGradientGlow && shouldAnimateSecondaryEffects,
                         })}
-                        data-text={shouldGradientGlow && dataText ? dataText : undefined}
-                        data-username-with-effects={needsEffectDataAttr && shouldShowEffect && !ignoreGradients ? name.name : undefined}
+                        data-text={shouldShowGradientGlow && dataText ? dataText : undefined}
                         style={{
-                            ...(ignoreFonts ? { "font-family": "var(--font-primary)", "letter-spacing": "normal" } : {}),
-                            ...(name.style
-                                ? ignoreGradients
-                                    ? name.style.normal.adjusted
-                                    : shouldAnimateGradients && shouldAnimateSecondaryNames && name.style.gradient
-                                        ? name.style.gradient.animated
-                                        : name.style.gradient
-                                            ? name.style.gradient.static.original
-                                            : name.style.normal.adjusted
-                                : {})
+                            ...(ignoreFonts ? { fontFamily: "var(--font-primary)", letterSpacing: "normal" } : {}),
+                            ...getSecondaryNameStyle(
+                                shouldShowDisplayNameStyle ? name.style : null,
+                                shouldShowSecondaryDisplayNameEffect,
+                                ignoreEffects,
+                                shouldAnimatePrimaryGradient && shouldAnimateSecondaryEffects,
+                                shouldShowGradientGlow && shouldAnimateSecondaryEffects,
+                            )
                         }}>
-                        {name.wrapped}</span>
+                        {shouldShowSecondaryDisplayNameEffect && authorDisplayNameStyles
+                            ? <DisplayNameEffectName
+                                name={name.name}
+                                styles={authorDisplayNameStyles}
+                                animate={shouldAnimateSecondaryEffects}
+                                ignoreFont={ignoreFonts}
+                                showStaticEffect={showStaticDisplayNameEffect}
+                                useMessageLayout={isMessage}
+                            />
+                            : name.wrapped}
+                    </span>
                     <span style={affixColor as React.CSSProperties} className={suffixClasses}>
                         {name.suffix}</span>
                 </span>
@@ -761,28 +1018,26 @@ function renderUsername(
 
 const hoveringMessageMap = new Map<string, number>();
 const hoveringRepliesMap = new Map<string, number>();
-const hoveringReactionPopoutSet = new Set<string>();
+let hoverNameRerenderQueued = false;
 
-function handleHoveringMessage(message: any, isHovering: boolean) {
+function handleHoveringMessage(message: any, isHovered: boolean) {
     const messageId = message?.id;
     const repliedId = message?.messageReference?.message_id;
     const groupId = message?.showMeYourNameGroupId ?? "";
 
-    const effectiveIsHovering = settings.store.alwaysShowEffects || isHovering;
-
     useEffect(() => {
-        if (!message) return;
+        if (!message || !isHovered) return;
 
-        if (effectiveIsHovering) {
-            addHoveringMessage(messageId);
-            addHoveringMessage(groupId);
-            addHoveringReply(repliedId);
-        } else {
+        addHoveringMessage(messageId);
+        addHoveringMessage(groupId);
+        addHoveringReply(repliedId);
+
+        return () => {
             removeHoveringMessage(messageId);
             removeHoveringMessage(groupId);
             removeHoveringReply(repliedId);
-        }
-    }, [messageId, groupId, effectiveIsHovering]);
+        };
+    }, [messageId, repliedId, groupId, isHovered]);
 }
 
 function addHoveringMessage(id: string) {
@@ -792,7 +1047,7 @@ function addHoveringMessage(id: string) {
     hoveringMessageMap.set(id, currentCount + 1);
 
     if (currentCount === 0) {
-        settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
+        queueHoverNameRerender();
     }
 }
 
@@ -803,7 +1058,7 @@ function removeHoveringMessage(id: string) {
 
     if (currentCount <= 1) {
         hoveringMessageMap.delete(id);
-        settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
+        queueHoverNameRerender();
     } else {
         hoveringMessageMap.set(id, currentCount - 1);
     }
@@ -816,7 +1071,7 @@ function addHoveringReply(id: string) {
     hoveringRepliesMap.set(id, currentCount + 1);
 
     if (currentCount === 0) {
-        settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
+        queueHoverNameRerender();
     }
 }
 
@@ -827,19 +1082,28 @@ function removeHoveringReply(id: string) {
 
     if (currentCount <= 1) {
         hoveringRepliesMap.delete(id);
-        settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
+        queueHoverNameRerender();
     } else {
         hoveringRepliesMap.set(id, currentCount - 1);
     }
 }
 
-function addHoveringReactionPopout(id: string) {
-    hoveringReactionPopoutSet.add(id);
-    settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
+function useNameHoverState() {
+    return useState(false);
 }
 
-function removeHoveringReactionPopout(id: string) {
-    hoveringReactionPopoutSet.delete(id);
+function queueHoverNameRerender() {
+    if (hoverNameRerenderQueued) return;
+    hoverNameRerenderQueued = true;
+
+    // Wait for name components to restore their settings subscriptions after effect cleanup.
+    queueMicrotask(() => {
+        hoverNameRerenderQueued = false;
+        triggerNameRerender();
+    });
+}
+
+function triggerNameRerender() {
     settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
 }
 
@@ -865,7 +1129,7 @@ function CustomNicknameModal({ modalProps, user }: { modalProps: RenderModalProp
                         }
 
                         await DataStore.set("SMYNCustomNicknames", customNicknames);
-                        settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
+                        triggerNameRerender();
                         modalProps.onClose();
                     }
                 },
@@ -896,7 +1160,7 @@ function CustomNicknameModal({ modalProps, user }: { modalProps: RenderModalProp
                     setValue("");
                     delete customNicknames[user.id];
                     await DataStore.set("SMYNCustomNicknames", customNicknames);
-                    settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
+                    triggerNameRerender();
                 }}
             >
                 Reset SMYN Nickname
@@ -928,141 +1192,176 @@ const userContextPatch: NavContextMenuPatchCallback = (children, { user }) => {
     );
 };
 
+migratePluginSetting("ShowMeYourName", "ignoreEffects", "ignoreGradients");
+migratePluginSetting("ShowMeYourName", "animateEffects", "animateGradients");
+migratePluginSetting("ShowMeYourName", "alwaysAnimateEffects", "alwaysShowEffects");
+
 const settings = definePluginSettings({
     messages: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Show custom name format in messages."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display custom name format in messages."),
     },
     replies: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض تنسيق الاسم المخصص في الردود.", "Show custom name format in replies."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display custom name format in replies."),
     },
     mentions: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض تنسيق الاسم المخصص في الإشارات.", "Show custom name format in mentions."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display custom name format in mentions."),
     },
     typingIndicator: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض أول اسم متاح في تنسيق الاسم المخصص في مؤشر الكتابة.", "Show the first available name in the custom name format in the typing indicator."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display the first available name listed in your custom name format in the typing indicator."),
     },
     memberList: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض أول اسم متاح في تنسيق الاسم المخصص في قائمة الأعضاء وقائمة الرسائل المباشرة وقائمة الأصدقاء.", "Show the first available name in the member list, DM list, and friends list."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display the first available name listed in your custom name format in the members list, DMs list, friends list, and Active Now."),
+    },
+    searchAutocomplete: {
+        type: OptionType.BOOLEAN,
+        default: true,
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display the first available name listed in your custom name format in mention and search autocomplete."),
     },
     profilePopout: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض أول اسم متاح في تنسيق الاسم المخصص في نوافذ الملف الشخصي المنبثقة.", "Show the first available name in profile popouts."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display the first available name listed in your custom name format in profile popouts."),
     },
     voiceChannels: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض أول اسم متاح في تنسيق الاسم المخصص في القنوات الصوتية.", "Show the first available name in voice channels."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display the first available name listed in your custom name format in voice channels."),
     },
     reactions: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("عرض أول اسم متاح في تنسيق الاسم المخصص في تلميحات ردود الفعل والاسم الكامل في نوافذ ردود الفعل المنبثقة.", "Show the first available name in reaction tooltips and the full name in reaction popouts."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display the first available name listed in your custom name format in reaction tooltips, and the full name in reaction popouts."),
+    },
+    styleDirectMessagesList: {
+        type: OptionType.BOOLEAN,
+        default: true,
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Show display name effects on unselected entries without requiring hover. Selected and hovered entries are still styled when disabled."),
+    },
+    styleDirectMessagesMessages: {
+        type: OptionType.BOOLEAN,
+        default: true,
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Show display name effects on message authors without requiring hover. Hovered names are still styled when disabled."),
+    },
+    styleFriendsList: {
+        type: OptionType.BOOLEAN,
+        default: true,
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Show display name effects without requiring hover. Hovered entries are still styled when disabled."),
+    },
+    styleActiveNow: {
+        type: OptionType.BOOLEAN,
+        default: true,
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Show display name effects without requiring hover. Hovered entries are still styled when disabled."),
     },
     discriminators: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إلحاق المُعرِّفات بأسماء مستخدمي البوتات. لم تعد المُعرِّفات مستخدمة للمستخدمين، لكنها لا تزال مستخدمة للبوتات. بشكل افتراضي، يساوي اسم مستخدم البوت الاسم العالمي للمستخدم، لذا يمكن لعدة بوتات أن تتشارك الاسم ذاته. إلحاق المُعرِّفات يجعلها فريدة من جديد.", "Append discriminators to bot usernames. Discriminators are no longer used for users but are still used for bots. By default, a bot's username equals its global name, so multiple bots can share the same name. Appending discriminators makes them unique again."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Append discriminators to usernames for bots. Discriminators were deprecated for users, but are still used for bots. By default, a bot's username is equivalent to a user's global name, therefore multiple bots can have the same username. Appending discriminators makes them unique again."),
     },
     hideDefaultAtSign: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("إخفاء رمز \"@\" الافتراضي قبل الاسم في الإشارات والردود. يُطبَّق فقط إذا كانت إحدى الميزتين مفعّلة.", "Hide the default \"@\" sign before the name in mentions and replies. Only applies if one of these features is enabled."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Hide the default \"@\" symbol before the name in mentions and replies. Only applied if either feature is enabled."),
     },
     truncateAllNamesWithStreamerMode: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("اقتصاص جميع الأسماء وليس أسماء المستخدمين فقط في وضع البث.", "Truncate all names and not just usernames in streamer mode."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Truncate all names, not just usernames, while in Streamer Mode."),
     },
     removeDuplicates: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("إذا كانت أي أسماء متطابقة، فتُحذف تاركةً فقط الأسماء الفريدة.", "If any names are duplicates, remove them leaving only unique names."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "If any of the names are equivalent, remove them, leaving only the unique names."),
     },
     ignoreFonts: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("استخدام الخطوط الافتراضية لـ Discord للأسماء غير الأساسية بصرف النظر عن خط النيترو المخصص للمستخدم.", "Use Discord default fonts for non-primary names regardless of the user's custom Nitro font."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "For the non-primary names, use Discord's default fonts regardless of the user's custom nitro font."),
     },
-    ignoreGradients: {
+    ignoreEffects: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("للأسماء غير الأساسية، إذا كان للدور تدرج لوني والإعداد أدناه مضبوطاً على \"Role+-#\"، يُستخدم اللون الأساسي بدلاً من التدرج الكامل، وإذا كان له تأثير نيترو فيُتجاهل كلياً.", "For non-primary names, if the role has a gradient and the setting below is set to \"Role+-#\", use the primary color instead of the full gradient; if it has a Nitro effect it is ignored entirely.")
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "For non-primary names, use only the primary role color and omit display name effects."),
     },
-    animateGradients: {
+    animateEffects: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("للأسماء غير الأساسية، إذا كان للدور تدرج لوني أو تأثير نيترو فيُحرَّك. يُعطَّل هذا بواسطة \"تجاهل التدرجات\" والحركة المخففة.", "For non-primary names, animate if the role has a gradient or Nitro effect. Disabled by \"Ignore Gradients\" and reduced motion."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Animate role gradients and display name effects on non-primary names. This is disabled by \"Ignore Effects\" and reduced motion."),
+    },
+    alwaysAnimateEffects: {
+        type: OptionType.BOOLEAN,
+        default: false,
+        displayName: "Always Animate Effects",
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Force display name effects to animate when they would already be visible, even without hover."),
+    },
+    gradientGlow: {
+        type: OptionType.BOOLEAN,
+        default: true,
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Add a glow to animated user gradients the same way server role gradients glow."),
     },
     nameSeparator: {
         type: OptionType.STRING,
-        description: t("الفاصل المستخدم بين الأسماء. الافتراضي هو مسافة واحدة.", "The separator used between names. Default is a single space."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "The separator to use between names. The default is a single space."),
         default: " ",
     },
     friendNameOnlyInDirectMessages: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("عرض أسماء الأصدقاء فقط في الرسائل المباشرة وليس في الخوادم.", "Show friend names only in DMs and not in servers."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Only display friend names when in DMs, and not in servers."),
     },
     customNameOnlyInDirectMessages: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("عرض الأسماء المخصصة فقط في الرسائل المباشرة وليس في الخوادم.", "Show custom names only in DMs and not in servers."),
-    },
-    alwaysShowEffects: {
-        type: OptionType.BOOLEAN,
-        default: false,
-        description: t("إظهار التأثيرات دائماً كما لو كنت تحوم بالمؤشر.", "Always show effects as if you are hovering."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Only display custom names when in DMs, and not in servers."),
     },
     includedNames: {
         type: OptionType.STRING,
-        description: t("ترتيب عرض أسماء المستخدمين وأسماء العرض والألقاب وأسماء الأصدقاء والأسماء المخصصة. استخدم العناصر النائبة التالية: {user}، {display}، {nick}، {friend}، {custom}. يمكنك تقديم خيارات أسماء متعددة كبدائل إذا لم يكن أحدها متاحاً بفصلها بفواصل هكذا: {custom, friend, nick}. يمكن أن يكون لكل اسم ما يصل إلى ثلاثة بادئات وثلاثة لاحقات.", "The display order for usernames, display names, nicknames, friend names, and custom names. Use these placeholders: {user}, {display}, {nick}, {friend}, {custom}. Provide multiple name options as fallbacks if one isn't available by separating with commas: {custom, friend, nick}. Each name can have up to three prefixes and three suffixes."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "The order to display usernames, display names, nicknames, friend names, and custom names. Use the following placeholders: {user}, {display}, {nick}, {friend}, {custom}. You can provide multiple name options to use as fallbacks if one is unavailable by separating them with commas as such: {custom, friend, nick}. You can have up to three prefixes and three suffixes per name."),
         default: "{custom, friend, nick} [{display}] (@{user})",
         isValid: validTemplate,
     },
     customNameColor: {
         type: OptionType.STRING,
-        description: t("اللون المستخدم للاسم المخصص الذي عيّنته للمستخدم إذا لم يكن أول اسم معروض. يقبل أي مدخل CSS صالح. استخدم \"Role\" لمتابعة ألوان أعلى دور للمستخدم أو ألوان تأثير نيترو أو لون IRCColors إذا كان مفعّلاً. استخدم \"Role+-#\" لضبط السطوع بهذه النسبة (مثال: \"Role+15\")", "The color used for the custom name you set for the user if it isn't the first name shown. Accepts any valid CSS input. Use \"Role\" to follow the user's highest role colors, Nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust brightness by that amount (e.g. \"Role+15\")."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "The color to use for the custom name you assigned a user if it's not the first displayed. Accepts any valid CSS input. Use \"Role\" to follow the user's top role colors, nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust the brightness by that percentage (ex: \"Role+15\")"),
         default: "Role-25",
         isValid: validColor,
     },
     friendNameColor: {
         type: OptionType.STRING,
-        description: t("اللون المستخدم للقب اسم الصديق إذا لم يكن أول اسم معروض. يقبل أي مدخل CSS صالح. استخدم \"Role\" لمتابعة ألوان أعلى دور للمستخدم أو ألوان تأثير نيترو أو لون IRCColors إذا كان مفعّلاً. استخدم \"Role+-#\" لضبط السطوع بهذه النسبة (مثال: \"Role+15\")", "The color used for the friend name if it isn't the first name shown. Accepts any valid CSS input. Use \"Role\" to follow the user's highest role colors, Nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust brightness by that amount (e.g. \"Role+15\")."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "The color to use for a friend's nickname if it's not the first displayed. Accepts any valid CSS input. Use \"Role\" to follow the user's top role colors, nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust the brightness by that percentage (ex: \"Role+15\")"),
         default: "Role-25",
         isValid: validColor,
     },
     nicknameColor: {
         type: OptionType.STRING,
-        description: t("اللون المستخدم للقب إذا لم يكن أول اسم معروض. يقبل أي مدخل CSS صالح. استخدم \"Role\" لمتابعة ألوان أعلى دور للمستخدم أو ألوان تأثير نيترو أو لون IRCColors إذا كان مفعّلاً. استخدم \"Role+-#\" لضبط السطوع بهذه النسبة (مثال: \"Role+15\")", "The color used for the nickname if it isn't the first name shown. Accepts any valid CSS input. Use \"Role\" to follow the user's highest role colors, Nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust brightness by that amount (e.g. \"Role+15\")."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "The color to use for the nickname if it's not the first displayed. Accepts any valid CSS input. Use \"Role\" to follow the user's top role colors, nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust the brightness by that percentage (ex: \"Role+15\")"),
         default: "Role-25",
         isValid: validColor,
     },
     displayNameColor: {
         type: OptionType.STRING,
-        description: t("اللون المستخدم لاسم العرض إذا لم يكن أول اسم معروض. يقبل أي مدخل CSS صالح. استخدم \"Role\" لمتابعة ألوان أعلى دور للمستخدم أو ألوان تأثير نيترو أو لون IRCColors إذا كان مفعّلاً. استخدم \"Role+-#\" لضبط السطوع بهذه النسبة (مثال: \"Role+15\")", "The color used for the display name if it isn't the first name shown. Accepts any valid CSS input. Use \"Role\" to follow the user's highest role colors, Nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust brightness by that amount (e.g. \"Role+15\")."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "The color to use for the display name if it's not the first displayed. Accepts any valid CSS input. Use \"Role\" to follow the user's top role colors, nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust the brightness by that percentage (ex: \"Role+15\")"),
         default: "Role-25",
         isValid: validColor,
     },
     usernameColor: {
         type: OptionType.STRING,
-        description: t("اللون المستخدم لاسم المستخدم إذا لم يكن أول اسم معروض. يقبل أي مدخل CSS صالح. استخدم \"Role\" لمتابعة ألوان أعلى دور للمستخدم أو ألوان تأثير نيترو أو لون IRCColors إذا كان مفعّلاً. استخدم \"Role+-#\" لضبط السطوع بهذه النسبة (مثال: \"Role+15\")", "The color used for the username if it isn't the first name shown. Accepts any valid CSS input. Use \"Role\" to follow the user's highest role colors, Nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust brightness by that amount (e.g. \"Role+15\")."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "The color to use for the username if it's not the first displayed. Accepts any valid CSS input. Use \"Role\" to follow the user's top role colors, nitro effect colors, or IRCColors color if enabled. Use \"Role+-#\" to adjust the brightness by that percentage (ex: \"Role+15\")"),
         default: "Role-25",
         isValid: validColor,
     },
     triggerNameRerender: {
         type: OptionType.BOOLEAN,
-        description: t("تشغيل إعادة رسم الأسماء عبر تبديل هذا الإعداد.", "Trigger name re-render by toggling this setting."),
+        description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Trigger a name rerender by toggling this setting."),
         default: false,
         hidden: true
     },
@@ -1070,17 +1369,16 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "ShowMeYourName",
-    get description() { return t("يعرض اسم المستخدم الأصلي بجانب اللقب", "Shows the original username next to the nickname"); },
-    authors: [EquicordDevs.Etorix, Devs.Rini, Devs.TheKodeToad, Devs.sadan, Devs.prism],
+    description: t("اعرض تنسيق الاسم المخصص في الرسائل.", "Display any permutation of custom nicknames, friend nicknames, server nicknames, display names, and usernames in chat."),
+    authors: [EquicordDevs.Etorix, Devs.Rini, Devs.TheKodeToad, Devs.sadan, Devs.prism, EquicordDevs.penguinwokrs],
     tags: ["Appearance", "Customisation"],
     searchTerms: ["SMYN", "Nicknames", "Custom Nicknames"],
     isModified: true,
     settings,
 
-    UserStore,
-
     patches: [
         {
+            // Replace message and reply names and expose their hover context.
             find: '="SYSTEM_TAG"',
             group: true,
             replacement: [
@@ -1090,7 +1388,7 @@ export default definePlugin({
                     replace: "$3$self.getMessageNameElement({...arguments[0],colorString:$1,colorStrings:$2})??($4),\"data-text\":$self.getMessageNameText(arguments[0])??($5)"
                 },
                 {
-                    // Pass the message object to the should-animate checker.
+                    // Expose the message object to SMYN's message-hover patch.
                     match: /(\(\{)(shouldSubscribe)/,
                     replace: "$1message:arguments[0].message,$2"
                 }
@@ -1105,56 +1403,141 @@ export default definePlugin({
             },
         },
         {
-            // Replace names in DMs list.
+            // Replace names and preserve display name styles in the DMs list.
             find: "ImpressionNames.DM_LIST_RIGHT_CLICK_MENU_SHOWN",
-            replacement: {
-                match: /(?<=getMentionCount\(\i.id\)>0\),\i=)/,
-                replace: "$self.getTypingMemberListProfilesReactionsVoiceNameText({...arguments[0],type:\"membersList\"})??"
-            },
+            group: true,
+            replacement: [
+                {
+                    // Replace the displayed DM name.
+                    match: /(?<=getMentionCount\(\i.id\)>0\),\i=)/,
+                    replace: "$self.getTypingMemberListProfilesReactionsVoiceNameText({...arguments[0],type:\"membersList\"})??"
+                },
+                {
+                    // Keep fonts at rest and gate persistent effects behind the location setting.
+                    match: /(?<=userName:\i,)displayNameStyles:(\i)\?\.displayNameStyles,effectDisplayType:(\i\|\|\i\|\|\i)\?\i\.\i\.ANIMATED:\i\.\i\.PLAIN,loop:\i(?=,boldFontOpacity:)/,
+                    replace: "displayNameStyles:$1?.displayNameStyles,effectDisplayType:$self.getDisplayNameEffectDisplayType($2,$self.settings.store.styleDirectMessagesList),textClassName:$self.getDisplayNameEffectClassName($1?.displayNameStyles,$self.getDisplayNameEffectDisplayType($2,$self.settings.store.styleDirectMessagesList)),loop:$self.shouldAnimateNameEffects($2,$self.settings.store.styleDirectMessagesList)"
+                }
+            ],
         },
         {
             // Replace names in the friends list.
             find: "hasUniqueUsername()}),usernameClass",
-            replacement: {
-                match: /(?<=nick:)(\i)/,
-                replace: "$self.getTypingMemberListProfilesReactionsVoiceNameText({user:arguments[0].user,type:\"membersList\"})??$1"
-            },
+            group: true,
+            replacement: [
+                {
+                    // Pass the row hover state to Discord's native display-name component.
+                    match: /(?<=\(0,\i\.jsx\)\(\i\.\i,\{user:\i,nick:\i,)(?=botClass:)/,
+                    replace: "displayNameStylesType:$self.getDisplayNameEffectDisplayType(arguments[0].hovered,$self.settings.store.styleFriendsList),"
+                },
+                {
+                    // Replace the displayed friend name.
+                    match: /(?<=nick:)(\i)/,
+                    replace: "$self.getTypingMemberListProfilesReactionsVoiceNameText({user:arguments[0].user,type:\"membersList\"})??$1"
+                }
+            ],
         },
         {
-            // Don't block name style in friends list just
-            // because the name is the same as the username.
-            find: "location:\"DiscordTag\"});",
-            replacement: {
-                match: /(?<=,forceUsername:(\i),.*?displayNameStyles:)\i!==\i\?(\i.displayNameStyles):null/,
-                replace: "!$1?$2:null"
-            },
+            // Set and expose Discord's existing friends-row hover state.
+            find: "handleMouseEnter=()=>{let{isFocused:",
+            group: true,
+            replacement: [
+                {
+                    // Treat pointer entry as hover even when the row does not have keyboard focus.
+                    match: /(?<=handleMouseEnter=\(\)=>\{let\{isFocused:\i,isActive:\i,onOtherHover:\i}=this.props,\{isContextMenuActive:\i}=this.state;this.setState\(\{hovered:)\i(?=}\),)/,
+                    replace: "!0"
+                },
+                {
+                    // Mark the active gradient row so its native glow can animate without :has().
+                    match: /(?<=let\{role:\i,\.\.\.\i\}=\i,)(\i)=(\i\(\)\(\i,\i\.\i,null!=\i\?\{\[\i\]:\i\|\|\i\}:null,\{\[\i\.\i\]:\i\|\|\i\}\))(?=;return null!=\i\?)/,
+                    replace: "$1=$self.getNativeGradientGlowOverflowClassName(this.props.user.displayNameStyles,$self.getDisplayNameEffectDisplayType(this.state.hovered||this.props.isActive||this.state.isContextMenuActive,$self.settings.store.styleFriendsList),$2)"
+                }
+            ],
+        },
+        {
+            // Preserve display name styles when SMYN replaces the friends-list name.
+            find: 'location:"DiscordTag"})',
+            group: true,
+            replacement: [
+                {
+                    // Keep the user's display name styles when SMYN supplies the name.
+                    match: /(?<=showStreamerModeTooltip:\i&&\i\.\i\.isNameConcealed\(e\),displayNameStyles:)\i!==\i\?(\i\.displayNameStyles):null/,
+                    replace: "!arguments[0].forceUsername?$1:null"
+                },
+                {
+                    // Render native display name effects statically before hover.
+                    match: /(?<=displayNameStylesType:\i=\i\.\i\.)PLAIN(?=,\.\.\.\i}=e)/,
+                    replace: "STATIC"
+                },
+                {
+                    // Attach SMYN's effect-specific classes.
+                    match: /(?<=userName:\i,displayNameStyles:(\i),effectDisplayType:(\i))(?=}\):\i)/,
+                    replace: ",textClassName:$self.getDisplayNameEffectClassName($1,$2)"
+                }
+            ],
+        },
+        {
+            find: ".NOW_PLAYING_ITEM_GAME_SECTION)",
+            group: true,
+            replacement: [
+                {
+                    // Replace the card title and apply its propagated hover state.
+                    match: /(?<=\.Header,\{priorityUser:(\i),guildId:(\i)\?\.id,title:)(\i)(?=,subtitle:.{0,200}?displayNameFont:1===\i\.length)/,
+                    replace: "$self.getActiveNowNameElement({user:$1.user,guildId:$2?.id,isHovered:arguments[0].smynHovered})??$3"
+                },
+                {
+                    // Add local hover state to each Active Now card.
+                    match: /(hasStaffQuestActivityPanelOverride:\i}=\i,\i=(\i)\.useRef\(null\),\[\i,\i\]=\2\.useState\(null\))/,
+                    replace: "$1,[smynHovered,setSmynHovered]=$2.useState(!1)"
+                },
+                {
+                    // Pass the card hover state to its title renderer.
+                    match: /(?<=\(0,\i\.jsx\)\(\i,\{party:\i,onUserContextMenu:\i,quest:\i)(?=}\))/,
+                    replace: ",smynHovered"
+                },
+                {
+                    // Update local hover state while preserving Discord's handlers.
+                    match: /(?<=\{\.\.\.(\i),ref:\i,)onMouseEnter:(\i)(?=,"aria-haspopup":"menu",className:)/,
+                    replace: "onMouseEnter:smynEvent=>{$2(smynEvent);setSmynHovered(!0)},onMouseLeave:smynEvent=>{$1.onMouseLeave?.(smynEvent);setSmynHovered(!1)}"
+                }
+            ],
         },
         {
             // Replace name in solo DM title bar and tooltip.
             find: "channel.isSystemDM(),",
             replacement: {
-                match: /(?<=length>0,)(\i=)(.{0,280}?"aria-label":)(\i.\i.getName\(\i\).{0,400}?text:)/,
-                replace: "smynName=arguments[0].channel.recipients.length===1?$self.getTypingMemberListProfilesReactionsVoiceNameText({user:$self.UserStore.getUser(arguments[0].channel.recipients[0]),type:\"profilesPopout\"})??null:null,$1smynName??$2smynName??$3smynName??"
+                match: /(?<=(\i\.\i\.getUser).{650,750}length>0,\i=\i&&null!=\i&&!\i,)(\i=)(.{0,125}?"aria-label":)(\i.\i.getName\(\i\).{0,1700}?text:)(?=\i,position)/,
+                replace: "smynName=arguments[0].channel.recipients.length===1?$self.getTypingMemberListProfilesReactionsVoiceNameText({user:$1(arguments[0].channel.recipients[0]),type:\"profilesPopout\"})??null:null,$2smynName??$3smynName??$4smynName??"
             },
         },
         {
-            // Track hovering on messages to animate gradients.
-            // Attach the group ID to their messages to allow animating gradients within a group.
+            // Track message hover to animate display name effects.
+            // Attach the group ID so every name in a grouped message animates together.
             find: "CUSTOM_GIFT?\"\":",
+            group: true,
             replacement: [
                 {
-                    match: /(hasHovered:\i,isHovered:(\i).{0,2000})(let \i=\i.id===\i,\i=)/,
-                    replace: "$1arguments[0].message.showMeYourNameGroupId=!!arguments[0].groupId?`g-${arguments[0].groupId}`:null;$self.handleHoveringMessage(arguments[0].message,$2);$3",
+                    match: /(handleMouseEnter:(\i),handleMouseLeave:(\i),hasHovered:\i,isHovered:(\i).{0,2000})(let \i=\i.id===\i)/,
+                    replace: "$1const smynMessageHoverProps={onMouseMove:$2,onMouseLeave:$3};arguments[0].message.showMeYourNameGroupId=!!arguments[0].groupId?`g-${arguments[0].groupId}`:null;$self.handleHoveringMessage(arguments[0].message,$4);$5",
+                },
+                {
+                    // Include fractional message boundaries in the shared animation hover state.
+                    match: /("li",\{id:\i,)/,
+                    replace: "$1...smynMessageHoverProps,",
+                },
+                {
+                    match: /onMouseMove:\i,onMouseLeave:\i,(?=hasThread:)/,
+                    replace: "",
                 },
             ],
         },
         {
             // Replace names in mentions.
             find: ".USER_MENTION)",
+            group: true,
             replacement: [
                 {
-                    match: /(let \i=\i=>\(0,)/,
-                    replace: "const showMeYourNameMention=$self.getMentionNameElement(arguments[0]);$1"
+                    match: /(?=function \i\(\i\){return\(0)/,
+                    replace: "const showMeYourNameMention=$self.getMentionNameElement(arguments[0]);"
                 },
                 {
                     match: /(?<=onContextMenu:\i,\.\.\.\i,children:)/,
@@ -1213,18 +1596,24 @@ export default definePlugin({
             }
         },
         {
+            // Replace reaction-popout names and track hover per reactor row.
             find: ".MESSAGE,userId:",
             group: true,
             replacement: [
                 {
-                    // Track hovering over reaction popouts.
+                    // Add local hover state to each reactor row.
+                    match: /(function \i\(\i\)\{let\{emoji:\i,user:\i,message:\i,channel:\i,guildId:\i,reactionType:\i,onRemoveReactor:\i\}=\i,)/,
+                    replace: "$1[smynHovered,setSmynHovered]=$self.useNameHoverState(),"
+                },
+                {
+                    // Update hover state from the full reactor row.
                     match: /(?<=\(0,\i.\i\)\(\i.\i,{className:\i.\i,)(?=(?:align:\i\.\i\.\i\.CENTER|onContextMenu:\i=>))/g,
-                    replace: "onMouseEnter:()=>{$self.addHoveringReactionPopout(arguments[0].user.id)},onMouseLeave:()=>{$self.removeHoveringReactionPopout(arguments[0].user.id)},"
+                    replace: "onMouseEnter:()=>setSmynHovered(!0),onMouseLeave:()=>setSmynHovered(!1),"
                 },
                 {
                     // Replace names in reaction popouts.
                     match: /(?<=Child,{className:\i.\i,children:)/g,
-                    replace: "($self.getTypingMemberListProfilesReactionsVoiceNameElement({user:arguments[0].user,guildId:arguments[0].guildId,type:\"reactionsPopout\"}))??"
+                    replace: "($self.getTypingMemberListProfilesReactionsVoiceNameElement({user:arguments[0].user,guildId:arguments[0].guildId,type:\"reactionsPopout\",isHovered:smynHovered}))??"
                 }
             ]
         },
@@ -1234,6 +1623,56 @@ export default definePlugin({
             replacement: {
                 match: /(serverDeaf:\i,)nick:(\i)/,
                 replace: "$1showMeYourNameVoice:$2=$self.getTypingMemberListProfilesReactionsVoiceNameText({user:arguments[0].user,guildId:arguments[0].channel.guild_id,type:\"voiceChannel\"})??(arguments[0].nick)"
+            }
+        },
+        {
+            // Allow custom names to be considered in the mention auto complete.
+            find: "queryGuildMentionResults(",
+            group: true,
+            replacement: [
+                {
+                    // Rank a leading match the same as friend names, global names, nicknames, and usernames.
+                    match: /\i&&\i===(\i)\.id\|\|\i\.substring\(0,(\i)\.length\)===\2\|\|/,
+                    replace: "$&$self.matchableCustomName($1.id).startsWith($2)||"
+                },
+                {
+                    // Rank a looser match using the same matcher and tie breaker as friend names, global names, nicknames, and usernames.
+                    match: /\i<50&&\((\i)\(\)\((\i),\i\).{0,120}?(?=\)&&\(\i\.push\(\{type:\i\.\i\.\i,record:(\i),)/,
+                    replace: "$&||$1()($2,$self.matchableCustomName($3.id))"
+                }
+            ]
+        },
+        {
+            // Allow custom names to be considered in the search autocomplete by
+            // inserting custom names into the results and re-sorting them by rank.
+            find: '="SearchAutocompleteStore"',
+            replacement: {
+                match: /(?<=&&!\i\)\i=)\i\(\i\)\.results/,
+                replace: "$self.addCustomNameResults($&,arguments[0])"
+            }
+        },
+        {
+            // Replace names in the search filter suggestions.
+            find: "hasOtherSearchFiltersVisible",
+            replacement: {
+                match: /(\i)=(\i\.\i\.useName\((\i),\i,(\i)\))/,
+                replace: '$1=$self.getTypingMemberListProfilesReactionsVoiceNameText({user:$4,guildId:$3,type:"searchAutocomplete"})??$2'
+            }
+        },
+        {
+            // Replace names in the popup modal search filter suggestions.
+            find: "selectionMode:\"single\",formatOption",
+            replacement: {
+                match: /(?<=trailing:\i}},options:)(\i)(,placeholder)/,
+                replace: "$self.wrapFilterResults($1)$2"
+            }
+        },
+        {
+            // Replace names in the mention autocomplete.
+            find: "#{intl::COMMANDS_OPTIONAL_COUNT}",
+            replacement: {
+                match: /(\i\?\?\i\?\?\i\.\i\.getName\(\i\))/,
+                replace: '$self.getTypingMemberListProfilesReactionsVoiceNameText({user:this.props.user,guildId:this.props.guildId,type:"searchAutocomplete"})??$1'
             }
         }
     ],
@@ -1265,36 +1704,29 @@ export default definePlugin({
     },
 
     flux: {
-        RELATIONSHIP_UPDATE(data) {
-            // Allows rerendering when changing friend names.
-            settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
-        },
-
-        RUNNING_STREAMER_TOOLS_CHANGE(data) {
-            // Allows rerendering when toggling streamer mode.
-            settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
-        },
-
-        ACCESSIBILITY_SYSTEM_PREFERS_REDUCED_MOTION_CHANGED(data) {
-            // Allows rerendering when toggling reduced motion.
-            settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
-        },
-
-        ACCESSIBILITY_SET_PREFERS_REDUCED_MOTION(data) {
-            // Allows rerendering when toggling reduced motion.
-            settings.store.triggerNameRerender = !settings.store.triggerNameRerender;
-        }
+        RELATIONSHIP_UPDATE: triggerNameRerender,
+        RUNNING_STREAMER_TOOLS_CHANGE: triggerNameRerender,
+        ACCESSIBILITY_SET_DISPLAY_NAME_STYLES_ENABLED: triggerNameRerender,
+        ACCESSIBILITY_SYSTEM_PREFERS_REDUCED_MOTION_CHANGED: triggerNameRerender,
+        ACCESSIBILITY_SET_PREFERS_REDUCED_MOTION: triggerNameRerender,
     },
 
     addHoveringMessage,
     removeHoveringMessage,
     handleHoveringMessage,
-    addHoveringReactionPopout,
-    removeHoveringReactionPopout,
+    useNameHoverState,
     getMessageName,
     getMessageNameText,
     getMessageNameElement,
     getMentionNameElement,
+    getActiveNowNameElement,
+    getDisplayNameEffectClassName,
+    getDisplayNameEffectDisplayType,
+    getNativeGradientGlowOverflowClassName,
+    shouldAnimateNameEffects,
     getTypingMemberListProfilesReactionsVoiceNameText,
-    getTypingMemberListProfilesReactionsVoiceNameElement
+    getTypingMemberListProfilesReactionsVoiceNameElement,
+    matchableCustomName,
+    addCustomNameResults,
+    wrapFilterResults,
 });

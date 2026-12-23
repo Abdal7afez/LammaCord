@@ -39,6 +39,7 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }) => 
             id="ec-trans"
             label="Translate"
             icon={Icon}
+            leadingAccessory={{ type: "icon", icon: Icon }}
             action={() => handleTranslate(message)}
         />
     ));
@@ -46,7 +47,7 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }) => 
 
 export default definePlugin({
     name: "Translate+",
-    get description() { return t("إضافة ترجمة Vencord مع دعم اللغات الفنية!", "Vencord translate plugin with support for conlang languages!"); },
+    description: t("إضافة ترجمة Vencord مع دعم اللغات الفنية!", "Vencord's translate plugin but with support for artistic languages!"),
     dependencies: ["MessageAccessoriesAPI", "MessagePopoverAPI"],
     tags: ["Chat", "Utility"],
     authors: [Devs.Ven, EquicordDevs.Prince527],

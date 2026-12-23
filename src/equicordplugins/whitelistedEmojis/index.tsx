@@ -9,12 +9,13 @@ import "./style.css";
 import { addContextMenuPatch, NavContextMenuPatchCallback, removeContextMenuPatch } from "@api/ContextMenu";
 import { DataStore } from "@api/index";
 import { definePluginSettings } from "@api/Settings";
-import { EquicordDevs } from "@utils/constants";
+import { Button } from "@components/Button";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { chooseFile, saveFile } from "@utils/web";
-import { CustomEmoji, UnicodeEmoji } from "@vencord/discord-types";
-import { Alerts, Button, EmojiStore, GuildStore, IconUtils, Menu, Toasts, useEffect, useState } from "@webpack/common";
+import { CustomEmoji, ToastVariant, UnicodeEmoji } from "@vencord/discord-types";
+import { Alerts, EmojiStore, GuildStore, IconUtils, Menu, showToast as originalShowToast, useEffect, useState } from "@webpack/common";
 import { JSX } from "react";
 
 import { ContextMenuEmoji, SavedEmoji, Target } from "./types";
@@ -74,14 +75,9 @@ function buildSaveData(item: ContextMenuEmoji): SavedEmoji {
     return saveData;
 }
 
-function showToast(message: string, type = Toasts.Type.SUCCESS) {
+function showToast(text: string, variant: ToastVariant = "success") {
     if (settings.store.disableToasts) return;
-    Toasts.show({
-        message,
-        type,
-        id: Toasts.genId(),
-        options: { duration: 3000, position: Toasts.Position.BOTTOM }
-    });
+    originalShowToast({ text, variant, duration: 3000, position: "bottom" });
 }
 
 function addBulkToAllowedList(items: ContextMenuEmoji[]) {
@@ -105,7 +101,7 @@ function removeBulkFromAllowedList(items: ContextMenuEmoji[]) {
 function addToAllowedList(item: ContextMenuEmoji) {
     return withWriteLock(async () => {
         if (itemAlreadyInList(item)) {
-            showToast(`"${item.name}" is already in the list`, Toasts.Type.FAILURE);
+            showToast(`"${item.name}" is already in the list`, "critical");
             return;
         }
 
@@ -117,7 +113,7 @@ function addToAllowedList(item: ContextMenuEmoji) {
 function removeFromAllowedList(item: ContextMenuEmoji) {
     return withWriteLock(async () => {
         if (!itemAlreadyInList(item)) {
-            showToast(`"${item.name}" is not in the list`, Toasts.Type.FAILURE);
+            showToast(`"${item.name}" is not in the list`, "critical");
             return;
         }
 
@@ -239,7 +235,6 @@ const WhiteListedEmojisComponent = (): JSX.Element => {
                         <Button
                             className="remove-all-button"
                             size="small"
-                            look="outlined"
                             color="red"
                             onClick={() => handleRemoveAllEmojis(guildId)}
                         >
@@ -263,7 +258,6 @@ const WhiteListedEmojisComponent = (): JSX.Element => {
                                     <Button
                                         className="remove-button"
                                         size="small"
-                                        look="outlined"
                                         color="red"
                                         onClick={() => handleRemoveEmoji(emoji)}
                                     >
@@ -324,56 +318,56 @@ const importEmojis = (data: string) => withWriteLock(async () => {
             await setAllowedList(parsed.emojis);
             showToast("Successfully imported emojis");
         } else {
-            showToast("Invalid JSON data", Toasts.Type.FAILURE);
+            showToast("Invalid JSON data", "critical");
         }
     } catch (err) {
-        showToast(`Failed to import emojis: ${err}`, Toasts.Type.FAILURE);
+        showToast(`Failed to import emojis: ${err}`, "critical");
     }
 });
 
 const resetEmojis = () => withWriteLock(async () => {
     await setAllowedList([]);
-    showToast("Reset emojis");
+    showToast(t("إعادة تعيين الإيموجي", "Reset emojis"));
 });
 
 const settings = definePluginSettings({
     defaultEmojis: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Hide default emojis from autocomplete except those added to the whitelist"),
+        description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Hide default Unicode emojis from the autocomplete unless whitelisted."),
         default: true
     },
     serverEmojis: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء الإيموجي المخصصة للسيرفر من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء.", "Hide server-specific emojis from autocomplete except those added to the whitelist."),
+        description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Hide custom server emojis from the autocomplete unless whitelisted."),
         default: true
     },
     disableToasts: {
         type: OptionType.BOOLEAN,
-        description: t("لا تعرض إشعارات منبثقة عند إضافة الإيموجي أو إزالتها.", "Don't show toast notifications when adding or removing emojis."),
+        description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Don't show toasts when adding or removing emojis."),
         default: false
     },
     whiteListedEmojis: {
         type: OptionType.COMPONENT,
-        description: t("الإيموجي في القائمة البيضاء", "Whitelisted emojis"),
+        description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Whitelisted Emojis"),
         component: WhiteListedEmojisComponent
     },
     exportEmojis: {
         type: OptionType.COMPONENT,
-        description: t("تصدير الإيموجي", "Export emojis"),
+        description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Export Emojis"),
         component: () => (
             <Button onClick={exportEmojis}>Export Emojis</Button>
         )
     },
     importEmojis: {
         type: OptionType.COMPONENT,
-        description: t("استيراد الإيموجي", "Import emojis"),
+        description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Import Emojis"),
         component: () => (
             <Button onClick={() =>
                 Alerts.show({
                     title: "Are you sure?",
                     body: "This will overwrite your current whitelist.",
                     confirmText: "Import",
-                    confirmColor: Button.Colors.RED,
+                    confirmColor: "danger",
                     cancelText: "Cancel",
                     onConfirm: uploadEmojis
                 })}>
@@ -383,14 +377,14 @@ const settings = definePluginSettings({
     },
     resetEmojis: {
         type: OptionType.COMPONENT,
-        description: t("إعادة تعيين الإيموجي", "Reset emojis"),
+        description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Reset Emojis"),
         component: () => (
             <Button onClick={() =>
                 Alerts.show({
                     title: "Are you sure?",
                     body: "This will remove all emojis from your whitelist.",
                     confirmText: "Reset",
-                    confirmColor: Button.Colors.RED,
+                    confirmColor: "danger",
                     cancelText: "Cancel",
                     onConfirm: resetEmojis
                 })}>
@@ -402,9 +396,9 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "WhitelistedEmojis",
-    get description() { return t("يضيف القدرة على تعطيل جميع الإيموجي في الرسائل إلا ما أُدرج في القائمة البيضاء.", "Adds the ability to disable all emojis in messages except those in the whitelist."); },
+    description: t("إخفاء الإيموجي الافتراضية من الإكمال التلقائي إلا ما أُضيف للقائمة البيضاء", "Adds the ability to disable all message emojis except for a whitelisted set."),
     tags: ["Chat", "Emotes"],
-    authors: [EquicordDevs.creations],
+    authors: [Devs.creations],
     patches: [
         {
             find: "queryEmojiResults({query:",

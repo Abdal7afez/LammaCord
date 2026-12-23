@@ -21,13 +21,13 @@ import "./style.css";
 import { definePluginSettings } from "@api/Settings";
 import { getUserSettingLazy } from "@api/UserSettings";
 import ErrorBoundary from "@components/ErrorBoundary";
-import { EquicordDevs } from "@utils/constants";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { proxyLazy } from "@utils/lazy";
 import { useForceUpdater } from "@utils/react";
 import definePlugin, { OptionType, StartAt } from "@utils/types";
 import { extractAndLoadChunksLazy, findComponentByCodeLazy, findModuleId, wreq } from "@webpack";
-import { Menu, openModalLazy,OverridePremiumTypeStore, Toasts } from "@webpack/common";
+import { Menu, openModalLazy, OverridePremiumTypeStore, showToast } from "@webpack/common";
 
 interface Emoji {
     animated: boolean;
@@ -92,6 +92,10 @@ const StatusSubMenuComponent = () => {
                             ? () => <EmojiComponent emoji={status.emojiInfo} animate={false} hideTooltip={false} />
                             : undefined
                         }
+                        leadingAccessory={status.emojiInfo != null
+                            ? { type: "icon", icon: () => <EmojiComponent emoji={status.emojiInfo} animate={false} hideTooltip={false} /> }
+                            : undefined
+                        }
                         disabled={status.emojiInfo?.id != null && premiumType === 0}
                     >
                         <Menu.MenuItem
@@ -114,7 +118,7 @@ const StatusSubMenuComponent = () => {
 const settings = definePluginSettings({
     StatusPresets: {
         type: OptionType.COMPONENT,
-        description: t("الإعدادات المسبقة للحالة", "Status presets"),
+        description: t("الإعدادات المسبقة للحالة", "Status Presets"),
         component: () => <></>,
         default: {}
     }
@@ -122,9 +126,9 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "StatusPresets",
-    get description() { return t("يتيح لك حفظ حالاتك وتطبيقها لاحقاً", "Allows you to save and apply your statuses later"); },
+    description: t("الإعدادات المسبقة للحالة", "Allows you to remember your statuses and set them later"),
     tags: ["Activity", "Utility"],
-    authors: [EquicordDevs.iamme],
+    authors: [Devs.iamme],
     settings,
     dependencies: ["UserSettingsAPI"],
     patches: [
@@ -138,8 +142,15 @@ export default definePlugin({
         {
             find: "#{intl::STATUS_MENU_LABEL}",
             replacement: {
-                match: /(,\{onClose:\i,popoutContainerRef:\i\}\))\]/,
-                replace: "$1,$self.render()]"
+                match: /\}\)\}\),.{0,100}children:\[\i,\i,\i/,
+                replace: "$&,$self.render()"
+            }
+        },
+        {
+            find: "#{intl::STATUS_MENU_LABEL}",
+            replacement: {
+                match: /\.TAKE_ACTION\),\i\(\)\},ref:\i\}\),\i,\i,\i,\i/,
+                replace: "$&,$self.render()"
             }
         },
         {
@@ -186,11 +197,7 @@ export default definePlugin({
             style: { marginLeft: "20px" },
             onClick: () => {
                 settings.store.StatusPresets[status.text] = status;
-                Toasts.show({
-                    message: "Successfully Saved Status",
-                    type: Toasts.Type.SUCCESS,
-                    id: Toasts.genId()
-                });
+                showToast({ text: "Successfully Saved Status", variant: "success" });
             }
         };
     },

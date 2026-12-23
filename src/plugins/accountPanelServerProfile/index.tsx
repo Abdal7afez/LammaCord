@@ -22,8 +22,7 @@ interface UserProfileProps {
     originalRenderPopout: () => React.ReactNode;
 }
 
-const UserProfile = findComponentByCodeLazy(".POPOUT,user");
-
+const UserProfile = findComponentByCodeLazy(".isNonUserBot()?", ",onClickContainer:");
 let openAlternatePopout = false;
 let accountPanelRef: React.RefObject<HTMLDivElement | null> = { current: null };
 
@@ -63,14 +62,14 @@ const AccountPanelContextMenu = ErrorBoundary.wrap(() => {
 const settings = definePluginSettings({
     prioritizeServerProfile: {
         type: OptionType.BOOLEAN,
-        description: t("إعطاء الأولوية لملف سيرفر عند النقر بزر الفأرة الأيسر على لوحة حسابك", "Prioritize server profile when left-clicking your account panel"),
+        description: t("إعطاء الأولوية لملف سيرفر عند النقر بزر الفأرة الأيسر على لوحة حسابك", "Prioritize Server Profile when left clicking your account panel"),
         default: false
     }
 });
 
 export default definePlugin({
     name: "AccountPanelServerProfile",
-    get description() { return t("يعرض ملف تعريف الخادم بدلاً من الملف الشخصي العام عند النقر على لوحة الحساب", "Shows the server profile instead of the global profile when clicking your account panel"); },
+    description: t("إعطاء الأولوية لملف سيرفر عند النقر بزر الفأرة الأيسر على لوحة حسابك", "Right click your account panel in the bottom left to view your profile in the current server"),
     tags: ["Appearance", "Servers"],
     authors: [Devs.Nuckyz, Devs.relitrix],
     settings,

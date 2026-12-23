@@ -16,26 +16,26 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { Button } from "@components/Button";
+import { Button, ButtonProps } from "@components/Button";
 import { Heart } from "@components/Heart";
 import { OpenExternalIcon } from "@components/Icons";
 import { openInviteModal } from "@utils/discord";
-import { ButtonProps } from "@vencord/discord-types";
 import { showToast } from "@webpack/common";
 
 export function DonateButton({
-    equicord = false,
+    equicord: _equicord = false,
     link: customLink,
     className,
+    variant = "none",
     ...props
 }: Partial<ButtonProps> & { equicord?: boolean; link?: string; }) {
-    const link = customLink || (equicord ? "https://ko-fi.com/loststr" : "https://github.com/sponsors/Vendicated");
+    const link = customLink || "https://paypal.me/AbdalhafezAhmed";
     return (
         <Button
-            {...props}
-            variant="none"
             size="medium"
             type="button"
+            variant={variant}
+            {...props}
             onClick={() => VencordNative.native.openExternal(link)}
             className={className || "vc-donate-button"}
         >
@@ -47,18 +47,19 @@ export function DonateButton({
 
 export function InviteButton({
     className,
+    variant = "none",
     ...props
 }: Partial<ButtonProps>) {
     return (
         <Button
-            {...props}
-            variant="none"
             size="medium"
             type="button"
+            variant={variant}
+            {...props}
             onClick={async e => {
                 e.preventDefault();
                 openInviteModal("QamdqDNEDa").catch(() =>
-                    showToast("Invalid or expired invite"),
+                    showToast({ text: "Invalid or expired invite" }),
                 );
             }}
             className={className || "vc-donate-button"}
@@ -71,15 +72,16 @@ export function InviteButton({
 
 export function TranslateButton({
     className,
+    variant = "none",
     ...props
 }: Partial<ButtonProps>) {
     const link = "https://weblate.equicord.org/projects/equicord/";
     return (
         <Button
-            {...props}
-            variant="none"
             size="medium"
             type="button"
+            variant={variant}
+            {...props}
             onClick={() => VencordNative.native.openExternal(link)}
             className={className || "vc-translate-button"}
         >

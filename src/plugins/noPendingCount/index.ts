@@ -20,26 +20,24 @@ import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
-import { findByPropsLazy } from "@webpack";
-
-const MessageRequestStore = findByPropsLazy("getMessageRequestsCount");
+import { MessageRequestStore } from "@webpack/common";
 
 const settings = definePluginSettings({
     hideFriendRequestsCount: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء عداد طلبات الصداقة الواردة", "Hide the incoming friend request count"),
+        description: t("إخفاء عداد طلبات الصداقة الواردة", "Hide incoming friend requests count"),
         default: true,
         restartNeeded: true
     },
     hideMessageRequestsCount: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء عداد طلبات الرسائل", "Hide the message requests count"),
+        description: t("إخفاء عداد طلبات الصداقة الواردة", "Hide message requests count"),
         default: true,
         restartNeeded: true
     },
     hidePremiumOffersCount: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء عداد عروض Nitro", "Hide the Nitro offers count"),
+        description: t("إخفاء عداد طلبات الصداقة الواردة", "Hide nitro offers count"),
         default: true,
         restartNeeded: true
     }
@@ -47,7 +45,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "NoPendingCount",
-    get description() { return t("يُزيل شارة العداد في أيقونة الطلبات المعلقة", "Removes the count badge from the pending requests icon"); },
+    description: t("إخفاء عداد طلبات الصداقة الواردة", "Removes the ping count of incoming friend requests, message requests, and nitro offers."),
     tags: ["Notifications", "Appearance"],
     authors: [Devs.amia],
 

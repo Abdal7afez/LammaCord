@@ -103,7 +103,7 @@ async function saveWorkingGifs() {
 
 const settings = definePluginSettings({
     showToolboxButton: {
-        description: t("يعرض زر 'حفظ GIF المفضلة' في صندوق أدوات Equicord (يتطلب إعادة تحميل)", "Show 'Save Favorite GIFs' button in the Equicord toolbox (requires reload)"),
+        description: t("يعرض زر 'حفظ GIF المفضلة' في صندوق أدوات Equicord (يتطلب إعادة تحميل)", "Show 'Save Favorite GIFs' button in Equicord Toolbox (Requires Reload)"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true,
@@ -115,7 +115,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "SaveFavoriteGIFs",
-    get description() { return t("تصدير روابط GIF المفضلة", "Export favorite GIF links"); },
+    description: t("يعرض زر 'حفظ GIF المفضلة' في صندوق أدوات Equicord (يتطلب إعادة تحميل)", "Export favorited GIF urls"),
     dependencies: ["CommandsAPI"],
     tags: ["Emotes", "Utility"],
     authors: [Devs.thororen],
@@ -123,13 +123,13 @@ export default definePlugin({
     commands: [
         {
             name: "savegifs",
-            description: t("حفظ جميع روابط GIF المفضلة في ملف نصي", "Save all favorite GIF links to a text file"),
+            description: t("يعرض زر 'حفظ GIF المفضلة' في صندوق أدوات Equicord (يتطلب إعادة تحميل)", "Save all favorite GIF urls to a text file"),
             inputType: ApplicationCommandInputType.BUILT_IN,
             execute: saveAllGifs
         },
         {
             name: "saveworkinggifs",
-            description: t("اختبار جميع GIF المفضلة وحفظ العاملة منها فقط", "Test all favorite GIFs and save only the working ones"),
+            description: t("يعرض زر 'حفظ GIF المفضلة' في صندوق أدوات Equicord (يتطلب إعادة تحميل)", "Test all favorite GIFs and only save the ones that are still working"),
             inputType: ApplicationCommandInputType.BUILT_IN,
             execute: saveWorkingGifs
         }

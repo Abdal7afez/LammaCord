@@ -9,7 +9,7 @@ import "./styles.css";
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
-import { Heading, HeadingSecondary } from "@components/Heading";
+import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
@@ -73,7 +73,7 @@ function Watching({ userIds, guildId }: WatchingProps): JSX.Element {
 
 const settings = definePluginSettings({
     showPanel: {
-        description: t("عرض المشاهدين أسفل لوحة مشاركة الشاشة", "Show viewers below the screen share panel"),
+        description: t("عرض المشاهدين أسفل لوحة مشاركة الشاشة", "Show spectators under screenshare panel"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: true
@@ -82,7 +82,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "WhosWatching",
-    get description() { return t("مرر المؤشر فوق أيقونة مشاركة الشاشة لعرض المستخدمين الذين يشاهدون بثك", "Hover over the screenshare icon to see users watching your stream"); },
+    description: t("عرض المشاهدين أسفل لوحة مشاركة الشاشة", "Hover over the screenshare icon to view what users are watching your stream"),
     tags: ["Activity"],
     authors: [EquicordDevs.Fres, Devs.thororen],
     settings,
@@ -132,9 +132,9 @@ export default definePlugin({
             <div className={cl("screenshare-panel")}>
                 <div {...props}>{props.children}</div>
                 <div className={classes(cl("spectating-panel"), Margins.top8)}>
-                    <HeadingSecondary className={cl("spectating-header")}>
+                    <Heading tag="h3" className={cl("spectating-header")}>
                         {getIntlMessage("SPECTATORS", { numViewers: userIds.length })}
-                    </HeadingSecondary>
+                    </Heading>
                     {users.length ?
                         <div className={cl("spectating-users")}>
                             <UserSummaryItem

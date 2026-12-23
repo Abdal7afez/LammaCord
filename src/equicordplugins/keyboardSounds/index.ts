@@ -106,7 +106,7 @@ function assignSounds(volume: number, pack: "operagx" | "osu") {
 
 const settings = definePluginSettings({
     volume: {
-        description: t("مستوى صوت أصوات لوحة المفاتيح", "Keyboard sounds volume"),
+        description: t("مستوى صوت أصوات لوحة المفاتيح", "Volume of the keyboard sounds."),
         type: OptionType.SLIDER,
         markers: [0, 25, 50, 75, 100],
         stickToMarkers: false,
@@ -126,7 +126,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "KeyboardSounds",
-    get description() { return t("يضيف مؤثرات صوتية من OperaGX أو osu! عند الكتابة على لوحة المفاتيح.", "Adds sound effects from OperaGX or osu! when typing on the keyboard."); },
+    description: t("مستوى صوت أصوات لوحة المفاتيح", "Adds OperaGX or osu! sound effects when typing on your keyboard."),
     tags: ["Fun"],
     authors: [Devs.HypedDomi, EquicordDevs.Etorix],
     dependencies: ["AudioPlayerAPI"],

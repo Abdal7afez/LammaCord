@@ -22,7 +22,7 @@ const CheckMarkIcon = () => {
 
 export default definePlugin({
     name: "CopyFileContents",
-    get description() { return t("يضيف زرًا على مرفقات الملفات النصية لنسخ محتواها", "Adds a button to text file attachments to copy their contents"); },
+    description: t("يضيف زرًا على مرفقات الملفات النصية لنسخ محتواها", "Adds a button to text file attachments to copy their contents"),
     tags: ["Utility"],
     authors: [Devs.Obsidian, Devs.Nuckyz],
     patches: [

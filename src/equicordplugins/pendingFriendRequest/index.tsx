@@ -37,8 +37,9 @@ const userContextPatch: NavContextMenuPatchCallback = (children, { user }) => {
 
 export default definePlugin({
     name: "CancelFriendRequest",
-    get description() { return t("يضيف طريقة لإلغاء طلبات الصداقة الصادرة من الملفات الشخصية.", "Adds a way to cancel outgoing friend requests from profiles."); },
+    description: t("يضيف طريقة لإلغاء طلبات الصداقة الصادرة من الملفات الشخصية.", "Adds a way to cancel outgoing friend requests from profiles."),
     authors: [EquicordDevs.omaw],
+    tags: ["Utility"],
 
     contextMenus: {
         "user-profile-overflow-menu": userContextPatch

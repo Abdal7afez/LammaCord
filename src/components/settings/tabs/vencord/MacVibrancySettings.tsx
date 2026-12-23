@@ -7,8 +7,8 @@
 import { useSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Heading } from "@components/Heading";
+import { Margins } from "@components/margins";
 import { IS_MAC } from "@utils/constants";
-import { Margins } from "@utils/margins";
 import { identity } from "@utils/misc";
 import { Select } from "@webpack/common";
 
@@ -19,7 +19,7 @@ export function MacOSVibrancySettings() {
 
     return (
         <ErrorBoundary noop>
-            <Heading tag="h5">MacOS Window vibrancy style (requires restart)</Heading>
+            <Heading className={Margins.bottom8}>MacOS Window vibrancy style (requires restart)</Heading>
             <Select
                 className={Margins.bottom20}
                 placeholder="Window vibrancy style"

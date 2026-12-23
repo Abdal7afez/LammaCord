@@ -82,7 +82,7 @@ function OnekoColorSettings() {
 
 const settings = definePluginSettings({
     buddy: {
-        description: t("اختر شخصية مؤشر الفأرة", "Choose your cursor buddy character"),
+        description: t("اختر شخصية مؤشر الفأرة", "Pick a cursor buddy"),
         type: OptionType.SELECT,
         options: [
             {
@@ -98,14 +98,14 @@ const settings = definePluginSettings({
         onChange: load,
     },
     speed: {
-        description: t("سرعة الشخصية", "Character speed"),
+        description: t("اختر شخصية مؤشر الفأرة", "Speed of your buddy"),
         type: OptionType.NUMBER,
         default: 10,
         isValid: (value: number) => value >= 0 || "Speed must be bigger than 0",
         onChange: load,
     },
     fps: {
-        description: t("معدل إطارات الشخصية", "Character framerate"),
+        description: t("اختر شخصية مؤشر الفأرة", "Framerate of your buddy"),
         type: OptionType.NUMBER,
         default: 24,
         isValid: (value: number) => value > 0 || "Framerate must be bigger than 0",
@@ -126,14 +126,14 @@ const settings = definePluginSettings({
         component: OnekoColorSettings,
     },
     furColor: {
-        description: t("لون الفراء بصيغة hex لـ Oneko", "Oneko fur color in hex"),
+        description: t("اختر شخصية مؤشر الفأرة", "Fur hex color for Oneko"),
         type: OptionType.STRING,
         default: "#FFFFFF",
         onChange: load,
         hidden: true,
     },
     outlineColor: {
-        description: t("لون الحدود بصيغة hex لـ Oneko", "Oneko outline color in hex"),
+        description: t("اختر شخصية مؤشر الفأرة", "Outline hex color for Oneko"),
         type: OptionType.STRING,
         default: "#000000",
         onChange: load,
@@ -150,26 +150,26 @@ const settings = definePluginSettings({
         ),
     },
     size: {
-        description: t("حجم الحصان", "Horse size"),
+        description: t("اختر شخصية مؤشر الفأرة", "Size of the fatass horse"),
         type: OptionType.NUMBER,
         default: 120,
         isValid: (value: number) => value > 0 || "Size must be bigger than 0",
         onChange: load
     },
     fade: {
-        description: t("تلاشي الحصان عند اقتراب المؤشر منه", "Fade the horse when cursor is nearby"),
+        description: t("اختر شخصية مؤشر الفأرة", "If the horse should fade when the cursor is near"),
         type: OptionType.BOOLEAN,
         default: true,
         onChange: load
     },
     freeroam: {
-        description: t("تجوال الحصان بحرية عند التوقف", "Horse roams freely when idle"),
+        description: t("اختر شخصية مؤشر الفأرة", "If the horse should roam freely when idle"),
         type: OptionType.BOOLEAN,
         default: true,
         onChange: load
     },
     shake: {
-        description: t("اهتزاز النافذة أثناء مشي الحصان", "Shake the window while the horse walks"),
+        description: t("اختر شخصية مؤشر الفأرة", "If the horse should shake the window when it's walking"),
         type: OptionType.BOOLEAN,
         default: false,
         onChange: load,
@@ -197,7 +197,11 @@ const settings = definePluginSettings({
     }
 });
 
+let destroyBuddy: (() => void) | undefined;
+
 function unload() {
+    destroyBuddy?.();
+    destroyBuddy = undefined;
     document.getElementById("oneko")?.remove();
     document.getElementById("fathorse")?.remove();
 }
@@ -208,7 +212,7 @@ function load() {
 
     switch (settings.store.buddy) {
         case "oneko": {
-            oneko({
+            destroyBuddy = oneko({
                 speed: settings.store.speed,
                 fps: settings.store.fps,
                 image: ONEKO_IMAGE,
@@ -219,7 +223,7 @@ function load() {
             break;
         }
         case "fathorse": {
-            fathorse({
+            destroyBuddy = fathorse({
                 speed: settings.store.speed,
                 fps: settings.store.fps,
                 size: settings.store.size,
@@ -235,7 +239,7 @@ function load() {
 migratePluginSettings("CursorBuddy", "Oneko", "oneko");
 export default definePlugin({
     name: "CursorBuddy",
-    get description() { return t("يضيف شخصية متحركة تتبع مؤشر الفأرة", "Adds an animated character that follows your cursor"); },
+    description: t("اختر شخصية مؤشر الفأرة", "Adds a sprite that follows your cursor."),
     tags: ["Appearance", "Customisation", "Fun"],
     authors: [Devs.Ven, Devs.adryd, EquicordDevs.nexpid, EquicordDevs.ZcraftElite],
     searchTerms: ["Oneko", "FatassHorse", "Pet"],

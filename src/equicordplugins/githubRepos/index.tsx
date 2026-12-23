@@ -26,7 +26,7 @@ export const cl = classNameFactory("vc-github-repos-");
 export const settings = definePluginSettings({
     showStars: {
         type: OptionType.BOOLEAN,
-        description: t("يعرض عدد نجوم المستودع", "Show repository star count"),
+        description: t("يعرض عدد نجوم المستودع", "Show repository stars"),
         default: true
     },
     showLanguage: {
@@ -38,7 +38,7 @@ export const settings = definePluginSettings({
 
 export default definePlugin({
     name: "GitHubRepos",
-    get description() { return t("يعرض مستودعات GitHub العامة للمستخدم في ملفه الشخصي", "Displays a user's public GitHub repositories in their profile"); },
+    description: t("يعرض مستودعات GitHub العامة للمستخدم في ملفه الشخصي", "Displays a user's public GitHub repositories in their profile"),
     dependencies: ["ProfileCollectionsAPI"],
     tags: ["Appearance"],
     authors: [EquicordDevs.talhakf, EquicordDevs.Panniku, EquicordDevs.benjii],

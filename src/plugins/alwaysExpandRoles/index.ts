@@ -25,7 +25,7 @@ const settings = definePluginSettings({
     hideArrow: {
         type: OptionType.BOOLEAN,
         default: false,
-        description: t("إخفاء السهم", "Hide the arrow"),
+        description: t("إخفاء السهم", "Hide Arrow"),
         restartNeeded: true
     },
 });
@@ -33,7 +33,7 @@ const settings = definePluginSettings({
 migratePluginSettings("AlwaysExpandRoles", "ShowAllRoles");
 export default definePlugin({
     name: "AlwaysExpandRoles",
-    get description() { return t("يوسّع قائمة الأدوار في الملف الشخصي تلقائياً", "Automatically expands the roles list in profiles"); },
+    description: t("إخفاء السهم", "Always expands the role list in profile popouts"),
     tags: ["Appearance", "Roles"],
     authors: [Devs.surgedevs],
     isModified: true,
@@ -53,8 +53,8 @@ export default definePlugin({
                     replace: "false"
                 },
                 {
-                    match: /\(\)=>\i\.length<\i\.length/,
-                    replace: "()=>false",
+                    match: /return \i\.length<\i\.length/,
+                    replace: "return false",
                     predicate: () => settings.store.hideArrow
                 }
             ]

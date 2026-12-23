@@ -1,8 +1,20 @@
 /*
- * Vencord, a Discord client mod
- * Copyright (c) 2026 Vendicated and contributors
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
+ * Vencord, a modification for Discord's desktop app
+ * Copyright (c) 2022 Vendicated and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
 
 import { Style } from "@api/Styles";
 
@@ -29,12 +41,12 @@ declare global {
     export var IS_REPORTER: boolean;
     export var IS_COMPANION_TEST: boolean;
     export var IS_ANTI_CRASH_TEST: boolean;
-    export var IS_LammaCord: boolean;
     export var IS_DISCORD_DESKTOP: boolean;
     export var IS_VESKTOP: boolean;
     export var IS_EQUIBOP: boolean;
     export var VERSION: string;
     export var BUILD_TIMESTAMP: number;
+    export var DESKTOP_MONACO_EDITOR_URL: string;
 
     export var VencordNative: typeof import("./VencordNative").default;
     export var Vencord: typeof import("./Vencord");
@@ -54,7 +66,40 @@ declare global {
     export var VesktopNative: any;
     export var unsafeWindow: any;
 
-    interface Window extends Record<PropertyKey, any> { }
+    interface Window extends Record<PropertyKey, any> {
+        launchQueue?: LaunchQueue;
+    }
+
+    interface MediaTrackConstraintSet {
+        restrictOwnAudio?: boolean;
+        suppressLocalAudioPlayback?: boolean;
+    }
+
+    type CaptureController = {
+        decreaseZoomLevel(): Promise<undefined>;
+        forwardWheel(): Promise<undefined>;
+        getSupportedZoomLevels(): number[];
+        increaseZoomLevel(): Promise<undefined>;
+        resetZoomLevel(): Promise<undefined>;
+        setFocusBehavior(): undefined;
+    };
+
+    interface DisplayMediaStreamOptions {
+        surfaceSwitching?: "include" | "exclude";
+        selfBrowserSurface?: "include" | "exclude";
+        systemAudio?: "include" | "exclude";
+        monitorTypeSurfaces?: "include" | "exclude";
+        controller?: CaptureController;
+        preferCurrentTab?: boolean;
+    }
+
+    interface LaunchParams {
+        readonly targetURL?: string;
+    }
+
+    interface LaunchQueue {
+        setConsumer(consumer: (params: LaunchParams) => void): void;
+    }
 }
 
 export { };

@@ -18,32 +18,32 @@ export const settings = definePluginSettings({
     },
     iconSize: {
         type: OptionType.SLIDER,
-        description: t("حجم أيقونات النشاط", "Activity icon size"),
+        description: t("عرض أيقونات النشاط في قائمة الأعضاء", "Size of the activity icons"),
         markers: [10, 15, 20],
         default: 15,
         stickToMarkers: false,
     },
     specialFirst: {
         type: OptionType.BOOLEAN,
-        description: t("عرض الأنشطة المميزة أولاً (حالياً: Spotify و Twitch)", "Show special activities first (currently: Spotify and Twitch)"),
+        description: t("عرض أيقونات النشاط في قائمة الأعضاء", "Show special activities first (Currently Spotify and Twitch)"),
         default: true,
         restartNeeded: false,
     },
     renderGifs: {
         type: OptionType.BOOLEAN,
-        description: t("السماح بتشغيل الصور المتحركة (GIF)", "Allow playing animated GIFs"),
+        description: t("عرض أيقونات النشاط في قائمة الأعضاء", "Allow rendering GIFs"),
         default: true,
         restartNeeded: false,
     },
     removeGameActivityStatus: {
         type: OptionType.BOOLEAN,
-        description: t("إزالة أيقونة نشاط الألعاب والحالة المرتبطة بها", "Remove game activity icon and its associated status"),
+        description: t("عرض أيقونات النشاط في قائمة الأعضاء", "Remove game activity icon and status"),
         default: false,
         restartNeeded: true,
     },
     divider: {
         type: OptionType.COMPONENT,
-        description: "",
+        description: t("عرض أيقونات النشاط في قائمة الأعضاء", ""),
         component: () => (
             <div style={{
                 width: "100%",
@@ -56,13 +56,13 @@ export const settings = definePluginSettings({
     },
     userPopout: {
         type: OptionType.BOOLEAN,
-        description: t("عرض جميع الأنشطة في نافذة الملف الشخصي/الشريط الجانبي", "Show all activities in profile popout/sidebar"),
+        description: t("عرض أيقونات النشاط في قائمة الأعضاء", "Show all activities in the profile popout/sidebar"),
         default: true,
         restartNeeded: true,
     },
     hideTooltip: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء الأنشطة في أماكن متعددة", "Hide activities in multiple places"),
+        description: t("عرض أيقونات النشاط في قائمة الأعضاء", "Hides activities in various places"),
         default: true,
     },
     allActivitiesStyle: {

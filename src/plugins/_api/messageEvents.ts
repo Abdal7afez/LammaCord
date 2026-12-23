@@ -22,13 +22,13 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "MessageEventsAPI",
-    get description() { return t("واجهة برمجية مطلوبة لكل ما يستخدم أحداث الرسائل", "API required for anything using message events"); },
+    description: t("واجهة برمجية مطلوبة لكل ما يستخدم أحداث الرسائل", "Api required by anything using message events."),
     authors: [Devs.Arjix, Devs.hunt, Devs.Ven],
     patches: [
         {
             find: "#{intl::EDIT_TEXTAREA_HELP}",
             replacement: {
-                match: /(?<=,channel:\i\}\)\.then\().+?(?=\i\.content!==this\.props\.message\.content&&\i\((.+?)\)\})/,
+                match: /(?<=,channel:\i,message:\i\}\)\.then\().+?(?=\i\.content!==this\.props\.message\.content&&\i\((.+?)\)\})/,
                 replace: (match, args) => "" +
                     `async ${match}` +
                     `if(await Vencord.Api.MessageEvents._handlePreEdit(${args}))` +
@@ -38,11 +38,12 @@ export default definePlugin({
         {
             find: ".handleSendMessage,onResize:",
             replacement: {
-                // https://regex101.com/r/7iswuk/1
-                match: /let (\i)=\i\.\i\.parse\((\i),.+?\.getSendMessageOptions\(\{.+?\}\)?;(?=.+?(\i)\.flags=)(?<=\)\(({.+?})\)\.then.+?)/,
-                replace: (m, parsedMessage, channel, replyOptions, extra) => m +
-                    `if(await Vencord.Api.MessageEvents._handlePreSend(${channel}.id,${parsedMessage},${extra},${replyOptions}))` +
-                    "return{shouldClear:false,shouldRefocus:true};"
+                match: /(channel:\i\}\)\.then\()(\i=>.+?let (\i)=\i\.\i\.parse\((\i),.+?\.getSendMessageOptions\((\{.+?uploads:(\i).+?\})\),.{0,100}?\};)(?=.+?(\i)\.flags=)(?<=\)\(({.+?})\)\.then.+?)/,
+                replace: (_, prefix, body, parsedMessage, channel, contentOptions, uploads, options, props) => prefix + "async " + body +
+                    `if(await Vencord.Api.MessageEvents._handlePreSend(${channel}.id,${parsedMessage},${options},${props},${contentOptions}))` +
+                    "return{shouldClear:false,shouldRefocus:true};" +
+                    // Discord overwrites attachmentsToUpload with the draft uploads, so merge the ones listeners added into them
+                    `if(${options}.attachmentsToUpload?.length)${uploads}=[...${uploads}??[],...${options}.attachmentsToUpload];`
             }
         },
         {

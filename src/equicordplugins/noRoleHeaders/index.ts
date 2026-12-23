@@ -10,12 +10,12 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NoRoleHeaders",
-    get description() { return t("كلنا سواء!! يزيل رؤوس الرتب من قائمة الأعضاء.", "We are all equal!! Removes role headers from the member list."); },
+    description: t("كلنا سواء!! يزيل رؤوس الرتب من قائمة الأعضاء.", "We are all equal!! Removes the role headers in the member list."),
     tags: ["Appearance", "Fun", "Roles"],
     authors: [Devs.Samwich],
     patches: [
         {
-            find: "this.updateMaxContentFeedRowSeen()",
+            find: '"\\xa0\\u2014 "',
             replacement: {
                 match: /return \i===\i\.\i\.UNKNOWN/,
                 replace: "return null;$&"

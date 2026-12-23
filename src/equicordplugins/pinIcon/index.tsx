@@ -17,17 +17,16 @@
 */
 
 import ErrorBoundary from "@components/ErrorBoundary";
-import { EquicordDevs } from "@utils/constants";
+import { PinIcon } from "@components/Icons";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
-import { findComponentByCodeLazy } from "@webpack";
 
-const PinIcon = findComponentByCodeLazy("1-.06-.63L6.16");
 export default definePlugin({
     name: "PinIcon",
-    get description() { return t("يضيف أيقونة دبوس على الرسائل المثبّتة", "Adds a pin icon on pinned messages"); },
+    description: t("يضيف أيقونة دبوس على الرسائل المثبّتة", "Adds a pin icon to pinned messages"),
     tags: ["Appearance", "Chat"],
-    authors: [EquicordDevs.iamme],
+    authors: [Devs.iamme],
     patches: [
         {
             find: "isUnsupported})",
@@ -38,6 +37,6 @@ export default definePlugin({
         }
     ],
     renderPinIcon: ErrorBoundary.wrap(message => {
-        return message?.pinned ? (<PinIcon size="xs" style={{ position: "absolute", right: "0", top: "0" }} />) : null;
+        return message?.pinned ? (<PinIcon width={16} height={16} style={{ position: "absolute", right: "0", top: "0" }} />) : null;
     }, { noop: true })
 });

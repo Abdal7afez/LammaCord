@@ -115,7 +115,7 @@ const MicLoopbackUserAreaButton: UserAreaButtonFactory = props => <MicLoopbackBu
 
 export default definePlugin({
     name: "MicLoopbackTester",
-    get description() { return t("يضيف أيقونة اختبار صدى الميكروفون إلى لوحة المستخدم", "Adds a microphone loopback test icon to the user panel"); },
+    description: t("يضيف أيقونة اختبار صدى الميكروفون إلى لوحة المستخدم", "Adds mic loopback test icon to the user panel"),
     tags: ["Utility", "Voice"],
     authors: [EquicordDevs.benjii],
     dependencies: ["UserSettingsAPI", "UserAreaAPI"],

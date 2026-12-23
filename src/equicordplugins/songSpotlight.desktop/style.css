@@ -145,6 +145,7 @@
     gap: 6px;
 
     &.vc-songspotlight-songs-container-sidebar {
+        margin: 12px 16px 0;
         padding: 12px;
     }
 }
@@ -182,12 +183,15 @@
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        background-image: linear-gradient(90deg,
-                var(--opacity-12) 0,
-                var(--opacity-32) var(--spread),
-                var(--opacity-12) calc(var(--spread) * 2));
+        background-image: linear-gradient(
+            90deg,
+            var(--opacity-12) 0,
+            var(--opacity-32) var(--spread),
+            var(--opacity-12) calc(var(--spread) * 2)
+        );
         background-size: 600% 200%;
-        animation: songspotlight-skeleton-shine var(--anim-duration) var(--anim-offset) infinite linear backwards;
+        animation: songspotlight-skeleton-shine var(--anim-duration) var(--anim-offset) infinite
+            linear backwards;
         pointer-events: none;
         transition: var(--time) opacity;
     }
@@ -199,10 +203,6 @@
 
 .user-profile-sidebar .vc-songspotlight-song-container {
     padding: 8px;
-}
-
-.user-profile-popout:not(.custom-user-profile-theme) .vc-songspotlight-song-container {
-    background: var(--opacity-16);
 }
 
 .vc-songspotlight-song {
@@ -301,7 +301,7 @@
 .vc-songspotlight-song-progress {
     position: absolute;
     inset: 0;
-    color: white;
+    color: var(--icon-default);
     pointer-events: none;
 
     > circle {

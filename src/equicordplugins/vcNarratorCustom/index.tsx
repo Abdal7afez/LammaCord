@@ -11,7 +11,7 @@ import { definePluginSettings } from "@api/Settings";
 import { Button } from "@components/Button";
 import { Divider } from "@components/Divider";
 import ErrorBoundary from "@components/ErrorBoundary";
-import { HeadingSecondary } from "@components/Heading";
+import { Heading as HeadingSecondary } from "@components/Heading";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
@@ -725,13 +725,13 @@ const settings = definePluginSettings({
     },
     latinOnly: {
         description:
-            "Strip non latin characters from names before saying them",
+            t("صوت المُعلّق", "Strip non latin characters from names before saying them"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     joinMessage: {
         type: OptionType.STRING,
-        description: "Placeholders: {{USER}}, {{DISPLAY_NAME}}, {{NICKNAME}}, {{CHANNEL}}, {{SOUND}}.",
+        description: t("صوت المُعلّق", "Placeholders: {{USER}}, {{DISPLAY_NAME}}, {{NICKNAME}}, {{CHANNEL}}, {{SOUND}}."),
         default: "{{DISPLAY_NAME}} joined",
     },
     joinSound: {
@@ -741,13 +741,13 @@ const settings = definePluginSettings({
     },
     joinSoundName: {
         type: OptionType.STRING,
-        description: "Join sound file name.",
+        description: t("صوت المُعلّق", "Join sound file name."),
         default: "",
         hidden: true,
     },
     leaveMessage: {
         type: OptionType.STRING,
-        description: "Placeholders: {{USER}}, {{DISPLAY_NAME}}, {{NICKNAME}}, {{CHANNEL}}, {{SOUND}}.",
+        description: t("صوت المُعلّق", "Placeholders: {{USER}}, {{DISPLAY_NAME}}, {{NICKNAME}}, {{CHANNEL}}, {{SOUND}}."),
         default: "{{DISPLAY_NAME}} left",
     },
     leaveSound: {
@@ -757,13 +757,13 @@ const settings = definePluginSettings({
     },
     leaveSoundName: {
         type: OptionType.STRING,
-        description: "Leave sound file name.",
+        description: t("صوت المُعلّق", "Leave sound file name."),
         default: "",
         hidden: true,
     },
     moveMessage: {
         type: OptionType.STRING,
-        description: "Placeholders: {{USER}}, {{DISPLAY_NAME}}, {{NICKNAME}}, {{CHANNEL}}, {{SOUND}}.",
+        description: t("صوت المُعلّق", "Placeholders: {{USER}}, {{DISPLAY_NAME}}, {{NICKNAME}}, {{CHANNEL}}, {{SOUND}}."),
         default: "{{DISPLAY_NAME}} moved to {{CHANNEL}}",
     },
     moveSound: {
@@ -773,32 +773,32 @@ const settings = definePluginSettings({
     },
     moveSoundName: {
         type: OptionType.STRING,
-        description: "Move sound file name.",
+        description: t("صوت المُعلّق", "Move sound file name."),
         default: "",
         hidden: true,
     },
     announceOthersMute: {
-        description: "Announce when other users mute/unmute in your current VC",
+        description: t("صوت المُعلّق", "Announce when other users mute/unmute in your current VC"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     announceOthersDeafen: {
-        description: "Announce when other users deafen/undeafen in your current VC",
+        description: t("صوت المُعلّق", "Announce when other users deafen/undeafen in your current VC"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     announceOthersStream: {
-        description: "Announce when other users start/stop streaming in your current VC",
+        description: t("صوت المُعلّق", "Announce when other users start/stop streaming in your current VC"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     announceSelfStream: {
-        description: "Announce when you start/stop streaming",
+        description: t("صوت المُعلّق", "Announce when you start/stop streaming"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     stateChangeCooldownMs: {
-        description: "State-change announce cooldown (ms)",
+        description: t("صوت المُعلّق", "State-change announce cooldown (ms)"),
         type: OptionType.SLIDER,
         default: 1500,
         markers: [0, 250, 500, 1000, 1500, 2500, 5000, 10000],
@@ -806,12 +806,12 @@ const settings = definePluginSettings({
     },
     userVoiceMap: {
         type: OptionType.STRING,
-        description: "Per-user voice overrides (format: userId:voiceId,userId2:voiceId2). Right-click users to set.",
+        description: t("صوت المُعلّق", "Per-user voice overrides (format: userId:voiceId,userId2:voiceId2). Right-click users to set."),
         default: "",
     },
     stateChangeFilterMode: {
         type: OptionType.SELECT,
-        description: "Filter which users trigger state-change announcements",
+        description: t("صوت المُعلّق", "Filter which users trigger state-change announcements"),
         options: [
             { label: "Off", value: "off" },
             { label: "Whitelist (only announce listed users)", value: "whitelist" },
@@ -821,17 +821,17 @@ const settings = definePluginSettings({
     },
     stateChangeFilterList: {
         type: OptionType.STRING,
-        description: "Comma-separated user IDs for whitelist/blacklist. Right-click users to add/remove.",
+        description: t("صوت المُعلّق", "Comma-separated user IDs for whitelist/blacklist. Right-click users to add/remove."),
         default: "",
     },
     ignoredUsers: {
         type: OptionType.STRING,
-        description: "Comma-separated user IDs to completely ignore (no join/leave/move/state announcements). Right-click users to add/remove.",
+        description: t("صوت المُعلّق", "Comma-separated user IDs to completely ignore (no join/leave/move/state announcements). Right-click users to add/remove."),
         default: "",
     },
     joinLeaveTimeout: {
         type: OptionType.SLIDER,
-        description: "Per-user cooldown for join/leave/move announcements (seconds). Prevents spam from rapid rejoiners.",
+        description: t("صوت المُعلّق", "Per-user cooldown for join/leave/move announcements (seconds). Prevents spam from rapid rejoiners."),
         default: 0,
         markers: [0, 5, 10, 15, 30, 60],
         stickToMarkers: false,

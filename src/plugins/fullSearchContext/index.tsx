@@ -81,12 +81,12 @@ const contextMenuPatch: NavContextMenuPatchCallback = (children, props: MessageA
 migratePluginSettings("FullSearchContext", "SearchReply");
 export default definePlugin({
     name: "FullSearchContext",
-    get description() { return t("يضيف جميع خيارات القائمة السياقية للرسائل في نتائج البحث", "Adds all message context menu options in search results"); },
+    description: t("يضيف جميع خيارات القائمة السياقية للرسائل في نتائج البحث", "Makes the message context menu in message search results have all options you'd expect"),
     tags: ["Utility"],
     authors: [Devs.Ven, Devs.Aria],
 
     patches: [{
-        find: "Listbox navigator was given an unhandled action",
+        find: "search-result-${",
         replacement: {
             match: /this(?=\.handleContextMenu\(\i,\i\))/,
             replace: "$self"

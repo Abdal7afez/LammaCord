@@ -31,7 +31,7 @@ export const settings = definePluginSettings({
     showPluginMenu: {
         type: OptionType.BOOLEAN,
         default: true,
-        get description() { return t("عرض قائمة الإضافات في صندوق الأدوات", "Show the plugin menu in the toolbox"); },
+        description: t("عرض قائمة الإضافات في صندوق الأدوات", "Show the plugins menu in the toolbox"),
     }
 });
 
@@ -77,7 +77,7 @@ function VencordPopoutButton() {
 migratePluginSettings("EquicordToolbox", "VencordToolbox");
 export default definePlugin({
     name: "EquicordToolbox",
-    get description() { return t("يضيف زراً بجانب زر البريد الوارد في رأس القناة يحتوي على إجراءات Equicord السريعة", "Adds a button next to the inbox button in the channel header with quick Equicord actions"); },
+    description: t("عرض قائمة الإضافات في صندوق الأدوات", "Adds a button next to the inbox button in the channel header that houses Equicord quick actions"),
     tags: ["Voice", "Accessibility"],
     authors: [Devs.Ven, Devs.AutumnVN],
     dependencies: ["HeaderBarAPI"],

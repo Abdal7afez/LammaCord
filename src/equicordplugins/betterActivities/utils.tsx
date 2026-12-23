@@ -5,26 +5,20 @@
  */
 
 import { classNameFactory } from "@utils/css";
-import { Logger } from "@utils/Logger";
 import { Activity, Application } from "@vencord/discord-types";
-import { findByPropsLazy, findComponentByCodeLazy, findStoreLazy } from "@webpack";
-import { IconUtils } from "@webpack/common";
+import { findByPropsLazy, findComponentByCodeLazy } from "@webpack";
+import { ApplicationStore } from "@webpack/common";
 
 import { settings } from "./settings";
 import { ActivityViewProps, ApplicationIcon } from "./types";
-
-const ApplicationStore: {
-    getApplication: (id: string) => Application | null;
-} = findStoreLazy("ApplicationStore");
 
 const { fetchApplication }: {
     fetchApplication: (id: string) => Promise<Application | null>;
 } = findByPropsLazy("fetchApplication");
 
-const logger = new Logger("BetterActivities");
 const fetchedApplications = new Map<string, Application | null>();
 
-const xboxUrl = "https://discord.com/assets/9a15d086141be29d9fcd.png"; // TODO: replace with "renderXboxImage"?
+const xboxUrl = "/assets/9a15d086141be29d9fcd.png"; // TODO: replace with "renderXboxImage"?
 
 export const ActivityView = findComponentByCodeLazy<ActivityViewProps>('location:"UserProfileActivityCard",');
 
@@ -36,7 +30,7 @@ export function getActivityApplication(activity: Activity | null) {
     if (!application_id) return undefined;
     let application = ApplicationStore.getApplication(application_id);
     if (!application && fetchedApplications.has(application_id)) {
-        application = fetchedApplications.get(application_id) ?? null;
+        application = fetchedApplications.get(application_id)!;
     }
     return application ?? undefined;
 }
@@ -95,18 +89,18 @@ export function getApplicationIcons(activities: Activity[], preferSmall = false)
             let application = ApplicationStore.getApplication(application_id);
             if (!application) {
                 if (fetchedApplications.has(application_id)) {
-                    application = fetchedApplications.get(application_id) as Application | null;
+                    application = fetchedApplications.get(application_id)!;
                 } else {
                     fetchedApplications.set(application_id, null);
                     fetchApplication(application_id).then(app => {
                         fetchedApplications.set(application_id, app);
-                    }).catch(e => logger.error("Failed to fetch application:", e));
+                    }).catch(console.error);
                 }
             }
 
             if (application) {
                 if (application.icon) {
-                    const src = IconUtils.getApplicationIconURL({ id: application.id, icon: application.icon });
+                    const src = `https://cdn.discordapp.com/app-icons/${application.id}/${application.icon}.png`;
                     applicationIcons.push({
                         image: { src, alt: application.name },
                         activity,

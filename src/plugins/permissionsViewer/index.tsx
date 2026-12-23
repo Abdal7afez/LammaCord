@@ -20,6 +20,7 @@ import "./styles.css";
 
 import { findGroupChildrenByChildId, NavContextMenuPatchCallback } from "@api/ContextMenu";
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { SafetyIcon } from "@components/Icons";
 import { TooltipContainer } from "@components/TooltipContainer";
@@ -30,7 +31,7 @@ import definePlugin, { OptionType } from "@utils/types";
 import type { Guild, RoleOrUserPermission } from "@vencord/discord-types";
 import { PermissionOverwriteType } from "@vencord/discord-types/enums";
 import { findCssClassesLazy } from "@webpack";
-import { Button, ChannelStore, Dialog, GuildMemberStore, GuildRoleStore, GuildStore, match, Menu, PermissionsBits, Popout, useEffect, useRef, UserStore } from "@webpack/common";
+import { ChannelStore, Dialog, GuildMemberStore, GuildRoleStore, GuildStore, match, Menu, PermissionsBits, Popout, useEffect, useRef, UserStore } from "@webpack/common";
 
 import openRolesAndUsersPermissionsModal from "./components/RolesAndUsersPermissions";
 import UserPermissions from "./components/UserPermissions";
@@ -51,7 +52,7 @@ const enum MenuItemParentType {
 
 export const settings = definePluginSettings({
     permissionsSortOrder: {
-        description: t("طريقة الفرز لتحديد أي رتبة تمنح المستخدم صلاحية معينة", "The sort order to determine which role grants a user a specific permission"),
+        description: t("طريقة الفرز لتحديد أي رتبة تمنح المستخدم صلاحية معينة", "The sort method used for defining which role grants an user a certain permission"),
         type: OptionType.SELECT,
         options: [
             { label: "Highest Role", value: PermissionsSortOrder.HighestRole, default: true },
@@ -60,13 +61,14 @@ export const settings = definePluginSettings({
     },
 });
 
-function MenuItem(guildId: string, id?: string, type?: MenuItemParentType) {
+function MenuItem(guildId: string, { id, type, withIcon }: { id?: string, type?: MenuItemParentType, withIcon?: boolean; }) {
     if (type === MenuItemParentType.User && !GuildMemberStore.isMember(guildId, id!)) return null;
 
     return (
         <Menu.MenuItem
             id="perm-viewer-permissions"
-            label="Permissions"
+            label="View Permissions"
+            leadingAccessory={withIcon ? { type: "icon", icon: SafetyIcon } : undefined}
             action={() => {
                 const guild = GuildStore.getGuild(guildId);
 
@@ -90,7 +92,7 @@ function MenuItem(guildId: string, id?: string, type?: MenuItemParentType) {
 
                         return {
                             permissions,
-                            header: member.nick ?? UserStore.getUser(member.userId).username
+                            header: GuildMemberStore.getNick(guildId, member.userId) ?? UserStore.getUser(member.userId).username
                         };
                     })
                     .with(MenuItemParentType.Channel, () => {
@@ -126,7 +128,7 @@ function MenuItem(guildId: string, id?: string, type?: MenuItemParentType) {
     );
 }
 
-function makeContextMenuPatch(childId: string | string[], type?: MenuItemParentType): NavContextMenuPatchCallback {
+function makeContextMenuPatch(childId: string | string[], type?: MenuItemParentType, withIcon = false): NavContextMenuPatchCallback {
     return (children, props) => {
         if (
             !props ||
@@ -140,9 +142,9 @@ function makeContextMenuPatch(childId: string | string[], type?: MenuItemParentT
         const group = findGroupChildrenByChildId(childId, children);
 
         const item = match(type)
-            .with(MenuItemParentType.User, () => MenuItem(props.guildId, props.user.id, type))
-            .with(MenuItemParentType.Channel, () => MenuItem(props.guild.id, props.channel.id, type))
-            .with(MenuItemParentType.Guild, () => MenuItem(props.guild.id))
+            .with(MenuItemParentType.User, () => MenuItem(props.guildId, { id: props.user.id, type, withIcon }))
+            .with(MenuItemParentType.Channel, () => MenuItem(props.guild.id, { id: props.channel.id, type, withIcon }))
+            .with(MenuItemParentType.Guild, () => MenuItem(props.guild.id, { withIcon }))
             .otherwise(() => null);
 
         if (item == null) return;
@@ -160,7 +162,7 @@ function makeContextMenuPatch(childId: string | string[], type?: MenuItemParentT
 
 export default definePlugin({
     name: "PermissionsViewer",
-    get description() { return t("يعرض أذونات الخادم والأدوار بشكل مفصّل", "Shows server and role permissions in detail"); },
+    description: t("طريقة الفرز لتحديد أي رتبة تمنح المستخدم صلاحية معينة", "View the permissions a user or channel has, and the roles of a server"),
     tags: ["Servers", "Roles", "Utility"],
     authors: [Devs.Nuckyz, Devs.Ven],
     settings,
@@ -198,9 +200,8 @@ export default definePlugin({
                         <Button
                             {...popoutProps}
                             ref={buttonRef}
-                            color={Button.Colors.CUSTOM}
-                            look={Button.Looks.FILLED}
-                            size={Button.Sizes.NONE}
+                            variant="none"
+                            size="min"
                             className={classes(className, "vc-permviewer-role-button")}
                         >
                             <SafetyIcon height="16" width="16" />
@@ -215,6 +216,6 @@ export default definePlugin({
         "user-context": makeContextMenuPatch("roles", MenuItemParentType.User),
         "channel-context": makeContextMenuPatch(["mute-channel", "unmute-channel"], MenuItemParentType.Channel),
         "guild-context": makeContextMenuPatch("privacy", MenuItemParentType.Guild),
-        "guild-header-popout": makeContextMenuPatch("privacy", MenuItemParentType.Guild)
+        "guild-header-popout": makeContextMenuPatch("privacy", MenuItemParentType.Guild, true)
     }
 });

@@ -18,42 +18,42 @@ const createBotMessage = findByCodeLazy('username:"Clyde"');
 const settings = definePluginSettings({
     friendDirectMessages: {
         type: OptionType.BOOLEAN,
-        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Receive notifications in your friends' DMs when they join a voice channel"),
+        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Recieve notifications in your friends' DMs when they join a voice channel"),
         default: true
     },
     friendDirectMessagesShowMembers: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار قائمة الأعضاء الآخرين في القناة الصوتية عند تلقي إشعار رسالة مباشرة بانضمام صديق", "Show the list of other members in the voice channel when receiving a friend join DM notification"),
+        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Show a list of other members in the voice channel when recieving a DM notification of your friend joining a voice channel"),
         default: true
     },
     friendDirectMessagesShowMemberCount: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار عدد الأعضاء الآخرين في القناة الصوتية عند تلقي إشعار انضمام صديق", "Show the count of other members in the voice channel when receiving a friend join notification"),
+        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Show the count of other members in the voice channel when recieving a DM notification of your friend joining a voice channel"),
         default: false
     },
     friendDirectMessagesSelf: {
         type: OptionType.BOOLEAN,
-        description: t("استقبال الإشعارات في رسائل أصدقائك حتى لو كنت في نفس القناة الصوتية معهم", "Receive notifications in your friends' DMs even if you're in the same voice channel"),
+        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Recieve notifications in your friends' DMs even if you are in the same voice channel as them"),
         default: false
     },
     friendDirectMessagesSilent: {
         type: OptionType.BOOLEAN,
-        description: t("رسائل الانضمام في رسائل أصدقائك المباشرة ستكون صامتة", "Join messages in your friends' DMs will be silent"),
+        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Join messages in your friends DMs will be silent"),
         default: false
     },
     allowedFriends: {
         type: OptionType.STRING,
-        description: t("قائمة معرفات أصدقائك الذين تريد استقبال رسائل انضمامهم (مفصولة بفاصلة أو مسافة)", "List of friend IDs you want to receive join messages from (comma or space separated)"),
+        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Comma or space separated list of friends' user IDs you want to recieve join messages from"),
         default: ""
     },
     ignoredFriends: {
         type: OptionType.STRING,
-        description: t("قائمة معرفات أصدقائك الذين لا تريد استقبال رسائل انضمامهم (مفصولة بفاصلة أو مسافة)", "List of friend IDs you don't want to receive join messages from (comma or space separated)"),
+        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Comma or space separated list of friends' user IDs you do NOT want to recieve join messages from"),
         default: ""
     },
     ignoreBlockedUsers: {
         type: OptionType.BOOLEAN,
-        description: t("عدم إرسال رسائل عن انضمام/مغادرة/انتقال المستخدمين المحظورين للقنوات الصوتية", "Don't send messages about blocked users joining/leaving/moving voice channels"),
+        description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Do not send messages about blocked users joining/leaving/moving voice channels"),
         default: true
     },
 });
@@ -111,7 +111,7 @@ let clientOldChannelId: string | undefined;
 
 export default definePlugin({
     name: "VoiceJoinMessages",
-    get description() { return t("استقبال رسائل مؤقتة من جانب العميل عندما ينضم أصدقاؤك للقنوات الصوتية", "Receive client-side temporary messages when your friends join voice channels"); },
+    description: t("استقبال إشعارات في رسائل أصدقائك عند انضمامهم لقناة صوتية", "Recieve client-side ephemeral messages when your friends join voice channels"),
     tags: ["Servers", "Utility", "Voice"],
     authors: [Devs.Sqaaakoi, Devs.thororen],
     settings,

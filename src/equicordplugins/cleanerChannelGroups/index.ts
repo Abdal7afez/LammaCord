@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "CleanerChannelGroups",
-    get description() { return t("يخفي جميع القنوات ضمن الفئات المطوية حتى وإن كانت تحتوي رسائل غير مقروءة.", "Hides all channels within collapsed categories even if they contain unread messages."); },
+    description: t("يخفي جميع القنوات ضمن الفئات المطوية حتى وإن كانت تحتوي رسائل غير مقروءة.", "Hides all channels in collapsed categories, even if they have unread messages."),
     tags: ["Appearance", "Customisation", "Chat", "Organisation", "Servers"],
     authors: [EquicordDevs.justjxke],
     patches: [

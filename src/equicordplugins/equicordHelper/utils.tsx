@@ -7,19 +7,13 @@
 import { showNotice } from "@api/Notices";
 import { plugins, startDependenciesRecursive, startPlugin, stopPlugin } from "@api/PluginManager";
 import { Settings } from "@api/Settings";
-import { Logger } from "@utils/Logger";
-import { Alerts, Toasts } from "@webpack/common";
-
-const logger = new Logger("EquicordHelper");
+import { Alerts, showToast } from "@webpack/common";
 
 function showErrorToast(message: string) {
-    Toasts.show({
-        message,
-        type: Toasts.Type.FAILURE,
-        id: Toasts.genId(),
-        options: {
-            position: Toasts.Position.BOTTOM
-        }
+    showToast({
+        text: message,
+        variant: "critical",
+        position: "bottom"
     });
 }
 
@@ -70,7 +64,7 @@ export async function toggleEnabled(name: string) {
     if (!wasEnabled) {
         const { restartNeeded, failures } = startDependenciesRecursive(plugin);
         if (failures.length) {
-            logger.error(`Failed to start dependencies for ${plugin.name}: ${failures.join(", ")}`);
+            console.error(`Failed to start dependencies for ${plugin.name}: ${failures.join(", ")}`);
             showNotice("Failed to start dependencies: " + failures.join(", "), "Close", () => null);
             return false;
         } else if (restartNeeded) {
@@ -95,7 +89,7 @@ export async function toggleEnabled(name: string) {
     if (!result) {
         settings.enabled = false;
         const msg = `Error while ${wasEnabled ? "stopping" : "starting"} plugin ${plugin.name}`;
-        logger.error(msg);
+        console.error(msg);
         showErrorToast(msg);
         return false;
     }

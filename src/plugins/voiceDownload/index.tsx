@@ -12,15 +12,15 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "VoiceDownload",
-    get description() { return t("يضيف زر تحميل للرسائل الصوتية. (يفتح تبويب متصفح جديد)", "Adds a download button for voice messages. (Opens a new browser tab)"); },
+    description: t("يضيف زر تحميل للرسائل الصوتية. (يفتح تبويب متصفح جديد)", "Adds a download to voice messages. (Opens a new browser tab)"),
     tags: ["Voice", "Media"],
     authors: [Devs.puv],
     patches: [
         {
             find: "#{intl::VOICE_MESSAGES_PLAYBACK_RATE_LABEL}",
             replacement: {
-                match: /(?<=onVolumeHide:\i\}\))/,
-                replace: ",$self.renderDownload(arguments[0].src)"
+                match: /onVolumeHide:\i\}\)/,
+                replace: "$&,$self.renderDownload(arguments[0].src)"
             }
         }
     ],

@@ -25,13 +25,13 @@ import definePlugin, { OptionType } from "@utils/types";
 const settings = definePluginSettings({
     bothStyles: {
         type: OptionType.BOOLEAN,
-        description: t("عرض نقطة الرتبة والأسماء الملونة معاً", "Show both role dot and colored names"),
+        description: t("عرض نقطة الرتبة والأسماء الملونة معاً", "Show both role dot and coloured names"),
         restartNeeded: true,
         default: false,
     },
     copyRoleColorInProfilePopout: {
         type: OptionType.BOOLEAN,
-        description: t("السماح بالنقر على نقطة الرتبة في بطاقة الملف الشخصي لنسخ لون الرتبة", "Allow clicking the role dot in profile cards to copy the role color"),
+        description: t("عرض نقطة الرتبة والأسماء الملونة معاً", "Allow click on role dot in profile popout to copy role color"),
         restartNeeded: true,
         default: false
     }
@@ -40,7 +40,7 @@ const settings = definePluginSettings({
 export default definePlugin({
     name: "BetterRoleDot",
     authors: [Devs.Ven, Devs.AutumnVN],
-    get description() { return t("يستبدل لون النقطة في الاسم بالإيموجي المخصصة للأدوار", "Replaces the role color dot next to names with the role's custom emoji"); },
+    description: t("عرض نقطة الرتبة والأسماء الملونة معاً", "Copy role colour on RoleDot (accessibility setting) click. Also allows using both RoleDot and coloured names simultaneously"),
     tags: ["Roles", "Appearance"],
     settings,
 
@@ -54,17 +54,6 @@ export default definePlugin({
             },
         },
         {
-            find: '"dot"===',
-            all: true,
-            noWarn: true,
-            predicate: () => settings.store.bothStyles,
-            replacement: {
-                match: /"(?:username|dot)"===\i(?!\.\i)/g,
-                replace: "true",
-            },
-        },
-
-        {
             find: "#{intl::ADD_ROLE_A11Y_LABEL}",
             all: true,
             predicate: () => settings.store.copyRoleColorInProfilePopout && !settings.store.bothStyles,
@@ -75,14 +64,22 @@ export default definePlugin({
             }
         },
         {
-            find: ".roleVerifiedIcon",
-            all: true,
+            find: '"Unexpected null width"',
             predicate: () => settings.store.copyRoleColorInProfilePopout && !settings.store.bothStyles,
-            noWarn: true,
             replacement: {
                 match: /"dot"===\i/,
                 replace: "true"
             }
+        },
+        {
+            find: '"dot"===',
+            all: true,
+            noWarn: true,
+            predicate: () => settings.store.bothStyles,
+            replacement: {
+                match: /"(?:username|dot)"===\i(?!\.\i)/g,
+                replace: "true",
+            },
         }
     ],
 

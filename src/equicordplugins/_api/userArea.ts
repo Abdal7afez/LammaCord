@@ -15,12 +15,12 @@ const accountClasses = findCssClassesLazy("iconForeground", "accountPopoutButton
 
 export default definePlugin({
     name: "UserAreaAPI",
-    get description() { return t("واجهة برمجية لإضافة أزرار إلى لوحة منطقة المستخدم.", "An API for adding buttons to the user area panel."); },
+    description: t("واجهة برمجية لإضافة أزرار إلى لوحة منطقة المستخدم.", "API to add buttons to the user area panel."),
     authors: [Devs.prism],
 
     patches: [
         {
-            find: ".DISPLAY_NAME_STYLES_COACHMARK)",
+            find: "#{intl::USER_PROFILE_ACCOUNT_POPOUT_BUTTON_A11Y_LABEL}",
             replacement: [
                 {
                     match: /children:\[(?=.{0,50}accountContainerRef:\i)/,

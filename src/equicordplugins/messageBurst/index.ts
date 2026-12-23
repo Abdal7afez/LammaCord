@@ -49,7 +49,7 @@ function shouldEdit(channel: Channel, message: Message, timePeriod: number, shou
 const settings = definePluginSettings({
     timePeriod: {
         type: OptionType.NUMBER,
-        description: t("مدة الدمج (بالثواني)", "Merge period (in seconds)"),
+        description: t("مدة الدمج (بالثواني)", "The duration of bursts (in seconds)."),
         default: 3
     },
     shouldMergeWithAttachment: {
@@ -59,14 +59,14 @@ const settings = definePluginSettings({
     },
     useSpace: {
         type: OptionType.BOOLEAN,
-        description: t("إضافة مسافة بين الرسائل عند الدمج بدلاً من أسطر جديدة.", "Add a space between messages when merging instead of new lines."),
+        description: t("مدة الدمج (بالثواني)", "Whether to add a space between messages when merging instead of new lines."),
         default: false
     }
 });
 
 export default definePlugin({
     name: "MessageBurst",
-    get description() { return t("يدمج الرسائل المرسلة خلال فترة زمنية مع رسالتك السابقة إذا لم يرسل أحد آخر رسالة قبلك.", "Merges messages sent within a time period with your previous message if nobody else sent a message before you."); },
+    description: t("مدة الدمج (بالثواني)", "Merges messages sent within a time period with your previous sent message if no one else sends a message before you."),
     dependencies: ["MessagePopoverAPI"],
     tags: ["Chat"],
     authors: [EquicordDevs.port22exposed],

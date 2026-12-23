@@ -7,12 +7,12 @@
 import { Button } from "@components/Button";
 import { Heading } from "@components/Heading";
 import { classes } from "@utils/misc";
-import { openModal,React, SelectedGuildStore, TextInput, useStateFromStores } from "@webpack/common";
+import { openModal, React, SelectedGuildStore, TextInput, useStateFromStores } from "@webpack/common";
 
 import { cl, settings } from "../index";
 import { exportPresets, ImportDecision, importPresets, savePreset } from "../utils/actions";
 import { loadPresetAsPending } from "../utils/profile";
-import { loadPresets, presets, PresetSection, setCurrentPresetIndex } from "../utils/storage";
+import { loadPresets, presets, PresetSection, type ProfilePresetEx, setCurrentPresetIndex } from "../utils/storage";
 import { ImportProfilesModal } from "./confirmModal";
 import { PresetList } from "./presetList";
 
@@ -29,7 +29,7 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
     const [isSaving, setIsSaving] = React.useState(false);
     const [currentPage, setCurrentPage] = React.useState(1);
     const [pageInput, setPageInput] = React.useState("1");
-    const [selectedPreset, setSelectedPreset] = React.useState<number>(-1);
+    const [selectedPreset, setSelectedPreset] = React.useState<ProfilePresetEx | null>(null);
     const [searchMode, setSearchMode] = React.useState(false);
     const lastRandomIndexRef = React.useRef<number>(-1);
     const resolvedSection: PresetSection = section ?? "main";
@@ -46,9 +46,11 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
         (async () => {
             await loadPresets(resolvedSection);
             if (!isActive) return;
-            setSelectedPreset(-1);
+            setSelectedPreset(null);
             setCurrentPage(1);
             setPageInput("1");
+            setSearchMode(false);
+            setPresetName("");
             forceUpdate();
         })();
         return () => {
@@ -60,9 +62,17 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
         ? presets
         : presets.filter(preset => preset.name.toLowerCase().includes(presetName.toLowerCase()));
 
-    const totalPages = Math.ceil(filteredPresets.length / PRESETS_PER_PAGE);
-    const startIndex = (currentPage - 1) * PRESETS_PER_PAGE;
+    const totalPages = Math.max(1, Math.ceil(filteredPresets.length / PRESETS_PER_PAGE));
+    const effectivePage = Math.min(currentPage, totalPages);
+    const startIndex = (effectivePage - 1) * PRESETS_PER_PAGE;
     const currentPresets = filteredPresets.slice(startIndex, startIndex + PRESETS_PER_PAGE);
+
+    React.useEffect(() => {
+        if (currentPage > totalPages) {
+            setCurrentPage(totalPages);
+            setPageInput(String(totalPages));
+        }
+    }, [currentPage, totalPages]);
 
     const handlePageChange = (newPage: number) => {
         if (newPage >= 1 && newPage <= totalPages) {
@@ -80,14 +90,17 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
         setPresetName("");
         setIsSaving(false);
         const newTotalPages = Math.ceil(presets.length / PRESETS_PER_PAGE);
-        handlePageChange(newTotalPages);
+        setCurrentPage(newTotalPages);
+        setPageInput(String(newTotalPages));
         forceUpdate();
     };
 
     const applyPreset = (index: number) => {
-        setSelectedPreset(index);
+        const preset = presets[index];
+        if (!preset) return;
+        setSelectedPreset(preset);
         setCurrentPresetIndex(index);
-        loadPresetAsPending(presets[index], resolvedGuildId, {
+        loadPresetAsPending(preset, resolvedGuildId, {
             isGuildProfile: resolvedSection === "server"
         });
         forceUpdate();
@@ -156,7 +169,7 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
             </div>
 
             <div className={cl("search")}>
-                {!searchMode && (
+                {(!searchMode || !hasPresets) && (
                     <Button
                         size="small"
                         disabled={isSaving || !presetName.trim() || !canUseGuild}
@@ -178,6 +191,29 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
                         {searchMode ? "Cancel Search" : "Search"}
                     </Button>
                 )}
+                <Button
+                    size="small"
+                    variant="secondary"
+                    onClick={handleRandomPreset}
+                    disabled={!presets.length || !canUseGuild}
+                >
+                    Random
+                </Button>
+                <Button
+                    size="small"
+                    variant="secondary"
+                    onClick={() => importPresets(forceUpdate, showImportPrompt, resolvedSection, resolvedGuildId)}
+                    disabled={!canUseGuild}
+                >
+                    Import
+                </Button>
+                <Button
+                    size="small"
+                    variant="secondary"
+                    onClick={() => exportPresets(resolvedSection)}
+                >
+                    Export All
+                </Button>
             </div>
 
             {hasPresets && (
@@ -189,11 +225,10 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
                         selectedPreset={selectedPreset}
                         onLoad={handleLoadPreset}
                         onUpdate={() => {
-                            const newTotal = Math.ceil(presets.length / PRESETS_PER_PAGE);
-                            if (newTotal === 0) {
-                                handlePageChange(1);
-                            } else if (currentPage > newTotal) {
-                                handlePageChange(newTotal);
+                            const newTotal = Math.max(1, Math.ceil(presets.length / PRESETS_PER_PAGE));
+                            if (currentPage > newTotal) {
+                                setCurrentPage(newTotal);
+                                setPageInput(String(newTotal));
                             }
                             forceUpdate();
                         }}
@@ -208,8 +243,8 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
                             <Button
                                 size="small"
                                 variant="secondary"
-                                disabled={currentPage === 1}
-                                onClick={() => handlePageChange(currentPage - 1)}
+                                disabled={effectivePage === 1}
+                                onClick={() => handlePageChange(effectivePage - 1)}
                             >
                                 ←
                             </Button>
@@ -234,8 +269,8 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
                             <Button
                                 size="small"
                                 variant="secondary"
-                                disabled={currentPage === totalPages}
-                                onClick={() => handlePageChange(currentPage + 1)}
+                                disabled={effectivePage === totalPages}
+                                onClick={() => handlePageChange(effectivePage + 1)}
                             >
                                 →
                             </Button>
@@ -245,41 +280,6 @@ export function PresetManager({ section, guildId }: PresetManagerProps) {
                     <hr className={cl("block")} />
                 </>
             )}
-
-            <div className={cl("import")}>
-                <Button
-                    size="small"
-                    variant="secondary"
-                    onClick={handleRandomPreset}
-                    className={cl("random")}
-                    disabled={!presets.length || !canUseGuild}
-                >
-                    <span className={cl("random-content")}>
-                        <svg className={cl("random-icon")} viewBox="0 0 24 24" aria-hidden="true">
-                            <path
-                                fill="currentColor"
-                                d="M20.5 4h-5a1 1 0 0 0 0 2h2.586l-4.293 4.293a1 1 0 0 0 1.414 1.414L19.5 7.414V10a1 1 0 1 0 2 0V5a1 1 0 0 0-1-1Zm-16 1a1 1 0 0 0 0 2h2.586l4.293 4.293a1 1 0 1 0 1.414-1.414L8.414 5H4.5ZM5 15a1 1 0 0 0-1 1v5a1 1 0 1 0 2 0v-2.586l4.293 4.293a1 1 0 0 0 1.414-1.414L7.414 17H10a1 1 0 1 0 0-2H5Zm14.5 0a1 1 0 0 0 0 2h-2.586l-4.293 4.293a1 1 0 1 0 1.414 1.414L18.586 17H21a1 1 0 1 0 0-2h-1.5Z"
-                            />
-                        </svg>
-                        Random
-                    </span>
-                </Button>
-                <Button
-                    size="small"
-                    variant="secondary"
-                    onClick={() => importPresets(forceUpdate, showImportPrompt, resolvedSection, resolvedGuildId)}
-                    disabled={!canUseGuild}
-                >
-                    Import
-                </Button>
-                <Button
-                    size="small"
-                    variant="secondary"
-                    onClick={() => exportPresets(resolvedSection)}
-                >
-                    Export All
-                </Button>
-            </div>
             <hr className={cl("block")} />
             {resolvedSection === "server" && (
                 <hr className={cl("block")} />

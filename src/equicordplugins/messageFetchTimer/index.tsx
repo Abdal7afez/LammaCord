@@ -22,18 +22,17 @@ interface FetchTiming {
 
 let currentFetch: FetchTiming | null = null;
 let currentChannelId: string | null = null;
-const CHANNEL_TIMINGS_MAX = 200;
 const channelTimings: Map<string, { time: number; timestamp: Date; }> = new Map();
 
 const settings = definePluginSettings({
     showIcon: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار أيقونة وقت التحميل في شريط الرسائل", "Show loading time icon in the message bar"),
+        description: t("إظهار أيقونة وقت التحميل في شريط الرسائل", "Show fetch time icon in message bar"),
         default: true,
     },
     showMs: {
         type: OptionType.BOOLEAN,
-        description: t("عرض الميلي ثانية في التوقيت", "Show milliseconds in the timing"),
+        description: t("إظهار أيقونة وقت التحميل في شريط الرسائل", "Show milliseconds in timing"),
         default: true,
     },
     iconColor: {
@@ -142,17 +141,13 @@ function handleMessageLoad(data: any) {
         time: duration,
         timestamp: new Date()
     });
-    if (channelTimings.size > CHANNEL_TIMINGS_MAX) {
-        const oldest = channelTimings.keys().next().value;
-        if (oldest !== undefined) channelTimings.delete(oldest);
-    }
 
     currentFetch = null;
 }
 
 export default definePlugin({
     name: "MessageFetchTimer",
-    get description() { return t("يُظهر المدة التي استغرقها تحميل الرسائل في القناة الحالية", "Shows how long it took to load messages in the current channel"); },
+    description: t("إظهار أيقونة وقت التحميل في شريط الرسائل", "Shows how long it took to fetch messages for the current channel"),
     dependencies: ["ChatInputButtonAPI"],
     tags: ["Chat", "Utility"],
     authors: [EquicordDevs.GroupXyz],

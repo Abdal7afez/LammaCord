@@ -13,17 +13,17 @@ import { DraftType, UploadAttachmentStore, UploadManager, UserSettingsActionCrea
 export const settings = definePluginSettings({
     addFreakyEnding: {
         type: OptionType.BOOLEAN,
-        description: t("إضافة 👅 أو ❤️ في نهاية الرسالة", "Add 👅 or ❤️ at the end of the message"),
+        description: t("إضافة 👅 أو ❤️ في نهاية الرسالة", "Add 👅 or ❤️ at the end"),
         default: false
     },
     uwuEveryMessage: {
-        description: t("تحويل كل رسالة إلى أسلوب uwu", "Convert every message to uwu style"),
+        description: t("إضافة 👅 أو ❤️ في نهاية الرسالة", "Make every single message uwuified"),
         type: OptionType.BOOLEAN,
         default: false,
         restartNeeded: false
     },
     uwuEverything: {
-        description: t("تحويل *جميع* النصوص إلى أسلوب uwu - فكرة سيئة جداً", "Convert *all* text to uwu style - very bad idea"),
+        description: t("إضافة 👅 أو ❤️ في نهاية الرسالة", "Makes *all* text uwuified - really bad idea"),
         type: OptionType.BOOLEAN,
         default: false,
         restartNeeded: true
@@ -205,11 +205,9 @@ export function uwuifyArray(arr) {
     return newArr;
 }
 
-export function getMessage(opts, other) {
+export function getFavoriteGif(opts: CommandArgument[], other: CommandContext) {
     const frecencyStore = UserSettingsActionCreators.FrecencyUserSettingsActionCreators.getCurrentValue();
-
     const gifsArray = Object.keys(frecencyStore.favoriteGifs.gifs);
-
     const chosenGifUrl = gifsArray[Math.floor(Math.random() * gifsArray.length)];
 
     return `${chosenGifUrl}`;
@@ -245,7 +243,10 @@ export function loadFriendImage(source: File | string): Promise<HTMLImageElement
             if (isFile) URL.revokeObjectURL(url);
             resolve(img);
         };
-        img.onerror = (event, _source, _lineno, _colno, err) => reject(err || event);
+        img.onerror = (event, _source, _lineno, _colno, err) => {
+            if (isFile) URL.revokeObjectURL(url);
+            reject(err || event);
+        };
         img.crossOrigin = "anonymous";
         img.src = url;
     });
@@ -346,7 +347,10 @@ export function loadImage(source: File | string) {
             if (isFile) URL.revokeObjectURL(url);
             resolve(img);
         };
-        img.onerror = (event, _source, _lineno, _colno, err) => reject(err || event);
+        img.onerror = (event, _source, _lineno, _colno, err) => {
+            if (isFile) URL.revokeObjectURL(url);
+            reject(err || event);
+        };
         img.crossOrigin = "Anonymous";
         img.src = url;
     });

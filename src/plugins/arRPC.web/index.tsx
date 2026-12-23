@@ -16,15 +16,16 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { popNotice, showNotice } from "@api/Notices";
+import { NoticeColors, showNotice } from "@api/Notices";
 import { migratePluginSettings } from "@api/Settings";
-import { HeadingSecondary } from "@components/Heading";
+import { Heading } from "@components/Heading";
 import { Link } from "@components/Link";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { ReporterTestable } from "@utils/types";
-import { ApplicationAssetUtils, fetchApplicationsRPC, FluxDispatcher, Toasts } from "@webpack/common";
+import { ApplicationAssetUtils, fetchApplicationsRPC, FluxDispatcher, showToast } from "@webpack/common";
 
 async function lookupAsset(applicationId: string, key: string): Promise<string> {
     return (await ApplicationAssetUtils.fetchAssetIds(applicationId, [key]))[0];
@@ -42,15 +43,15 @@ let ws: WebSocket;
 migratePluginSettings("WebRichPresence", "WebRichPresence (arRPC)");
 export default definePlugin({
     name: "WebRichPresence",
-    get description() { return t("إضافة عميل arRPC لتفعيل RPC على Discord Web (تجريبية)", "arRPC client for Discord Web (experimental)"); },
+    description: t("إضافة عميل arRPC لتفعيل RPC على Discord Web (تجريبية)", "Client plugin for arRPC to enable RPC on Discord Web (experimental)"),
     tags: ["Activity", "Utility"],
     authors: [Devs.Ducko],
     reporterTestable: ReporterTestable.None,
-    hidden: !IS_EQUIBOP && !IS_VESKTOP && !("legcord" in window),
+    hidden: IS_EQUIBOP || IS_VESKTOP || "legcord" in window,
 
     settingsAboutComponent: () => (
         <>
-            <HeadingSecondary>How to use arRPC</HeadingSecondary>
+            <Heading className={Margins.bottom8}>How to use arRPC</Heading>
             <Paragraph>
                 <Link href="https://github.com/OpenAsar/arrpc/tree/main#server">Follow the instructions in the GitHub repo</Link> to get the server running, and then enable the plugin.
             </Paragraph>
@@ -78,6 +79,7 @@ export default definePlugin({
     },
 
     async start() {
+        if (IS_EQUIBOP || IS_VESKTOP || "legcord" in window) return;
         if (ws) ws.close();
         ws = new WebSocket("ws://127.0.0.1:1337"); // try to open WebSocket
 
@@ -85,24 +87,20 @@ export default definePlugin({
 
         const connectionSuccessful = await new Promise(res => setTimeout(() => res(ws.readyState === WebSocket.OPEN), 5000)); // check if open after 5s
         if (!connectionSuccessful) {
-            showNotice("Failed to connect to arRPC, is it running?", "Retry", () => {
-                // show notice about failure to connect, with retry/ignore
-                popNotice();
-                this.start();
+            showNotice({
+                message: "Failed to connect to arRPC, is it running?",
+                buttonText: "Retry",
+                color: NoticeColors.WARNING,
+                callback: ({ dismiss }) => {
+                    dismiss();
+                    this.start();
+                }
             });
+
             return;
         }
 
-        Toasts.show({
-            // show toast on success
-            message: "Connected to arRPC",
-            type: Toasts.Type.SUCCESS,
-            id: Toasts.genId(),
-            options: {
-                duration: 1000,
-                position: Toasts.Position.BOTTOM
-            }
-        });
+        showToast({ text: "Connected to arRPC", variant: "success" });
     },
 
     stop() {

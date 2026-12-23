@@ -22,9 +22,9 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NoUnblockToJump",
-    get description() { return t("يتيح الانتقال إلى رسائل المحظورين والمتجاهلين دون الحاجة لإلغاء الحظر", "Allows jumping to messages from blocked and ignored users without needing to unblock them"); },
+    description: t("يتيح الانتقال إلى رسائل المحظورين والمتجاهلين دون الحاجة لإلغاء الحظر", "Allows you to jump to messages of blocked or ignored users and likely spammers without unblocking them"),
     tags: ["Utility"],
-    authors: [Devs.dzshn],
+    authors: [Devs.Rini],
     patches: [
         {
             find: "#{intl::UNIGNORE_TO_JUMP_BODY}",

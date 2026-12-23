@@ -12,7 +12,7 @@ import type { Channel, Emoji } from "@vencord/discord-types";
 
 const settings = definePluginSettings({
     shownEmojis: {
-        description: t("أنواع الإيموجيات التي تظهر في قائمة الإكمال التلقائي.", "The types of emojis that appear in the autocomplete list."),
+        description: t("أنواع الإيموجيات التي تظهر في قائمة الإكمال التلقائي.", "The types of emojis to show in the autocomplete menu."),
         type: OptionType.SELECT,
         default: "onlyUnicode",
         options: [
@@ -26,7 +26,7 @@ const settings = definePluginSettings({
 export default definePlugin({
     name: "NoServerEmojis",
     authors: [Devs.UlyssesZhan],
-    get description() { return t("يمنع ديسكورد من تحويل نص الإيموجي إلى صور الخادم", "Prevents Discord from converting emoji text into server emoji images"); },
+    description: t("أنواع الإيموجيات التي تظهر في قائمة الإكمال التلقائي.", "Do not show server emojis in the autocomplete menu."),
     tags: ["Emotes", "Servers"],
     settings,
 

@@ -11,7 +11,6 @@ import { get } from "@api/DataStore";
 import { definePluginSettings, Settings } from "@api/Settings";
 import { EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
-import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import { Channel, User } from "@vencord/discord-types";
 import { extractAndLoadChunksLazy } from "@webpack";
@@ -27,8 +26,6 @@ export let colors: Record<string, string> = {};
 })();
 
 // needed for color picker to be available without opening settings (ty pindms!!)
-const logger = new Logger("CustomUserColors");
-
 const requireSettingsMenu = extractAndLoadChunksLazy(['type:"USER_SETTINGS_MODAL_OPEN"']);
 const ColorIcon = () => {
     return (
@@ -52,6 +49,7 @@ const userContextMenuPatch: NavContextMenuPatchCallback = (children, { user }: {
             label="Set Color"
             id="set-color"
             icon={ColorIcon}
+            leadingAccessory={{ type: "icon", icon: ColorIcon }}
             action={async () => {
                 await requireSettingsMenu();
                 openModal(modalProps => <SetColorModal id={user.id} modalProps={modalProps} />);
@@ -70,6 +68,7 @@ const channelContextMenuPatch: NavContextMenuPatchCallback = (children, { channe
             label="Set Color"
             id="set-color"
             icon={ColorIcon}
+            leadingAccessory={{ type: "icon", icon: ColorIcon }}
             action={async () => {
                 await requireSettingsMenu();
                 openModal(modalProps => <SetColorModal id={channel.id} modalProps={modalProps} />);
@@ -90,19 +89,19 @@ export function getCustomColorString(id: string | undefined, withHash?: boolean)
 const settings = definePluginSettings({
     dmList: {
         type: OptionType.BOOLEAN,
-        description: t("تلوين اسم المستخدمين ذوي الألوان المخصصة في قائمة الرسائل المباشرة", "Color the names of users with custom colors in the DM list"),
+        description: t("تلوين اسم المستخدمين ذوي الألوان المخصصة في قائمة الرسائل المباشرة", "Users with custom colors defined will have their name in the dm list colored"),
         default: true,
     },
     colorInServers: {
         type: OptionType.BOOLEAN,
-        description: t("تغيير ألوان الأسماء داخل السيرفرات", "Change name colors inside servers"),
+        description: t("تلوين اسم المستخدمين ذوي الألوان المخصصة في قائمة الرسائل المباشرة", "If name colors should be changed within servers"),
         default: true,
     }
 });
 
 export default definePlugin({
     name: "CustomUserColors",
-    get description() { return t("يتيح لك إضافة لون مخصص لأي مستخدم في أي مكان! يُنصح باستخدامه مع typingTweaks و roleColorEverywhere", "Lets you assign a custom color to any user anywhere! Recommended to use with typingTweaks and roleColorEverywhere"); },
+    description: t("تلوين اسم المستخدمين ذوي الألوان المخصصة في قائمة الرسائل المباشرة", "Lets you add a custom color to any user, anywhere! Highly recommend to use with typingTweaks and roleColorEverywhere"),
     tags: ["Appearance", "Customisation", "Chat"],
     authors: [EquicordDevs.mochienya],
     contextMenus: {
@@ -175,7 +174,7 @@ export default definePlugin({
                 }
             };
         } catch (e) {
-            logger.error("Failed to calculate message color strings:", e);
+            console.error("Failed to calculate message color strings:", e);
             return colorProps;
         }
     },

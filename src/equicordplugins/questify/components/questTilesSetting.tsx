@@ -4,13 +4,13 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { useSettings } from "@api/Settings";
-import { t } from "@utils/lammaCordI18n";
 import type { Quest } from "@vencord/discord-types";
 import { findComponentByCodeLazy } from "@webpack";
-import { QuestStore, useEffect, useMemo, useRef, useState, useStateFromStores } from "@webpack/common";
-import type { JSX, SyntheticEvent } from "react";
+import { t } from "@utils/lammaCordI18n";
+import { QuestStore, useMemo, useState, useStateFromStores } from "@webpack/common";
+import type { JSX } from "react";
 
+import { enabledOnStartup } from "..";
 import { getQuestifySettings, useQuestifySettings } from "../settings/access";
 import { defaultQuestTileClaimedColorSetting, defaultQuestTileExpiredColorSetting, defaultQuestTileIgnoredColorSetting, defaultQuestTileUnclaimedColorSetting, type QuestTileColorSetting, type QuestTileGradient } from "../settings/def";
 import { rerenderQuests } from "../settings/rerender";
@@ -23,21 +23,23 @@ const QuestTile = findComponentByCodeLazy(".rowIndex,trackGuildAndChannelMetadat
     quest: Quest;
 }>;
 
-function getGradientOptions(): readonly { label: string, value: QuestTileGradient; }[] {
-    return [
-        { label: t("تدرج مكثف", "Intense gradient"), value: "intense" },
-        { label: t("تدرج افتراضي", "Default gradient"), value: "default" },
-        { label: t("تدرج أسود خفيف", "Subtle black gradient"), value: "black" },
-        { label: t("بدون تدرج", "No gradient"), value: "hide" },
-    ];
-}
+const gradientOptions = [
+    { label: "Intense Restyle Gradient", value: "intense" },
+    { label: "Default Restyle Gradient", value: "default" },
+    { label: "Subtle Black Gradient", value: "black" },
+    { label: "No Gradient", value: "hide" },
+] as const satisfies readonly { label: string, value: QuestTileGradient; }[];
 
-function getPreloadManaOptions(): ManaSelectOption[] {
-    return [
-        { id: "true", label: t("تحميل جميع الأصول عند فتح الصفحة", "Preload all assets when page opens"), value: "true" },
-        { id: "false", label: t("تحميل الأصول أثناء التمرير", "Load assets while scrolling"), value: "false" },
-    ];
-}
+const gradientManaOptions: ManaSelectOption[] = gradientOptions.map(({ label, value }) => ({
+    id: value,
+    label,
+    value,
+}));
+
+const preloadManaOptions: ManaSelectOption[] = [
+    { id: "true", label: "Load All Quest Assets On Page Load", value: "true" },
+    { id: "false", label: "Load Quest Assets During Page Scroll", value: "false" },
+];
 
 type QuestTileColorKey =
     | "questTileUnclaimedColor"
@@ -51,14 +53,28 @@ interface QuestTileColorOption {
     defaultValue: QuestTileColorSetting;
 }
 
-function getColorOptions(): readonly QuestTileColorOption[] {
-    return [
-        { key: "questTileUnclaimedColor", label: t("غير مطالَب", "Unclaimed"), defaultValue: defaultQuestTileUnclaimedColorSetting },
-        { key: "questTileClaimedColor", label: t("مطالَب", "Claimed"), defaultValue: defaultQuestTileClaimedColorSetting },
-        { key: "questTileIgnoredColor", label: t("مُتجاهَل", "Ignored"), defaultValue: defaultQuestTileIgnoredColorSetting },
-        { key: "questTileExpiredColor", label: t("منتهي", "Expired"), defaultValue: defaultQuestTileExpiredColorSetting },
-    ];
-}
+const colorOptions = [
+    {
+        key: "questTileUnclaimedColor",
+        label: t("غير مطالَب", "Unclaimed"),
+        defaultValue: defaultQuestTileUnclaimedColorSetting,
+    },
+    {
+        key: "questTileClaimedColor",
+        label: t("مطالَب", "Claimed"),
+        defaultValue: defaultQuestTileClaimedColorSetting,
+    },
+    {
+        key: "questTileIgnoredColor",
+        label: t("مُتجاهَل", "Ignored"),
+        defaultValue: defaultQuestTileIgnoredColorSetting,
+    },
+    {
+        key: "questTileExpiredColor",
+        label: t("منتهي", "Expired"),
+        defaultValue: defaultQuestTileExpiredColorSetting,
+    },
+] as const satisfies readonly QuestTileColorOption[];
 
 const defaultPreviewColorKey: QuestTileColorKey = "questTileUnclaimedColor";
 
@@ -74,12 +90,6 @@ function cloneDummyQuest(quest: Quest, dummyColor: QuestTileColorSetting): Quest
     };
 }
 
-function stopDummyQuestInteraction(event: SyntheticEvent): void {
-    event.preventDefault();
-    event.stopPropagation();
-    event.nativeEvent.stopImmediatePropagation();
-}
-
 function DummyQuestTile({
     disabled,
     dummyQuest,
@@ -89,60 +99,14 @@ function DummyQuestTile({
     dummyQuest: Quest & { dummyColor: QuestTileColorSetting; };
     dummyGradient: QuestTileGradient;
 }): JSX.Element {
-    const blockerRef = useRef<HTMLDivElement>(null);
     const classes = getQuestTileClasses(q("dummy-quest"), dummyQuest, dummyGradient);
     const style = getQuestTileStyle(dummyQuest);
 
-    useEffect(() => {
-        const blocker = blockerRef.current;
-
-        if (!blocker) return;
-
-        const eventNames = [
-            "auxclick",
-            "click",
-            "contextmenu",
-            "dblclick",
-            "dragstart",
-            "mousedown",
-            "mouseup",
-            "pointercancel",
-            "pointerdown",
-            "pointerup",
-        ];
-
-        function stopEvent(event: Event) {
-            event.preventDefault();
-            event.stopPropagation();
-            event.stopImmediatePropagation();
-        }
-
-        for (const eventName of eventNames) {
-            blocker.addEventListener(eventName, stopEvent, true);
-        }
-
-        return () => {
-            for (const eventName of eventNames) {
-                blocker.removeEventListener(eventName, stopEvent, true);
-            }
-        };
-    }, []);
-
     return (
         <div
-            ref={blockerRef}
             className={q("dummy-quest-preview", disabled ? "dimmed-settings-item" : undefined)}
             style={style}
-            onAuxClickCapture={stopDummyQuestInteraction}
-            onClickCapture={stopDummyQuestInteraction}
-            onContextMenuCapture={stopDummyQuestInteraction}
-            onDoubleClickCapture={stopDummyQuestInteraction}
-            onDragStartCapture={stopDummyQuestInteraction}
-            onMouseDownCapture={stopDummyQuestInteraction}
-            onMouseUpCapture={stopDummyQuestInteraction}
-            onPointerCancelCapture={stopDummyQuestInteraction}
-            onPointerDownCapture={stopDummyQuestInteraction}
-            onPointerUpCapture={stopDummyQuestInteraction}
+            inert={true}
         >
             <QuestTile
                 className={classes}
@@ -180,8 +144,6 @@ function DummyQuestPreview({
 }
 
 export function QuestTilesSetting(): JSX.Element {
-    useSettings(["plugins.Settings.arabicMode"]);
-
     const questTiles = useQuestifySettings([
         "disableQuestsEverything",
         "questTileUnclaimedColor",
@@ -191,15 +153,6 @@ export function QuestTilesSetting(): JSX.Element {
         "questTileGradient",
         "questTilePreload",
     ]);
-
-    const gradientOptions = getGradientOptions();
-    const gradientManaOptions: ManaSelectOption[] = gradientOptions.map(({ label, value }) => ({
-        id: value,
-        label,
-        value,
-    }));
-    const preloadManaOptions = getPreloadManaOptions();
-    const colorOptions = getColorOptions();
 
     const [previewColorKey, setPreviewColorKey] = useState<QuestTileColorKey>(defaultPreviewColorKey);
 
@@ -243,13 +196,13 @@ export function QuestTilesSetting(): JSX.Element {
 
     return (
         <SettingsCard>
-            <SettingsHeader>{t("بلاطات المهام", "Quest Tiles")}</SettingsHeader>
-            <SettingsDescription>{t("إبراز المهام بألوان اختيارية لتمييزها بصرياً.", "Highlight quests with optional colors for visual distinction.")}</SettingsDescription>
-            <SettingsSubheader>{t("سلوك البلاطة", "Tile Behavior")}</SettingsSubheader>
+            <SettingsHeader> Quest Tiles </SettingsHeader>
+            <SettingsDescription> Highlight Quests with optional theme colors for visibility. </SettingsDescription>
+            <SettingsSubheader> Tile Behavior </SettingsSubheader>
             <SettingsRow className="quest-tile-behavior-row">
                 <SettingsRowItem className="quest-tile-gradient-row-item">
                     <SettingsSelect
-                        label={t("نمط التدرج:", "Gradient style:")}
+                        label="Gradient Style:"
                         options={gradientManaOptions}
                         value={questTiles.questTileGradient}
                         selectionMode="single"
@@ -259,20 +212,15 @@ export function QuestTilesSetting(): JSX.Element {
                         onSelectionChange={updateGradient}
                         tooltip={{
                             position: "top",
-                            text: t(
-                                "المكثف والافتراضي يستخدمان لون البلاطة المختار في تدرج الصورة."
-                                    + "\n\nالأسود الخفيف يحافظ على تدرج محايد أغمق للتباين."
-                                    + "\n\nبدون تدرج يزيل التدرج، مما قد يجعل بعض صور المهام أصعب قراءةً.",
-                                "Intense and Default use the selected tile color in the image gradient."
-                                    + "\n\nSubtle black maintains a neutral darker gradient for contrast."
-                                    + "\n\nNo gradient removes the gradient, which may make some quest images harder to read."
-                            )
+                            text: "Intense and Default use the selected tile color in the asset gradient."
+                                + "\n\nSubtle Black keeps a darker neutral gradient for contrast."
+                                + "\n\nNo Gradient removes the asset gradient, which can make some Quest artwork harder to read."
                         }}
                     />
                 </SettingsRowItem>
                 <SettingsRowItem className="quest-tile-preload-row-item">
                     <SettingsSelect
-                        label={t("التحميل المسبق للأصول:", "Preload assets:")}
+                        label="Asset Preload:"
                         options={preloadManaOptions}
                         value={String(questTiles.questTilePreload)}
                         selectionMode="single"
@@ -282,17 +230,13 @@ export function QuestTilesSetting(): JSX.Element {
                         onSelectionChange={updatePreload}
                         tooltip={{
                             position: "top",
-                            text: t(
-                                "تحميل جميع الأصول عند فتح الصفحة يقلل من الاهتزاز أثناء التمرير."
-                                    + "\n\nالتحميل أثناء التمرير أقرب لسلوك Discord الافتراضي وقد يستهلك موارد أقل.",
-                                "Preloading all assets when the page opens reduces jank while scrolling."
-                                    + "\n\nLoading assets while scrolling is closer to Discord's default behavior and may use fewer resources."
-                            )
+                            text: "Loading all assets when the Quests page opens reduces layout shifting while scrolling."
+                                + "\n\nLoading during page scroll is closer to Discord's default behavior and may use less work up front."
                         }}
                     />
                 </SettingsRowItem>
             </SettingsRow>
-            <SettingsSubheader>{t("ألوان البلاطة", "Tile Colors")}</SettingsSubheader>
+            <SettingsSubheader> Tile Colors </SettingsSubheader>
             <SettingsRow className="quest-tile-color-row">
                 {colorOptions.map(({ key, label }) => {
                     const setting = questTiles[key] as QuestTileColorSetting;
@@ -326,11 +270,11 @@ export function QuestTilesSetting(): JSX.Element {
                     );
                 })}
             </SettingsRow>
-            <DummyQuestPreview
+            {enabledOnStartup && <DummyQuestPreview
                 disabled={disabled}
                 dummyColor={previewColor}
                 dummyGradient={questTiles.questTileGradient as QuestTileGradient}
-            />
+            />}
         </SettingsCard>
     );
 }

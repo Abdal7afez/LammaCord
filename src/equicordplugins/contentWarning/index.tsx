@@ -8,15 +8,17 @@ import "./styles.css";
 
 import { DataStore } from "@api/index";
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
+import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
-import { HeadingTertiary } from "@components/Heading";
+import { Heading } from "@components/Heading";
 import { DeleteIcon } from "@components/Icons";
 import { EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
 import { useForceUpdater } from "@utils/react";
 import definePlugin, { OptionType } from "@utils/types";
-import { Button, TextInput, useState } from "@webpack/common";
+import { TextInput, useState } from "@webpack/common";
 
 const cl = classNameFactory("vc-content-warning-");
 
@@ -103,8 +105,7 @@ function FlaggedInput({ index, forceUpdate }) {
 
         <Button
             onClick={removeSelf}
-            look={Button.Looks.FILLED}
-            size={Button.Sizes.SMALL}
+            size="small"
             style={{
                 padding: 0,
                 color: "var(--primary-400)",
@@ -131,7 +132,7 @@ function FlaggedWords() {
 
     return (
         <>
-            <HeadingTertiary>Flagged Words</HeadingTertiary>
+            <Heading tag="h4">Flagged Words</Heading>
             {inputs}
         </>
     );
@@ -144,7 +145,7 @@ const settings = definePluginSettings({
     },
     onClick: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار المحتوى المطموس عند النقر بدلاً من التمرير", "Show blurred content on click instead of hover"),
+        description: t("إظهار المحتوى المطموس عند النقر بدلاً من التمرير", "Only show trigger content on click instead of hover"),
         default: false,
     }
 });
@@ -152,22 +153,22 @@ const settings = definePluginSettings({
 export default definePlugin({
     name: "ContentWarning",
     authors: [EquicordDevs.camila314],
-    get description() { return t("يتيح لك تحديد كلمات تُطمَس تلقائياً. التمرير فوق المحتوى المطموس أو النقر عليه يكشفه.", "Lets you specify words that get automatically blurred. Hovering over blurred content or clicking it reveals it."); },
+    description: t("إظهار المحتوى المطموس عند النقر بدلاً من التمرير", "Allows you to specify certain trigger words that will be blurred by default. Hovering/Clicking on the blurred content will reveal it."),
     tags: ["Appearance", "Utility"],
     settings,
     patches: [
         {
             find: ".VOICE_HANGOUT_INVITE?",
             replacement: {
-                match: /(compact:\i}=(\i).+?)(\(0,.+\}\)\]\}\))/,
-                replace: "$1 $self.modify(arguments[0].message,$3)"
+                match: /(compact:\i}=\i.+?)(\(0,.+\}\)\]\}\))/,
+                replace: "$1 $self.modify(arguments[0].message,$2)"
             }
         }
     ],
 
     modify(message, child) {
         if (triggerWords.some(w => safeMatchesRegex(message.content, w))) {
-            return <TriggerContainer child={child} />;
+            return <ErrorBoundary noop><TriggerContainer child={child} /></ErrorBoundary>;
         } else {
             return child;
         }

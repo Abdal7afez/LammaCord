@@ -5,6 +5,7 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
+import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
@@ -22,7 +23,7 @@ const validKeycodes = [
 
 function showIcon() {
     const [show, setShow] = useState(false);
-    const { keyBind, reqCtrl, reqShift, reqAlt } = settings.store;
+    const { keyBind, reqCtrl, reqShift, reqAlt } = settings.use(["keyBind", "reqCtrl", "reqShift", "reqAlt"]);
 
     const handleKeys = useCallback((e: KeyboardEvent) => {
         const isMatchingKey =
@@ -35,12 +36,12 @@ function showIcon() {
     }, [keyBind, reqCtrl, reqShift, reqAlt]);
 
     useEffect(() => {
-        window.addEventListener("keydown", handleKeys);
-        window.addEventListener("keyup", handleKeys);
+        window.addEventListener("keydown", handleKeys, true);
+        window.addEventListener("keyup", handleKeys, true);
 
         return () => {
-            window.removeEventListener("keydown", handleKeys);
-            window.removeEventListener("keyup", handleKeys);
+            window.removeEventListener("keydown", handleKeys, true);
+            window.removeEventListener("keyup", handleKeys, true);
         };
     }, [handleKeys]);
 
@@ -50,23 +51,23 @@ function showIcon() {
 // TY ToggleVideoBind
 const settings = definePluginSettings({
     keyBind: {
-        get description() { return t("المفتاح لتبديل ظهور أيقونة الحذف عند الضغط عليه.", "Key to toggle the delete icon visibility when held."); },
+        description: t("المفتاح لتبديل ظهور أيقونة الحذف عند الضغط عليه.", "The key to toggle trash when pressed."),
         type: OptionType.STRING,
         default: "KeyZ",
         isValid: (value: string) => validKeycodes.includes(value),
     },
     reqCtrl: {
-        get description() { return t("يتطلب الضغط على مفتاح Control.", "Require holding the Control key."); },
+        description: t("المفتاح لتبديل ظهور أيقونة الحذف عند الضغط عليه.", "Require control to be held."),
         type: OptionType.BOOLEAN,
         default: true,
     },
     reqShift: {
-        get description() { return t("يتطلب الضغط على مفتاح Shift.", "Require holding the Shift key."); },
+        description: t("المفتاح لتبديل ظهور أيقونة الحذف عند الضغط عليه.", "Require shift to be held."),
         type: OptionType.BOOLEAN,
         default: true,
     },
     reqAlt: {
-        get description() { return t("يتطلب الضغط على مفتاح Alt.", "Require holding the Alt key."); },
+        description: t("المفتاح لتبديل ظهور أيقونة الحذف عند الضغط عليه.", "Require alt to be held."),
         type: OptionType.BOOLEAN,
         default: false,
     },
@@ -74,7 +75,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "FastDeleteChannels",
-    get description() { return t("يضيف أيقونة سلة المهملات لحذف القنوات", "Adds a trash icon to quickly delete channels"); },
+    description: t("المفتاح لتبديل ظهور أيقونة الحذف عند الضغط عليه.", "Adds a trash icon to delete channels"),
     tags: ["Servers", "Utility"],
     authors: [Devs.thororen],
     settings,
@@ -82,22 +83,22 @@ export default definePlugin({
         // TY TypingIndicator
         // Normal Channels
         {
-            find: "UNREAD_IMPORTANT:",
+            find: "CHANNEL(void 0===",
             replacement: {
                 match: /\.Children\.count.+?:null(?<=,channel:(\i).+?)/,
-                replace: "$&,$self.TrashIcon($1)"
+                replace: "$&,$self.renderTrashIcon({channel:$1})"
             }
         },
         // Threads
         {
-            find: "18V16H9v2H6Zm3",
+            find: "collapsedMax:6,voiceStates:",
             replacement: {
                 match: /mentionsCount:\i.+?null(?<=channel:(\i).+?)/,
-                replace: "$&,$self.TrashIcon($1)"
+                replace: "$&,$self.renderTrashIcon({channel:$1})"
             }
         }
     ],
-    TrashIcon: channel => {
+    renderTrashIcon: ErrorBoundary.wrap(({ channel }) => {
         const show = showIcon();
 
         if (!show || !PermissionStore.can(PermissionsBits.MANAGE_CHANNELS, channel)) return null;
@@ -126,5 +127,5 @@ export default definePlugin({
                 </svg>
             </span>
         );
-    }
+    }, { noop: true })
 });

@@ -9,8 +9,9 @@ export enum ServiceTab {
     Tosu = "tosu",
     StatsFm = "statsfm",
     Jellyfin = "jellyfin",
-    ListenBrainz = "listenbrainz",
     GensokyoRadio = "gensokyoRadio",
+    Navidrome = "navidrome",
+    Plex = "plex",
 }
 
 export const enum NameFormat {

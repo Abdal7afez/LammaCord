@@ -7,12 +7,13 @@
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
+import { Message } from "@vencord/discord-types";
 import { MessageStore } from "@webpack/common";
 
 export default definePlugin({
     name: "BetterPlusReacts",
     authors: [Devs.Joona],
-    get description() { return t("عدد علامات + قبل :إيموجي: يحدد الرسالة التي ستُضاف إليها التفاعل", "The number of + signs before :emoji: determines which message the reaction will be added to"); },
+    description: t("عدد علامات + قبل :إيموجي: يحدد الرسالة التي ستُضاف إليها التفاعل", "The amount of plus before :emoji: is the message to add it to"),
     tags: ["Chat", "Emotes"],
     patches: [
         {
@@ -27,8 +28,8 @@ export default definePlugin({
                     replace: "$&.replace(/^\\++/, '+')"
                 },
                 {
-                    match: /=(\i\.\i\.getMessages\(\i\.id\))\.last\(\)(?=.{78,85}.getByName\((\i)\.)/,
-                    replace: "=$self.getMsgReference()"
+                    match: /(?<==)[^;]+(?=;if\(null==\i\|\|null==\i\.id\)return;.{0,60}\.getByName\()/,
+                    replace: "$self.getMsgReference()"
                 }
             ]
         },
@@ -48,7 +49,7 @@ export default definePlugin({
             ]
         },
     ],
-    message: null,
+    message: null as Message | null,
     getMsgReference() {
         const { message } = this;
         this.message = null;
@@ -56,6 +57,6 @@ export default definePlugin({
     },
     setMsgReference(plusses: string, channelId: string) {
         const { getMessages } = MessageStore;
-        this.message = getMessages(channelId).getByIndex(getMessages(channelId).length - plusses.split("+").length + 1);
+        this.message = getMessages(channelId).getByIndex(getMessages(channelId).length - plusses.split("+").length + 1) ?? null;
     }
 });

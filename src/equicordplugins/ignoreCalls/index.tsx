@@ -84,7 +84,7 @@ const ContextMenuPatch: NavContextMenuPatchCallback = (children, { channel }: { 
 const settings = definePluginSettings({
     permanentlyIgnoredUsers: {
         type: OptionType.STRING,
-        description: t("معرّفات المستخدمين (مفصولة بفاصلة ومسافة) الذين سيتم تجاهلهم دائماً", "User IDs (comma and space separated) that will always be ignored"),
+        description: t("معرّفات المستخدمين (مفصولة بفاصلة ومسافة) الذين سيتم تجاهلهم دائماً", "User IDs (comma + space) who should be permanetly ignored"),
         restartNeeded: true,
         default: "",
     },
@@ -92,7 +92,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "IgnoreCalls",
-    get description() { return t("يتيح لك تجاهل المكالمات من مستخدمين محددين أو مجموعات الرسائل المباشرة.", "Allows you to ignore calls from specific users or group DMs."); },
+    description: t("معرّفات المستخدمين (مفصولة بفاصلة ومسافة) الذين سيتم تجاهلهم دائماً", "Allows you to ignore calls from specific users or dm groups."),
     tags: ["Voice"],
     authors: [EquicordDevs.TheArmagan, Devs.thororen],
     settings,
@@ -101,7 +101,7 @@ export default definePlugin({
             find: "#{intl::INCOMING_CALL_ELLIPSIS}",
             replacement: {
                 match: /(?<=onCallJoined:\(\).{0,150})\(\i\)\}\),className:\i\.\i\}\)/,
-                replace: "$&,$self.renderIgnore(arguments[0].channel)"
+                replace: "$&,$self.renderIgnore({channel:arguments[0].channel})"
             }
         }
     ],
@@ -117,7 +117,7 @@ export default definePlugin({
             args.region = region;
         }
     },
-    renderIgnore(channel) {
+    renderIgnore: ErrorBoundary.wrap(({ channel }) => {
         const currentUserId = UserStore.getCurrentUser().id;
         const permanentlyIgnoredUsers = settings.store.permanentlyIgnoredUsers.split(",").map(s => s.trim()).filter(Boolean);
         if (ignoredChannelIds.has(channel.id) || permanentlyIgnoredUsers.includes(channel.id)) {
@@ -158,5 +158,5 @@ export default definePlugin({
                 </Tooltip>
             </ErrorBoundary>
         );
-    }
+    }, { noop: true })
 });

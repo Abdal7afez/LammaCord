@@ -19,8 +19,7 @@ import { EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
 import { Guild } from "@vencord/discord-types";
-import { findStoreLazy } from "@webpack";
-import { Menu, React, useStateFromStores } from "@webpack/common";
+import { Menu, React, SelectedGuildStore, SortedGuildStore, useStateFromStores } from "@webpack/common";
 
 import hiddenServersButton from "./components/HiddenServersButton";
 import { HiddenServersStore } from "./HiddenServersStore";
@@ -39,8 +38,6 @@ type qsResult = {
         guild_id?: string;
     };
 };
-
-export const SortedGuildStore = findStoreLazy("SortedGuildStore");
 
 const Patch: NavContextMenuPatchCallback = (
     children,
@@ -76,9 +73,9 @@ export function removeIndicator() {
 
 export default definePlugin({
     name: "HideServers",
-    get description() { return t("يتيح إخفاء السيرفرات من قائمة الجيلد والمبدّل السريع بالنقر الأيمن عليها", "Allows hiding servers from the guild list and quick switcher by right-clicking them"); },
+    description: t("يتيح إخفاء السيرفرات من قائمة الجيلد والمبدّل السريع بالنقر الأيمن عليها", "Allows you to hide servers from the guild list and quick switcher by right clicking them"),
     tags: ["Servers", "Utility"],
-    authors: [EquicordDevs.bep],
+    authors: [EquicordDevs.bep, EquicordDevs.Panniku],
     searchTerms: ["guild", "server", "hide", "folder"],
 
     dependencies: ["ServerListAPI"],
@@ -120,13 +117,17 @@ export default definePlugin({
                     replace: "$self.useFilteredGuilds($1)$2"
                 },
                 {
-                    match: /let{disableAppDownload.{0,10}isPlatformEmbedded/,
+                    match: /let.{0,10}{disableAppDownload:\i=\i\.isPlatformEmbedded/,
                     replace: "$self.useStore();$&",
+                },
+                {
+                    match: /(?<=getNode\((\i)\);if\(\i\?\.parentId==null\)break;\i=this\.nodeRefs\[)(?=\i\.parentId\])/,
+                    replace: "$1="
                 }
             ]
         },
         {
-            find: "#{intl::QUICKSWITCHER_PROTIP}",
+            find: "#{intl::MfbDzS::raw}",
             replacement: {
                 match: /(?<=renderResults\(\){.{0,100})let{query/,
                 replace: "this.props.results = $self.filteredGuildResults(this.props.results);$&",
@@ -156,9 +157,12 @@ export default definePlugin({
             (old, newer) => old.size === newer.size
         );
 
+        if (!(hiddenGuilds instanceof Set)) return guilds;
+
+        const selectedGuildId = SelectedGuildStore.getGuildId()?.toString();
+
         return guilds.flatMap(guild => {
-            if (!(hiddenGuilds instanceof Set)) return [guild];
-            if (guild.type === "guild" && hiddenGuilds.has(guild.id.toString())) {
+            if (guild.type === "guild" && hiddenGuilds.has(guild.id.toString()) && guild.id.toString() !== selectedGuildId) {
                 return [];
             }
 
@@ -166,14 +170,17 @@ export default definePlugin({
                 return [];
             }
 
-            const newGuild = Object.assign({}, guild);
-            newGuild.children = guild.children.filter(
+            const newChildren = guild.children.filter(
                 child =>
-                    !hiddenGuilds.has(child.id.toString()) &&
-                    !(child.type === "folder" && hiddenGuilds.has("folder-" + child.id.toString()))
+                    child.id.toString() === selectedGuildId ||
+                    (!hiddenGuilds.has(child.id.toString()) &&
+                        !(child.type === "folder" && hiddenGuilds.has("folder-" + child.id.toString())))
             );
 
-            return [newGuild];
+            // keep the original node when nothing was filtered out, so React can bail out of re-renders
+            if (newChildren.length === guild.children.length) return [guild];
+
+            return [{ ...guild, children: newChildren }];
         });
     },
 
@@ -183,7 +190,7 @@ export default definePlugin({
             if (result?.record?.guild_id && hiddenGuilds.has(result.record.guild_id)) {
                 return false;
             }
-            if (result.type === "GUILD" && hiddenGuilds.has(result.record!.id!)) {
+            if (result.type === "GUILD" && result.record?.id && hiddenGuilds.has(result.record.id)) {
                 return false;
             }
             return true;

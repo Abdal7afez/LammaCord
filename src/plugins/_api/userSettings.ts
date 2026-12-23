@@ -22,7 +22,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "UserSettingsAPI",
-    get description() { return t("يعدّل إعدادات المستخدم في Discord لكشف المجموعة والاسم", "Patches Discord's user settings to expose the account group and name"); },
+    description: t("يعدّل إعدادات المستخدم في Discord لكشف المجموعة والاسم", "Patches Discord's UserSettings to expose their group and name."),
     authors: [Devs.Nuckyz],
 
     patches: [

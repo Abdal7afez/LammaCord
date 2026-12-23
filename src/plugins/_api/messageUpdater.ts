@@ -22,7 +22,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "MessageUpdaterAPI",
-    get description() { return t("واجهة برمجية لتحديث وإعادة عرض الرسائل", "API to update and rerender messages"); },
+    description: t("واجهة برمجية لتحديث وإعادة عرض الرسائل", "API for updating and re-rendering messages."),
     authors: [Devs.Nuckyz],
 
     patches: [

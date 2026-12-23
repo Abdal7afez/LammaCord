@@ -24,14 +24,23 @@ import { definePluginSettings } from "@api/Settings";
 import { openPluginModal } from "@components/settings";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
+import { useForceUpdater } from "@utils/react";
 import definePlugin, { OptionType } from "@utils/types";
 import { Channel } from "@vencord/discord-types";
-import { ChannelStore, FluxDispatcher, Menu, React } from "@webpack/common";
+import { ChannelStore, FluxDispatcher, Menu, MessageStore, React, SelectedChannelStore, useEffect, UserStore } from "@webpack/common";
+
+const rerenderListeners = new Set<() => void>();
+
+function triggerChatToggleRerender() {
+    for (const listener of rerenderListeners) {
+        listener();
+    }
+}
 
 const settings = definePluginSettings({
     enabledGlobally: {
         type: OptionType.BOOLEAN,
-        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Toggle hiding your typing indicator globally."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Toggle functionality of your own typing indicator globally."),
         default: true,
     },
     hideChatBoxTypingIndicators: {
@@ -41,17 +50,22 @@ const settings = definePluginSettings({
     },
     hideMembersListTypingIndicators: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء مؤشرات كتابة المستخدمين الآخرين من قائمة الأعضاء.", "Hide other users' typing indicators from the member list."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Hide other users' typing indicators from the members list."),
+        default: false,
+    },
+    hideDmListTypingIndicators: {
+        type: OptionType.BOOLEAN,
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Hide typing indicators on conversations in the Direct Messages list."),
         default: false,
     },
     chatIcon: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار أيقونة في شريط الدردشة لتعديل الإضافة أثناء الاستخدام.", "Show an icon in the chat bar to toggle the plugin on the fly."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Show an icon in the chat bar for modifying the plugin on the go."),
         default: true,
     },
     chatIconLeftClickAction: {
         type: OptionType.SELECT,
-        description: t("ما يحدث عند النقر بالزر الأيسر على أيقونة الدردشة.", "What happens when left-clicking the chat icon."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "What to do when left clicking the chat icon."),
         options: [
             { label: "Toggle Typing Globally", value: "global" },
             { label: "Toggle Typing in Channel", value: "channel", default: true },
@@ -61,7 +75,7 @@ const settings = definePluginSettings({
     },
     chatIconMiddleClickAction: {
         type: OptionType.SELECT,
-        description: t("ما يحدث عند النقر بزر الفأرة الأوسط على أيقونة الدردشة.", "What happens when middle-clicking the chat icon."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "What to do when middle clicking the chat icon."),
         options: [
             { label: "Toggle Typing Globally", value: "global" },
             { label: "Toggle Typing in Channel", value: "channel" },
@@ -71,7 +85,7 @@ const settings = definePluginSettings({
     },
     chatIconRightClickAction: {
         type: OptionType.SELECT,
-        description: t("ما يحدث عند النقر بالزر الأيمن على أيقونة الدردشة.", "What happens when right-clicking the chat icon."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "What to do when right clicking the chat icon."),
         options: [
             { label: "Toggle Typing Globally", value: "global", default: true },
             { label: "Toggle Typing in Channel", value: "channel" },
@@ -81,22 +95,37 @@ const settings = definePluginSettings({
     },
     chatContextMenu: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار قائمة منسدلة في قائمة سياق الدردشة لتعديل إعدادات الإضافة أثناء الاستخدام.", "Show a submenu in the chat context menu to toggle plugin settings on the fly."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Show a dropdown in the chat context menu to modify plugin settings on the go."),
         default: true
     },
     defaultHidden: {
         type: OptionType.BOOLEAN,
-        description: t("إذا كان مفعّلاً، ستخفي الإضافة مؤشر كتابتك عن الآخرين في أي رسائل مباشرة/قنوات/خوادم غير مدرجة في \"المواقع المعطّلة\" أدناه. وإذا كان معطّلاً، ستُظهر الإضافة مؤشر كتابتك للآخرين في أي رسائل مباشرة/قنوات/خوادم غير مدرجة في \"المواقع المفعّلة\" أدناه.", "If enabled, the plugin will hide your typing indicator from others in any DMs/channels/servers not listed under \"Disabled locations\" below. If disabled, the plugin will show your typing indicator in any DMs/channels/servers not listed under \"Enabled locations\" below."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "If enabled, the plugin will hide your typing from others in any DMs/channels/guilds not listed in \"Disabled Locations\" below. If disabled, the plugin will show your typing to others for any DMs/channels/guilds not listed in \"Enabled Locations\" below."),
         default: true,
+    },
+    alwaysEnableInActiveVoiceChat: {
+        type: OptionType.BOOLEAN,
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Always allow your typing indicator to show when typing in a voice channel you are connected to."),
+        default: false
+    },
+    temporaryEnableThresholdServers: {
+        type: OptionType.NUMBER,
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Temporarily allow your typing indicator to show for this many seconds after sending a message in a server channel. If the typing indicator is already visible in the channel, this setting will have no effect."),
+        default: 0,
+    },
+    temporaryEnableThresholdDirectMessages: {
+        type: OptionType.NUMBER,
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Temporarily allow your typing indicator to show for this many seconds after sending a message in a DM or Group DM. If the typing indicator is already visible in the channel, this setting will have no effect."),
+        default: 0,
     },
     enabledLocations: {
         type: OptionType.STRING,
-        description: t("تفعيل الوظيفة لهذه المعرّفات. يقبل قائمة مفصولة بفواصل من معرّفات الرسائل المباشرة والقنوات والخوادم. يُستخدم فقط إذا كان \"مخفي افتراضياً\" معطّلاً.", "Enable the feature for these IDs. Accepts a comma-separated list of DM, channel, and server IDs. Only used if \"Default Hidden\" is disabled."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Enable functionality for these IDs. Accepts a comma separated list of DM IDs, channel IDs, and guild IDs. Only used if \"Default Hidden\" is disabled."),
         default: "",
     },
     disabledLocations: {
         type: OptionType.STRING,
-        description: t("تعطيل الوظيفة لهذه المعرّفات. يقبل قائمة مفصولة بفواصل من معرّفات الرسائل المباشرة والقنوات والخوادم. يُستخدم فقط إذا كان \"مخفي افتراضياً\" مفعّلاً.", "Disable the feature for these IDs. Accepts a comma-separated list of DM, channel, and server IDs. Only used if \"Default Hidden\" is enabled."),
+        description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Disable functionality for these IDs. Accepts a comma separated list of DM IDs, channel IDs, and guild IDs. Only used if \"Default Hidden\" is enabled."),
         default: "",
     },
 });
@@ -124,32 +153,46 @@ const SilentTypingChatToggle: ChatBarButtonFactory = ({ channel, type }) => {
         enabledGlobally,
         chatIcon,
         defaultHidden,
-        enabledLocations,
-        disabledLocations,
-        chatIconLeftClickAction,
-        chatIconMiddleClickAction,
-        chatIconRightClickAction,
     } = settings.use([
         "enabledGlobally",
         "chatIcon",
         "defaultHidden",
         "enabledLocations",
         "disabledLocations",
+        "alwaysEnableInActiveVoiceChat",
+        "temporaryEnableThresholdServers",
+        "temporaryEnableThresholdDirectMessages",
         "chatIconLeftClickAction",
         "chatIconMiddleClickAction",
         "chatIconRightClickAction",
     ]);
+
+    const forceUpdate = useForceUpdater();
+
+    useEffect(() => {
+        rerenderListeners.add(forceUpdate);
+
+        return () => {
+            rerenderListeners.delete(forceUpdate);
+        };
+    }, []);
 
     const validChat = ["normal", "sidebar"].some(x => type.analyticsName === x);
 
     if (!validChat || !chatIcon) return null;
 
     const effectiveList = getEffectiveList();
-    const enabledLocally = enabledGlobally && checkEnabled(channel);
+    const isLocallyDisallowed = isExplicitlyDisallowed(channel);
+    const allowedLocallyImplicitly = isImplicitlyAllowed(channel);
     const location = channel.guild_id && effectiveList.includes(channel.guild_id) ? "Guild" : effectiveList.includes(channel.id) ? "Channel" : "Global";
 
     const tooltip = enabledGlobally ? (
-        enabledLocally ? `Typing Hidden (${location})` : `Typing Visible (${location})`
+        allowedLocallyImplicitly === 1
+            ? "Typing Always Visible In The Connected Voice Channel Chat"
+            : allowedLocallyImplicitly === 2
+                ? "Typing Temporarily Visible In This Channel Due To A Recent Message"
+                : isLocallyDisallowed
+                    ? `Typing Hidden (${location})` : `Typing Visible (${location})`
     ) : "Typing Visible (Global)";
 
     function performAction(action: string): void {
@@ -189,7 +232,7 @@ const SilentTypingChatToggle: ChatBarButtonFactory = ({ channel, type }) => {
             }}>
             <svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style={{ scale: "1.2" }}>
                 <path fill="currentColor" mask={`url(#silent-typing-msg-mask-${channel.id})`} d="M18.333 15.556H1.667a1.667 1.667 0 0 1 -1.667 -1.667v-10a1.667 1.667 0 0 1 1.667 -1.667h16.667a1.667 1.667 0 0 1 1.667 1.667v10a1.667 1.667 0 0 1 -1.667 1.667M4.444 6.25V4.861a0.417 0.417 0 0 0 -0.417 -0.417H2.639a0.417 0.417 0 0 0 -0.417 0.417V6.25a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m3.333 0V4.861a0.417 0.417 0 0 0 -0.417 -0.417H5.973a0.417 0.417 0 0 0 -0.417 0.417V6.25a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m3.333 0V4.861a0.417 0.417 0 0 0 -0.417 -0.417h-1.389a0.417 0.417 0 0 0 -0.417 0.417V6.25a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m3.333 0V4.861a0.417 0.417 0 0 0 -0.417 -0.417h-1.389a0.417 0.417 0 0 0 -0.417 0.417V6.25a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m3.333 0V4.861a0.417 0.417 0 0 0 -0.417 -0.417h-1.389a0.417 0.417 0 0 0 -0.417 0.417V6.25a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m-11.667 3.333V8.194a0.417 0.417 0 0 0 -0.417 -0.417H4.306a0.417 0.417 0 0 0 -0.417 0.417V9.583a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m3.333 0V8.194a0.417 0.417 0 0 0 -0.417 -0.417H7.639a0.417 0.417 0 0 0 -0.417 0.417V9.583a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m3.333 0V8.194a0.417 0.417 0 0 0 -0.417 -0.417h-1.389a0.417 0.417 0 0 0 -0.417 0.417V9.583a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m3.333 0V8.194a0.417 0.417 0 0 0 -0.417 -0.417h-1.389a0.417 0.417 0 0 0 -0.417 0.417V9.583a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m-11.667 3.333v-1.389a0.417 0.417 0 0 0 -0.417 -0.417H2.639a0.417 0.417 0 0 0 -0.417 0.417V12.917a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417m10 0v-1.389a0.417 0.417 0 0 0 -0.417 -0.417H5.973a0.417 0.417 0 0 0 -0.417 0.417V12.917a0.417 0.417 0 0 0 0.417 0.417h8.056a0.417 0.417 0 0 0 0.417 -0.417m3.333 0v-1.389a0.417 0.417 0 0 0 -0.417 -0.417h-1.389a0.417 0.417 0 0 0 -0.417 0.417V12.917a0.417 0.417 0 0 0 0.417 0.417h1.389a0.417 0.417 0 0 0 0.417 -0.417" transform="translate(2, 3)" />
-                {(enabledLocally) && (
+                {(isLocallyDisallowed && !allowedLocallyImplicitly) && (
                     <>
                         <mask id={`silent-typing-msg-mask-${channel.id}`}>
                             <path fill="#fff" d="M0 0h24v24H0Z"></path>
@@ -229,17 +272,49 @@ function getEffectiveList(): string[] {
     }
 }
 
-function checkEnabled(channel: string | Channel): boolean {
+function isImplicitlyAllowed(channel: string | Channel): number {
+    const resolvedChannel = typeof channel === "string" ? ChannelStore.getChannel(channel) : channel;
+
+    if (!resolvedChannel) {
+        return 0;
+    }
+
+    const connectedVoiceChannelID = SelectedChannelStore.getVoiceChannelId();
+    const guildID = resolvedChannel.guild_id;
+
+    if (settings.store.alwaysEnableInActiveVoiceChat && connectedVoiceChannelID === resolvedChannel.id) {
+        return 1;
+    }
+
+    const addedThreshold = !guildID
+        ? settings.store.temporaryEnableThresholdDirectMessages
+        : settings.store.temporaryEnableThresholdServers;
+
+    if (addedThreshold === 0) {
+        return 0;
+    }
+
+    const lastMessage = MessageStore.getLastEditableMessage(resolvedChannel.id);
+    const messageTimestamp = lastMessage?.timestamp?.getTime?.();
+
+    if (messageTimestamp && Date.now() < messageTimestamp + (addedThreshold * 1000)) {
+        return 2;
+    }
+
+    return 0;
+}
+
+function isExplicitlyDisallowed(channel: string | Channel): boolean {
     if (!settings.store.enabledGlobally) return false;
 
-    const channelId = typeof channel === "string" ? channel : channel.id;
-    const guildId = typeof channel === "string" ? ChannelStore.getChannel(channelId)?.guild_id : channel.guild_id;
+    const channelID = typeof channel === "string" ? channel : channel.id;
+    const guildID = typeof channel === "string" ? ChannelStore.getChannel(channelID)?.guild_id : channel.guild_id;
     const effectiveChannels = getEffectiveList();
 
     if (settings.store.defaultHidden) {
-        return !effectiveChannels.includes(guildId) && !effectiveChannels.includes(channelId);
+        return !effectiveChannels.includes(guildID) && !effectiveChannels.includes(channelID);
     } else {
-        return effectiveChannels.includes(guildId) || effectiveChannels.includes(channelId);
+        return effectiveChannels.includes(guildID) || effectiveChannels.includes(channelID);
     }
 }
 
@@ -248,16 +323,15 @@ const ChatBarContextCheckbox: NavContextMenuPatchCallback = children => {
         chatIcon,
         chatContextMenu,
         enabledGlobally,
-        defaultHidden,
-        hideChatBoxTypingIndicators,
-        hideMembersListTypingIndicators
+        defaultHidden
     } = settings.use([
         "chatIcon",
         "chatContextMenu",
         "enabledGlobally",
         "defaultHidden",
         "hideChatBoxTypingIndicators",
-        "hideMembersListTypingIndicators"
+        "hideMembersListTypingIndicators",
+        "hideDmListTypingIndicators"
     ]);
 
     if (!chatContextMenu) return;
@@ -276,6 +350,8 @@ const ChatBarContextCheckbox: NavContextMenuPatchCallback = children => {
                 action={() => settings.store.hideChatBoxTypingIndicators = !settings.store.hideChatBoxTypingIndicators} />
             <Menu.MenuCheckboxItem id="vc-silent-typing-members-list-indicators" label="Members List Indicators" checked={settings.store.hideMembersListTypingIndicators}
                 action={() => settings.store.hideMembersListTypingIndicators = !settings.store.hideMembersListTypingIndicators} />
+            <Menu.MenuCheckboxItem id="vc-silent-typing-dm-list-indicators" label="DM List Indicators" checked={settings.store.hideDmListTypingIndicators}
+                action={() => settings.store.hideDmListTypingIndicators = !settings.store.hideDmListTypingIndicators} />
             <Menu.MenuCheckboxItem id="vc-silent-typing-chat-icon" label="Chat Icon" checked={chatIcon}
                 action={() => settings.store.chatIcon = !settings.store.chatIcon} />
             <Menu.MenuCheckboxItem id="vc-silent-typing-default" label="Default Hidden" checked={defaultHidden}
@@ -285,19 +361,21 @@ const ChatBarContextCheckbox: NavContextMenuPatchCallback = children => {
 };
 
 function shouldHideChatBarTypingIndicators(): boolean {
-    const { hideChatBoxTypingIndicators } = settings.use(["hideChatBoxTypingIndicators"]);
-    return hideChatBoxTypingIndicators;
+    return settings.use(["hideChatBoxTypingIndicators"]).hideChatBoxTypingIndicators;
 }
 
 function shouldHideMembersListTypingIndicators(): boolean {
-    const { hideMembersListTypingIndicators } = settings.use(["hideMembersListTypingIndicators"]);
-    return hideMembersListTypingIndicators;
+    return settings.use(["hideMembersListTypingIndicators"]).hideMembersListTypingIndicators;
+}
+
+function shouldHideDmListTypingIndicators(): boolean {
+    return settings.use(["hideDmListTypingIndicators"]).hideDmListTypingIndicators;
 }
 
 export default definePlugin({
     name: "SilentTyping",
     authors: [Devs.Ven, Devs.Rini, Devs.ImBanana, EquicordDevs.Etorix],
-    get description() { return t("يمنع ظهور مؤشر الكتابة للآخرين", "Prevents your typing indicator from showing to others"); },
+    description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Hide that you are typing"),
     dependencies: ["CommandsAPI", "ChatInputButtonAPI"],
     tags: ["Chat", "Privacy"],
     isModified: true,
@@ -305,13 +383,53 @@ export default definePlugin({
 
     shouldHideChatBarTypingIndicators,
     shouldHideMembersListTypingIndicators,
+    shouldHideDmListTypingIndicators,
 
     contextMenus: {
         "textarea-context": ChatBarContextCheckbox
     },
+
     chatBarButton: {
         icon: SilentTypingChatIcon,
         render: SilentTypingChatToggle
+    },
+
+    flux: {
+        VOICE_STATE_UPDATES({ voiceStates }) {
+            const state = voiceStates?.[0];
+
+            if (!state) {
+                return;
+            }
+
+            if (state.userId !== UserStore.getCurrentUser().id) {
+                return;
+            }
+
+            if (state.channelId === state.oldChannelId) {
+                return;
+            }
+
+            if (settings.store.alwaysEnableInActiveVoiceChat) {
+                triggerChatToggleRerender();
+            }
+        },
+
+        MESSAGE_CREATE({ message }) {
+            if (message.author.id === UserStore.getCurrentUser().id) {
+                const threshold = message.guild_id
+                    ? settings.store.temporaryEnableThresholdServers
+                    : settings.store.temporaryEnableThresholdDirectMessages;
+
+                if (threshold > 0) {
+                    triggerChatToggleRerender();
+
+                    setTimeout(() => {
+                        triggerChatToggleRerender();
+                    }, (threshold * 1000) + 25);
+                }
+            }
+        }
     },
 
     patches: [
@@ -331,16 +449,23 @@ export default definePlugin({
                     replace: "const silentTypingShouldHideChatBarTypingIndicators=$self.shouldHideChatBarTypingIndicators();$1"
                 },
                 {
-                    match: /("stop-animation".{0,80}?ref:\i,children:)/,
+                    match: /("stop-animation".{0,150}?ref:\i,children:)/,
                     replace: "$1silentTypingShouldHideChatBarTypingIndicators?[]:"
                 }
             ]
         },
         {
-            find: ",{avatarCutoutX",
+            find: "handleSetTypingRef:",
             replacement: {
-                match: /isTyping:(\i)=!1(,typingIndicatorRef:\i,isSpeaking:)/,
-                replace: "silentTypingIsTyping:$1=$self.shouldHideMembersListTypingIndicators()?false:(arguments[0].isTyping??false)$2"
+                match: /isTyping:(\i)(,avatarDecorationSrc:[^}]{1,60}}=\i)/,
+                replace: "isTyping:vcIsTyping$2,$1=!$self.shouldHideMembersListTypingIndicators()&&vcIsTyping"
+            }
+        },
+        {
+            find: "PrivateChannel.renderAvatar",
+            replacement: {
+                match: /return \i\.isMultiUserDM\(\)\?(?=.{0,60}?isTyping:(\i),)/,
+                replace: "if($self.shouldHideDmListTypingIndicators())$1=false;$&"
             }
         },
     ],
@@ -348,13 +473,13 @@ export default definePlugin({
     commands: [
         {
             name: "silent-typing",
-            description: t("إخفاء مؤشر الكتابة عن الدردشة.", "Hide the typing indicator from the chat."),
+            description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Hide your typing indicator from chat."),
             inputType: ApplicationCommandInputType.BUILT_IN,
 
             options: [
                 {
                     name: "toggle",
-                    description: t("تبديل الوظيفة عالمياً أو للقناة أو للسيرفر.", "Toggle the feature globally, for the channel, or for the server."),
+                    description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Toggle functionality globally, for the channel, or for the guild."),
                     required: false,
                     type: ApplicationCommandOptionType.STRING,
                     choices: [
@@ -365,31 +490,37 @@ export default definePlugin({
                 },
                 {
                     name: "chat-bar-indicators",
-                    description: t("إخفاء مؤشرات الكتابة للمستخدمين الآخرين من فوق شريط الدردشة.", "Hide typing indicators for other users from above the chat bar."),
+                    description: t("إخفاء مؤشرات كتابة المستخدمين الآخرين من أعلى شريط الدردشة.", "Hide other users' typing indicators from above the chat bar."),
                     required: false,
                     type: ApplicationCommandOptionType.BOOLEAN,
                 },
                 {
                     name: "members-list-indicators",
-                    description: t("إخفاء مؤشرات الكتابة للمستخدمين الآخرين من قائمة الأعضاء.", "Hide typing indicators for other users from the member list."),
+                    description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Hide other users' typing indicators from the members list."),
+                    required: false,
+                    type: ApplicationCommandOptionType.BOOLEAN,
+                },
+                {
+                    name: "dm-list-indicators",
+                    description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Hide typing indicators on conversations in the Direct Messages list."),
                     required: false,
                     type: ApplicationCommandOptionType.BOOLEAN,
                 },
                 {
                     name: "chat-icon",
-                    description: t("إظهار أيقونة في شريط الدردشة لتبديل الإضافة أثناء الاستخدام.", "Show an icon in the chat bar to toggle the plugin on the fly."),
+                    description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Show an icon in the chat bar for toggling the plugin on the go."),
                     required: false,
                     type: ApplicationCommandOptionType.BOOLEAN,
                 },
                 {
                     name: "chat-context-menu",
-                    description: t("إظهار قائمة منسدلة في قائمة سياق الدردشة لتبديل إعدادات الإضافة.", "Show a submenu in the chat context menu to toggle plugin settings."),
+                    description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Show a dropdown in the chat context menu to toggle plugin settings on the go."),
                     required: false,
                     type: ApplicationCommandOptionType.BOOLEAN,
                 },
                 {
                     name: "default-hidden",
-                    description: t("تحديد ما إذا كان سيتم إخفاء الكتابة في الرسائل المباشرة/القنوات/السيرفرات افتراضياً.", "Determine whether typing will be hidden in DMs/channels/servers by default."),
+                    description: t("تبديل إخفاء مؤشر الكتابة الخاص بك بشكل عام.", "Whether to hide typing in DMs/channels/guilds by default or not."),
                     required: false,
                     type: ApplicationCommandOptionType.BOOLEAN,
                 }
@@ -408,6 +539,20 @@ export default definePlugin({
                         const locationId = location === "guild" ? ctx.channel.guild_id : ctx.channel.id;
                         toggleLocation(locationId, getEffectiveList(), settings.store.defaultHidden);
                     }
+                }
+
+                const hideMembersListTypingIndicators = findOption(args, "members-list-indicators");
+
+                if (typeof hideMembersListTypingIndicators === "boolean") {
+                    updated = true;
+                    settings.store.hideMembersListTypingIndicators = hideMembersListTypingIndicators;
+                }
+
+                const hideDmListTypingIndicators = findOption(args, "dm-list-indicators");
+
+                if (typeof hideDmListTypingIndicators === "boolean") {
+                    updated = true;
+                    settings.store.hideDmListTypingIndicators = hideDmListTypingIndicators;
                 }
 
                 const updateChatIcon = findOption(args, "chat-icon");
@@ -439,7 +584,10 @@ export default definePlugin({
     ],
 
     async startTyping(channelId: string) {
-        if (checkEnabled(channelId)) return;
+        if (isExplicitlyDisallowed(channelId) && !isImplicitlyAllowed(channelId)) {
+            return;
+        }
+
         FluxDispatcher.dispatch({ type: "TYPING_START_LOCAL", channelId });
     },
 });

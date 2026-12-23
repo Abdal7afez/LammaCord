@@ -5,20 +5,17 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
-import { disableStyle, enableStyle } from "@api/Styles";
-import { BaseText } from "@components/BaseText";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { ErrorCard } from "@components/ErrorCard";
-import { HeadingPrimary, HeadingSecondary } from "@components/Heading";
+import { Heading } from "@components/Heading";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
+import { Text } from "@components/Text";
 import { Devs, IS_MAC } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
-import { Margins } from "@utils/margins";
 import definePlugin, { OptionType } from "@utils/types";
 import { findByPropsLazy } from "@webpack";
-import { ExperimentStore, React } from "@webpack/common";
-
-import hideBugReport from "./hideBugReport.css?managed";
+import { React } from "@webpack/common";
 
 const KbdStyles = findByPropsLazy("key", "combo");
 const modKey = IS_MAC ? "cmd" : "ctrl";
@@ -27,7 +24,7 @@ const altKey = IS_MAC ? "opt" : "alt";
 const settings = definePluginSettings({
     toolbarDevMenu: {
         type: OptionType.BOOLEAN,
-        description: t("يحوّل زر المساعدة (?) في شريط الأدوات إلى قائمة المطورين", "Turns the help (?) button in the toolbar into the developer menu"),
+        description: t("يحوّل زر المساعدة (?) في شريط الأدوات إلى قائمة المطورين", "Change the Help (?) toolbar button (top right in chat) to Discord's developer menu"),
         default: false,
         restartNeeded: true
     }
@@ -35,7 +32,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "Experiments",
-    get description() { return t("يتيح الوصول إلى ميزات المطورين التجريبية في ديسكورد", "Enables access to experimental developer features in Discord"); },
+    description: t("يحوّل زر المساعدة (?) في شريط الأدوات إلى قائمة المطورين", "Enable Access to Experiments & other dev-only features in Discord!"),
     tags: ["Developers", "Utility"],
     authors: [
         Devs.Megu,
@@ -122,7 +119,7 @@ export default definePlugin({
         // dev://playground/mana, dev://playground/payments, dev://playground/virtual-currency,
         // dev://playground/nitro, dev://playground/mfa, dev://playground/cms, dev://playground/void
         {
-            find: "{PlaygroundEmbed:()=>",
+            find: ".useComponentPlaygroundConfigs)()",
             replacement: {
                 match: /"Revenue".{0,250}getCurrentUser\(\);return/,
                 replace: "$& true||"
@@ -132,7 +129,7 @@ export default definePlugin({
             // Expands the experiment regex to allow negative numbers as well as text in the last segment of the URL.
             find: '"^dev://experiment/',
             replacement: {
-                match: /(\[0-9\]\+)/,
+                match: /\[0-9\]\+(?=\)\)\?\$")/,
                 replace: "[a-zA-Z0-9-]+"
             }
         },
@@ -154,28 +151,25 @@ export default definePlugin({
         return !!labelCleaned && urlEndCleaned !== undefined && labelCleaned === urlEndCleaned;
     },
 
-    start: () => ExperimentStore.getUserExperimentBucket("2026-01-bug-reporter") > 0 && enableStyle(hideBugReport),
-    stop: () => disableStyle(hideBugReport),
-
     settingsAboutComponent: () => {
         return (
             <React.Fragment>
-                <HeadingSecondary>More Information</HeadingSecondary>
-                <BaseText size="md">
+                <Heading className={Margins.bottom8}>More Information</Heading>
+                <Text size="md">
                     You can open Discord's DevTools via {" "}
                     <div className={KbdStyles.combo} style={{ display: "inline-flex" }}>
-                        <kbd className={KbdStyles.key}>{modKey}</kbd> +{" "}
-                        <kbd className={KbdStyles.key}>{altKey}</kbd> +{" "}
+                        <kbd className={KbdStyles.key}>{modKey}</kbd>{" "}
+                        <kbd className={KbdStyles.key}>{altKey}</kbd>{" "}
                         <kbd className={KbdStyles.key}>O</kbd>{" "}
                     </div>
-                </BaseText>
+                </Text>
             </React.Fragment>
         );
     },
 
     WarningCard: ErrorBoundary.wrap(() => (
         <ErrorCard id="vc-experiments-warning-card" className={Margins.bottom16}>
-            <HeadingPrimary>Hold on!!</HeadingPrimary>
+            <Heading tag="h3" className={Margins.bottom8}>Hold on!!</Heading>
 
             <Paragraph>
                 Experiments are unreleased Discord features. They might not work, or even break your client or get your account disabled.

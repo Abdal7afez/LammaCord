@@ -17,14 +17,14 @@ import definePlugin, { OptionType } from "@utils/types";
 const settings = definePluginSettings({
     originalImagesInChat: {
         type: OptionType.BOOLEAN,
-        description: t("تحميل الصورة الأصلية أيضاً في الدردشة. تحذير: اقرأ التنبيهات أعلاه", "Also load the original image in chat. Warning: read the notices above"),
+        description: t("تحميل الصورة الأصلية أيضاً في الدردشة. تحذير: اقرأ التنبيهات أعلاه", "Also load the original image in Chat. WARNING: Read the caveats above"),
         default: false,
     }
 });
 
 export default definePlugin({
     name: "FixImagesQuality",
-    get description() { return t("يعيد جودة الصور إلى أعلى دقة ممكنة", "Restores image quality to the highest possible resolution"); },
+    description: t("تحميل الصورة الأصلية أيضاً في الدردشة. تحذير: اقرأ التنبيهات أعلاه", "Improves quality of images by loading them at their original resolution"),
     tags: ["Media", "Appearance"],
     authors: [Devs.Nuckyz, Devs.Ven],
     settings,

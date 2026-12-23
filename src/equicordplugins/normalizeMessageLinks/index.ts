@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NormalizeMessageLinks",
-    get description() { return t("يزيل canary/ptb من روابط الرسائل", "Removes canary/ptb from message links"); },
+    description: t("يزيل canary/ptb من روابط الرسائل", "Strip canary/ptb from message links"),
     tags: ["Chat"],
     authors: [Devs.bb010g],
     patches: [

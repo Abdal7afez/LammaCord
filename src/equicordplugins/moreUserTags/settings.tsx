@@ -8,11 +8,11 @@ import { definePluginSettings } from "@api/Settings";
 import { Card } from "@components/Card";
 import { Flex } from "@components/Flex";
 import { FormSwitch } from "@components/FormSwitch";
+import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { t } from "@utils/lammaCordI18n";
-import { Margins } from "@utils/margins";
 import { OptionType } from "@utils/types";
-import { Forms, TextInput, Tooltip } from "@webpack/common";
+import { TextInput, Tooltip } from "@webpack/common";
 
 import moreUserTags from ".";
 import { Tag, tags } from "./consts";
@@ -32,8 +32,8 @@ function SettingsComponent() {
         <Flex flexDirection="column">
             <div
                 style={{
-                    display: "flex",
-                    flexWrap: "wrap",
+                    display: "grid",
+                    gridTemplateColumns: "auto auto",
                     gap: "16px",
                 }}
             >
@@ -42,11 +42,10 @@ function SettingsComponent() {
                         key={t.name}
                         style={{
                             padding: "1em 1em 0",
-                            width: "calc(33.333% - 11px)",
                             boxSizing: "border-box",
                         }}
                     >
-                        <Forms.FormTitle style={{ width: "fit-content" }}>
+                        <Heading style={{ width: "fit-content" }}>
                             <Tooltip text={t.description}>
                                 {({ onMouseEnter, onMouseLeave }) => (
                                     <div
@@ -57,22 +56,27 @@ function SettingsComponent() {
                                     </div>
                                 )}
                             </Tooltip>
-                        </Forms.FormTitle>
+                        </Heading>
 
                         <div style={{ marginBottom: "10px" }}>
-                            <Paragraph style={{ fontSize: "13px" }}>
+                            <Paragraph style={{
+                                fontSize: "13px",
+                                display: "inline",
+                                paddingRight: "8px"
+                            }}>
                                 Example:
                             </Paragraph>
                             <Tag type={localTags[t.name]} />
                         </div>
 
-                        <TextInput
-                            type="text"
-                            value={tagSettings[t.name]?.text ?? t.displayName}
-                            placeholder={`Text on tag (default: ${t.displayName})`}
-                            onChange={v => tagSettings[t.name].text = v}
-                            className={Margins.bottom16}
-                        />
+                        <div style={{ marginBottom: "16px" }}>
+                            <TextInput
+                                type="text"
+                                value={tagSettings[t.name]?.text ?? t.displayName}
+                                placeholder={`Text on tag (default: ${t.displayName})`}
+                                onChange={v => tagSettings[t.name].text = v}
+                            />
+                        </div>
 
                         <FormSwitch
                             title="Show in messages"
@@ -96,30 +100,30 @@ function SettingsComponent() {
 
 export const settings = definePluginSettings({
     dontShowForBots: {
-        description: t("عدم إظهار شارات إضافية للبوتات (باستثناء الـ webhooks)", "Do not show extra tags for bots (except webhooks)"),
+        description: t("عدم إظهار شارات إضافية للبوتات (باستثناء الـ webhooks)", "Don't show extra tags for bots (excluding webhooks)"),
         type: OptionType.BOOLEAN,
         default: false
     },
     dontShowBotTag: {
-        description: t("إظهار الوسوم الإضافية للبوتات فقط / إخفاء نص [APP]", "Only show extra tags for bots / hide [APP] text"),
+        description: t("عدم إظهار شارات إضافية للبوتات (باستثناء الـ webhooks)", "Only show extra tags for bots / Hide [APP] text"),
         type: OptionType.BOOLEAN,
         default: false,
         restartNeeded: true
     },
     showWebhookTagFully: {
-        description: t("إظهار وسم Webhook في القنوات المتابعة مثل قنوات الإعلانات", "Show Webhook tag in followed channels like announcement channels"),
+        description: t("عدم إظهار شارات إضافية للبوتات (باستثناء الـ webhooks)", "Show Webhook tag in followed channels like announcements"),
         type: OptionType.BOOLEAN,
         default: false
+    },
+    noAppsAllowed: {
+        description: t("عدم إظهار شارات إضافية للبوتات (باستثناء الـ webhooks)", "Replaces app for bot"),
+        type: OptionType.BOOLEAN,
+        default: false,
+        restartNeeded: true
     },
     tagSettings: {
         type: OptionType.COMPONENT,
         component: SettingsComponent,
-        description: t("إعدادات الوسوم", "Tag settings")
-    },
-    noAppsAllowed: {
-        description: t("يستبدل كلمة 'app' بكلمة 'bot'", "Replace 'app' with 'bot'"),
-        type: OptionType.BOOLEAN,
-        default: false,
-        restartNeeded: true
+        description: t("عدم إظهار شارات إضافية للبوتات (باستثناء الـ webhooks)", "fill me")
     }
 });

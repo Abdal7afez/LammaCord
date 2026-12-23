@@ -6,7 +6,6 @@
 
 import "./styles.css";
 
-import { useSettings } from "@api/Settings";
 import { Button } from "@components/Button";
 import { Card } from "@components/Card";
 import { Divider } from "@components/Divider";
@@ -21,7 +20,7 @@ import { t } from "@utils/lammaCordI18n";
 import { Margins } from "@utils/margins";
 import { useAwaiter } from "@utils/react";
 import { getRepo, UpdateLogger } from "@utils/updater";
-import { Alerts, React, Toasts } from "@webpack/common";
+import { Alerts, React, showToast } from "@webpack/common";
 
 import gitHash from "~git-hash";
 
@@ -30,7 +29,6 @@ import {
     ChangelogHistory,
     clearChangelogHistory,
     clearIndividualLog,
-    fetchRecentCommits,
     formatTimestamp,
     getChangelogHistory,
     getCommitsSinceLastSeen,
@@ -114,9 +112,9 @@ function UpdateLogCard({
                         <span>
                             {isRepositoryFetch
                                 ? isUpToDate
-                                    ? `${t("فحص المستودع", "Repository Check")}: ${log.fromHash.slice(0, 7)} (${t("محدَّث", "up-to-date")})`
-                                    : `${t("فحص المستودع", "Repository Check")}: ${log.fromHash.slice(0, 7)} → ${log.toHash.slice(0, 7)}`
-                                : `${t("تحديث", "Update")}: ${log.fromHash.slice(0, 7)} → ${log.toHash.slice(0, 7)}`}
+                                    ? `Repository check: ${log.fromHash.slice(0, 7)} (up to date)`
+                                    : `Repository check: ${log.fromHash.slice(0, 7)} → ${log.toHash.slice(0, 7)}`
+                                : `Update: ${log.fromHash.slice(0, 7)} → ${log.toHash.slice(0, 7)}`}
                         </span>
                         <Button
                             size="min"
@@ -142,15 +140,15 @@ function UpdateLogCard({
                     <div className="vc-changelog-log-meta">
                         {formatTimestamp(log.timestamp)}
                         {log.commits.length > 0 &&
-                            ` • ${log.commits.length} ${t("إيداعات متاحة", "commits available")}`}
-                        {log.commits.length === 0 && ` • ${t("لا إيداعات جديدة", "no new commits")}`}
+                            ` • ${log.commits.length} commits available`}
+                        {log.commits.length === 0 && " • No new commits"}
                         {log.newPlugins.length > 0 &&
-                            ` • ${log.newPlugins.length} ${t("إضافات جديدة", "new plugins")}`}
+                            ` • ${log.newPlugins.length} new plugins`}
                         {log.updatedPlugins.length > 0 &&
-                            ` • ${log.updatedPlugins.length} ${t("إضافات محدَّثة", "updated plugins")}`}
+                            ` • ${log.updatedPlugins.length} updated plugins`}
                         {log.newSettings &&
                             getNewSettingsSize(log.newSettings) > 0 &&
-                            ` • ${getNewSettingsEntries(log.newSettings).reduce((sum, [, arr]) => sum + arr.length, 0)} ${t("إعدادات جديدة", "new settings")}`}
+                            ` • ${getNewSettingsEntries(log.newSettings).reduce((sum, [, arr]) => sum + arr.length, 0)} new settings`}
                     </div>
                 </div>
                 <div
@@ -174,7 +172,7 @@ function UpdateLogCard({
                     {log.updatedPlugins.length > 0 && (
                         <div className="vc-changelog-log-plugins">
                             <Heading className={Margins.bottom8}>
-                                {t("الإضافات المحدَّثة", "Updated Plugins")}
+                                Updated Plugins
                             </Heading>
                             <NewPluginsCompact
                                 newPlugins={log.updatedPlugins}
@@ -187,7 +185,7 @@ function UpdateLogCard({
                         getNewSettingsSize(log.newSettings) > 0 && (
                             <div className="vc-changelog-log-plugins">
                                 <Heading className={Margins.bottom8}>
-                                    {t("إعدادات جديدة", "New Settings")}
+                                    New Settings
                                 </Heading>
                                 <div className="vc-changelog-new-plugins-list">
                                     {getNewSettingsEntries(log.newSettings).map(
@@ -227,17 +225,14 @@ function UpdateLogCard({
 }
 
 function ChangelogContent() {
-    useSettings(["plugins.Settings.arabicMode"]);
-
     const [repo, repoErr, repoPending] = useAwaiter(getRepo, {
-        fallbackValue: "Loading...",
+        fallbackValue: t("جارٍ التحميل...", "Loading..."),
     });
     const [changelog, setChangelog] = React.useState<ChangelogEntry[]>([]);
     const [changelogHistory, setChangelogHistory] =
         React.useState<ChangelogHistory>([]);
     const [newPlugins, setNewPlugins] = React.useState<string[]>([]);
     const [updatedPlugins, setUpdatedPlugins] = React.useState<string[]>([]);
-    const [recentCommits, setRecentCommits] = React.useState<ChangelogEntry[]>([]);
     const [isLoading, setIsLoading] = React.useState(true);
     const [error, setError] = React.useState<string | null>(null);
     const [expandedLogs, setExpandedLogs] = React.useState<Set<string>>(
@@ -261,7 +256,7 @@ function ChangelogContent() {
     React.useEffect(() => {
         if (repoErr) {
             UpdateLogger.error("Failed to retrieve repo", repoErr);
-            setError(t("فشل استرداد معلومات المستودع", "Failed to retrieve repository info"));
+            setError("Failed to retrieve repository information");
         }
     }, [repoErr]);
 
@@ -282,15 +277,6 @@ function ChangelogContent() {
             setUpdatedPlugins(updatedPlgs);
         } catch (err) {
             console.error("Failed to load new plugins:", err);
-        }
-    }, []);
-
-    const loadRecentCommits = React.useCallback(async (repoUrl: string) => {
-        try {
-            const commits = await fetchRecentCommits(repoUrl, 15);
-            setRecentCommits(commits);
-        } catch (err) {
-            console.error("Failed to load recent commits:", err);
         }
     }, []);
 
@@ -367,13 +353,9 @@ function ChangelogContent() {
                 const logged = await ensureLocalUpdateLogged();
                 if (!logged) {
                     setChangelog([]);
-                    Toasts.show({
-                        message: t("المستودع محدَّث بالفعل", "Repository is already up to date"),
-                        id: Toasts.genId(),
-                        type: Toasts.Type.MESSAGE,
-                        options: {
-                            position: Toasts.Position.BOTTOM,
-                        },
+                    showToast({
+                        text: "Already up to date with repository",
+                        position: "bottom"
                     });
                 }
                 return;
@@ -399,29 +381,20 @@ function ChangelogContent() {
                     await loadChangelogHistory();
                     setRecentlyChecked(true);
 
-                    Toasts.show({
-                        message: t(
-                            `تم جلب ${updates.value.length} ${updates.value.length === 1 ? "إيداع" : "إيداعات"} من المستودع`,
-                            `Fetched ${updates.value.length} ${updates.value.length === 1 ? "commit" : "commits"} from repository`
-                        ),
-                        id: Toasts.genId(),
-                        type: Toasts.Type.SUCCESS,
-                        options: {
-                            position: Toasts.Position.BOTTOM,
-                        },
+                    showToast({
+                        text: `Found ${updates.value.length} commit${updates.value.length === 1 ? "" : "s"} from repository`,
+                        variant: "success",
+                        position: "bottom"
                     });
                 } else {
                     const logged = await ensureLocalUpdateLogged();
                     setRecentlyChecked(true);
-                    Toasts.show({
-                        message: logged
-                            ? t("تم تسجيل إيداعات آخر تحديث", "Last update commits logged")
-                            : t("المستودع متزامن مع نسختك المحلية", "Repository is in sync with your local version"),
-                        id: Toasts.genId(),
-                        type: logged ? Toasts.Type.SUCCESS : Toasts.Type.MESSAGE,
-                        options: {
-                            position: Toasts.Position.BOTTOM,
-                        },
+                    showToast({
+                        text: logged
+                            ? "Logged commits from your latest update"
+                            : "Repository is up to date with your local copy",
+                        variant: logged ? "success" : "default",
+                        position: "bottom"
                     });
                     if (!logged) {
                         setChangelog([]);
@@ -433,19 +406,17 @@ function ChangelogContent() {
                 );
             }
         } catch (err: any) {
-            UpdateLogger.error("Failed to fetch commits from repository", err);
+            UpdateLogger.error(t("تعذَّر جلب الإيداعات من المستودع", "Failed to fetch commits from repository"), err);
             const errorMessage =
                 err?.message ||
                 t("فشل الاتصال بالمستودع. تحقق من اتصالك بالإنترنت.", "Failed to connect to repository. Check your internet connection.");
             setError(errorMessage);
 
-            Toasts.show({
-                message: t("تعذَّر جلب الإيداعات من المستودع", "Failed to fetch commits from repository"),
-                id: Toasts.genId(),
-                type: Toasts.Type.FAILURE,
-                options: {
-                    position: Toasts.Position.BOTTOM,
-                },
+            // funny little error toast hopefully doesn't happen!
+            showToast({
+                text: "Could not fetch commits from repository",
+                variant: "critical",
+                position: "bottom"
             });
         } finally {
             setIsLoading(false);
@@ -456,7 +427,6 @@ function ChangelogContent() {
         const loadInitialData = async () => {
             if (!repoPending && !repoErr) {
                 await loadNewPlugins();
-                loadRecentCommits(repo);
                 const logged = await ensureLocalUpdateLogged();
                 if (!logged) {
                     await fetchChangelog();
@@ -475,7 +445,6 @@ function ChangelogContent() {
         repoErr,
         fetchChangelog,
         loadNewPlugins,
-        loadRecentCommits,
         ensureLocalUpdateLogged,
     ]);
 
@@ -496,9 +465,9 @@ function ChangelogContent() {
 
     return (
         <>
-            <Heading className={Margins.top16}>{t("جلب التغييرات", "Fetch Changes")}</Heading>
+            <Heading className={Margins.top16}>Fetch Changes</Heading>
             <Paragraph className={Margins.bottom16}>
-                {t("تحقق من المستودع بحثاً عن إيداعات جديدة وتحديثات الإضافات وتغييرات الكود. سيقارن هذا نسختك الحالية بأحدث إصدار متاح ويعرض لك المستجدات.", "Check the repository for new commits, plugin updates, and code changes. This compares your current version with the latest available release and shows you what's new.")}
+                Check the repository for new commits, plugin updates, and code changes. This will compare your current version with the latest available and show you what's new.
             </Paragraph>
 
             <div className="vc-changelog-controls">
@@ -511,7 +480,7 @@ function ChangelogContent() {
                     {isLoading
                         ? t("جارٍ التحميل...", "Loading...")
                         : recentlyChecked
-                            ? t("المستودع محدَّث", "Repository up to date")
+                            ? "Repository Up to Date"
                             : t("جلب من المستودع", "Fetch from Repository")}
                 </Button>
 
@@ -523,7 +492,7 @@ function ChangelogContent() {
                             onClick={() => setShowHistory(!showHistory)}
                             style={{ marginLeft: "8px" }}
                         >
-                            {showHistory ? t("إخفاء السجلات", "Hide History") : t("عرض السجلات", "Show History")}
+                            {showHistory ? "Hide Logs" : "Show Logs"}
                         </Button>
                         <Button
                             size="small"
@@ -531,7 +500,7 @@ function ChangelogContent() {
                             onClick={() => {
                                 Alerts.show({
                                     title: t("مسح كل السجلات", "Clear All Logs"),
-                                    body: t("هل أنت متأكد أنك تريد مسح كل السجلات؟ لا يمكن التراجع عن هذا الإجراء.", "Are you sure you want to clear all logs? This action cannot be undone."),
+                                    body: "Are you sure you would like to clear all logs? This can't be undone.",
                                     confirmText: t("مسح الكل", "Clear All"),
                                     confirmColor: "danger",
                                     cancelText: t("إلغاء", "Cancel"),
@@ -539,20 +508,17 @@ function ChangelogContent() {
                                         await clearChangelogHistory();
                                         await loadChangelogHistory();
                                         setShowHistory(false);
-                                        Toasts.show({
-                                            message: t("تم مسح كل السجلات", "All logs cleared"),
-                                            id: Toasts.genId(),
-                                            type: Toasts.Type.SUCCESS,
-                                            options: {
-                                                position: Toasts.Position.BOTTOM,
-                                            },
+                                        showToast({
+                                            text: "All logs have been cleared",
+                                            variant: "success",
+                                            position: "bottom"
                                         });
                                     },
                                 });
                             }}
                             style={{ marginLeft: "8px" }}
                         >
-                            {t("مسح كل السجلات", "Clear All Logs")}
+                            Clear All Logs
                         </Button>
                     </>
                 )}
@@ -562,22 +528,22 @@ function ChangelogContent() {
                 <ErrorCard style={{ padding: "1em", marginTop: "1em" }}>
                     <Paragraph>{error}</Paragraph>
                     <Paragraph color="text-subtle" style={{ marginTop: "0.5em" }}>
-                        {t("تأكد من اتصالك بالإنترنت وحاول مجدداً.", "Check your internet connection and try again.")}
+                        Make sure you have an internet connection and try again.
                     </Paragraph>
                 </ErrorCard>
             )}
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>{t("المستودع", "Repository")}</Heading>
+            <Heading className={Margins.top20}>Repository</Heading>
             <Paragraph className={Margins.bottom8}>
-                {t("مستودع GitHub الذي يجلب منه LammaCord التحديثات.", "The GitHub repository LammaCord fetches updates from.")}
+                This is the GitHub repository where Equicord fetches updates from.
             </Paragraph>
             <Paragraph color="text-subtle">
                 {repoPending ? (
                     repo
                 ) : repoErr ? (
-                    t("فشل الاسترداد — تحقق من وحدة التحكم", "Failed to retrieve — check the console")
+                    "Failed to retrieve - check console"
                 ) : (
                     <Link href={repo}>
                         {repo.split("/").slice(-2).join("/")}
@@ -590,9 +556,9 @@ function ChangelogContent() {
                 <>
                     <Divider className={Margins.top20} />
 
-                    <Heading className={Margins.top20}>{t("التغييرات الأخيرة", "Recent Changes")}</Heading>
+                    <Heading className={Margins.top20}>Recent Changes</Heading>
                     <Paragraph className={Margins.bottom16}>
-                        {t("هذه هي الإيداعات الجديدة وتحديثات الإضافات منذ إصدارك السابق. يمكنك رؤية الميزات المضافة والأخطاء المُصلَحة والإضافات التي تلقت تحديثات.", "These are the new commits and plugin updates since your previous version. You can see added features, fixed bugs, and plugins that received updates.")}
+                        These are the new commits and plugin updates since your last version. You can see what features were added, bugs were fixed, and which plugins received updates.
                     </Paragraph>
 
                     {newPlugins.length > 0 && (
@@ -607,7 +573,7 @@ function ChangelogContent() {
                     {updatedPlugins.length > 0 && (
                         <div className={Margins.bottom16}>
                             <Heading className={Margins.bottom8}>
-                                {t("الإضافات المحدَّثة", "Updated Plugins")} ({updatedPlugins.length})
+                                Updated Plugins ({updatedPlugins.length})
                             </Heading>
                             <NewPluginsCompact newPlugins={updatedPlugins} />
                         </div>
@@ -616,7 +582,7 @@ function ChangelogContent() {
                     {changelog.length > 0 && (
                         <div>
                             <Heading className={Margins.bottom8}>
-                                {t("تغييرات الكود", "Code Changes")} ({changelog.length} {changelog.length === 1 ? t("إيداع", "commit") : t("إيداعات", "commits")})
+                                Code Changes ({changelog.length} {changelog.length === 1 ? t("إيداع", "commit") : t("إيداعات", "commits")})
                             </Heading>
                             <div className="vc-changelog-commits-list">
                                 {changelog.map(entry => (
@@ -636,26 +602,11 @@ function ChangelogContent() {
             {!hasCurrentChanges && !isLoading && !error && (
                 <>
                     <Divider className={Margins.top20} />
-                    <Heading className={Margins.top20}>{t("التغييرات الأخيرة", "Recent Changes")}</Heading>
-                    <Paragraph color="text-subtle" className={Margins.bottom16}>
-                        {t("نسختك محدَّثة. فيما يلي آخر التغييرات في المستودع.", "Your version is up to date. Here are the latest changes in the repository.")}
+                    <Heading className={Margins.top20}>Recent Changes</Heading>
+                    <Paragraph color="text-subtle">
+                        No commits available ahead of your current version. Click "Fetch from Repository" to check for new changes.
                     </Paragraph>
                 </>
-            )}
-
-            {recentCommits.length > 0 && !hasCurrentChanges && !isLoading && (
-                <div>
-                    <div className="vc-changelog-commits-list">
-                        {recentCommits.map(entry => (
-                            <ChangelogCard
-                                key={entry.hash}
-                                entry={entry}
-                                repo={repo}
-                                repoPending={repoPending}
-                            />
-                        ))}
-                    </div>
-                </div>
             )}
 
             {showHistory && changelogHistory.length > 0 && (
@@ -663,10 +614,10 @@ function ChangelogContent() {
                     <Divider className={Margins.top20} />
 
                     <Heading className={Margins.top20}>
-                        {t("سجلات التحديث", "Update Logs")} ({changelogHistory.length} {changelogHistory.length === 1 ? t("سجل", "log") : t("سجلات", "logs")})
+                        Update Logs ({changelogHistory.length} {changelogHistory.length === 1 ? t("سجل", "log") : t("سجلات", "logs")})
                     </Heading>
                     <Paragraph className={Margins.bottom16}>
-                        {t("سجل جلسات التحديث السابقة مع تاريخ الإيداعات وتغييرات الإضافات. اضغط على سجل لتوسيعه والاطلاع على التفاصيل.", "History of previous update sessions with commit dates and plugin changes. Click a log to expand it and see the details.")}
+                        A history of your previous update sessions with their commit history and plugin changes. Click on a log to expand it and see the details.
                     </Paragraph>
 
                     <div className="vc-changelog-history-list">
@@ -681,7 +632,7 @@ function ChangelogContent() {
                                 onClearLog={logId => {
                                     Alerts.show({
                                         title: t("مسح السجل", "Clear Log"),
-                                        body: t("هل أنت متأكد أنك تريد مسح هذا السجل؟ لا يمكن التراجع عن هذا الإجراء.", "Are you sure you want to clear this log? This action cannot be undone."),
+                                        body: "Are you sure you would like to clear this log? This can't be undone.",
                                         confirmText: t("مسح السجل", "Clear Log"),
                                         confirmColor: "danger",
                                         cancelText: t("إلغاء", "Cancel"),
@@ -693,13 +644,10 @@ function ChangelogContent() {
                                                     Array.from(expandedLogs).filter(id => id !== logId),
                                                 ),
                                             );
-                                            Toasts.show({
-                                                message: t("تم مسح السجل", "Log cleared"),
-                                                id: Toasts.genId(),
-                                                type: Toasts.Type.SUCCESS,
-                                                options: {
-                                                    position: Toasts.Position.BOTTOM,
-                                                },
+                                            showToast({
+                                                text: "Log has been cleared",
+                                                variant: "success",
+                                                position: "bottom"
                                             });
                                         },
                                     });

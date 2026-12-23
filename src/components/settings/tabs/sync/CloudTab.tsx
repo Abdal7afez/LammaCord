@@ -25,14 +25,14 @@ import { Divider } from "@components/Divider";
 import { Flex } from "@components/Flex";
 import { FormSwitch } from "@components/FormSwitch";
 import { Heading } from "@components/Heading";
-import { CloudDownloadIcon, CloudUploadIcon } from "@components/Icons";
+import { CloudDownloadIcon, CloudUploadIcon, SkullIcon } from "@components/Icons";
 import { Link } from "@components/Link";
+import { Margins } from "@components/margins";
 import { Notice } from "@components/Notice";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
-import { isArabicMode, t } from "@utils/lammaCordI18n";
+import { t } from "@utils/lammaCordI18n";
 import { localStorage } from "@utils/localStorage";
-import { Margins } from "@utils/margins";
 import { useForceUpdater } from "@utils/react";
 import { findComponentByCodeLazy } from "@webpack";
 import { Alerts, SearchableSelect, Select, useState } from "@webpack/common";
@@ -44,12 +44,11 @@ function EquicordIcon() {
 }
 
 function VencordIcon() {
-    return <img src="https://equicord.org/assets/icons/vencord/icon-light.png" alt="Vencord" style={ICON_STYLE} />;
+    return <img src="https://equicord.org/assets/icons/vencord.png" alt="Vencord" style={ICON_STYLE} />;
 }
 
 const RefreshIcon = findComponentByCodeLazy("M4 12a8 8 0 0 1 14.93-4H15");
 const TrashIcon = findComponentByCodeLazy("2.81h8.36a3");
-const SkullIcon = findComponentByCodeLazy("m13.47 1 .07.04c.45.06");
 
 function validateUrl(url: string) {
     try {
@@ -65,21 +64,21 @@ const cloudBackendOptions = [
     { label: "Vencord Cloud", value: "https://api.vencord.dev/" }
 ];
 
+const syncDirectionOptions = [
+    { label: "Two-way sync (changes go both directions)", value: "both" },
+    { label: t("هذا الجهاز هو المصدر (رفع فقط)", "This device is the source (upload only)"), value: "push" },
+    { label: "The cloud is the source (download only)", value: "pull" },
+    { label: "Do not sync automatically (manual sync via buttons below only)", value: "manual" }
+];
+
 function CloudTab() {
-    const settings = useSettings(["cloud.authenticated", "cloud.url", "cloud.settingsSync", "plugins.Settings.arabicMode"]);
+    const settings = useSettings(["cloud.authenticated", "cloud.url", "cloud.settingsSync"]);
     const [inputKey, setInputKey] = useState(0);
     const forceUpdate = useForceUpdater();
 
     const { cloud } = settings;
     const isAuthenticated = cloud.authenticated;
     const syncEnabled = isAuthenticated && cloud.settingsSync;
-
-    const syncDirectionOptions = [
-        { label: t("مزامنة ثنائية الاتجاه (التغييرات تسير في كلا الاتجاهين)", "Two-way sync (changes flow in both directions)"), value: "both" },
-        { label: t("هذا الجهاز هو المصدر (رفع فقط)", "This device is the source (upload only)"), value: "push" },
-        { label: t("السحابة هي المصدر (تنزيل فقط)", "Cloud is the source (download only)"), value: "pull" },
-        { label: t("بلا مزامنة تلقائية (مزامنة يدوية عبر الأزرار أدناه فقط)", "No auto-sync (manual sync via buttons below only)"), value: "manual" }
-    ];
 
     async function changeUrl(url: string) {
         cloud.url = url;
@@ -93,21 +92,20 @@ function CloudTab() {
 
     return (
         <SettingsTab>
-            <Heading className={Margins.top16}>{t("تكامل السحابة", "Cloud Integration")}</Heading>
+            <Heading className={Margins.top16}>Cloud Integration</Heading>
             <Paragraph className={Margins.bottom16}>
-                {t("يتيح تكامل سحابة Equicord مزامنة إعداداتك عبر أجهزة متعددة", "Equicord Cloud integration allows you to sync your settings across multiple devices")}
+                Equicord's cloud integration allows you to sync your settings across multiple devices and Discord installations. Your data is securely stored and can be easily restored at any time.
             </Paragraph>
 
             <Notice.Info className={Margins.bottom16}>
-                {isArabicMode()
-                    ? <>نستخدم خادمنا الخاص <Link href="https://github.com/Equicord/Equicloud">Equicloud</Link> بمزايا محسّنة. اطلع على <Link href="https://equicord.org/cloud/policy">سياسة الخصوصية</Link> لمعرفة ما نخزّنه وكيف نستخدم بياناتك. Equicloud مرخص بترخيص BSD 3.0، يمكنك استضافته بنفسك إن أردت.</>
-                    : <>We use our own <Link href="https://github.com/Equicord/Equicloud">Equicloud</Link> server with enhanced features. See our <Link href="https://equicord.org/cloud/policy">Privacy Policy</Link> to learn what we store and how we use your data. Equicloud is licensed under BSD 3.0 — you can self-host it if you wish.</>
-                }
+                We use our own <Link href="https://github.com/Equicord/Equicloud">Equicloud backend</Link> with enhanced features.
+                View our <Link href="https://equicord.org/cloud/policy">privacy policy</Link> to see what we store and how we use your data.
+                Equicloud is BSD 3.0 licensed, so you can self-host if preferred.
             </Notice.Info>
 
             <FormSwitch
                 title={t("تفعيل تكامل السحابة", "Enable Cloud Integration")}
-                description={t("الاتصال بالسحابة لمزامنة الإعدادات.", "Connect to the cloud to sync settings.")}
+                description="Connect to the cloud backend for settings synchronization. This will request authorization if you haven't set up cloud integration yet."
                 value={isAuthenticated}
                 onChange={v => {
                     if (v)
@@ -120,9 +118,9 @@ function CloudTab() {
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>{t("الخادم السحابي", "Cloud Backend")}</Heading>
+            <Heading className={Margins.top20}>Cloud Backend</Heading>
             <Paragraph className={Margins.bottom16}>
-                {t("اختر الخادم السحابي المراد استخدامه لحفظ إعداداتك.", "Choose the cloud backend to use for storing your settings.")}
+                Choose which cloud backend to use for storing your settings. You can switch between Equicord's and Vencord's cloud services, or use a self-hosted instance.
             </Paragraph>
 
             <div className={Margins.bottom8}>
@@ -158,21 +156,21 @@ function CloudTab() {
                 >
                     <Flex gap="8px" alignItems="center">
                         <RefreshIcon color="currentColor" />
-                        {t("إعادة التفويض", "Re-authorize")}
+                        Reauthorize
                     </Flex>
                 </Button>
             </Flex>
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>{t("مزامنة الإعدادات", "Settings Sync")}</Heading>
+            <Heading className={Margins.top20}>Settings Sync</Heading>
             <Paragraph className={Margins.bottom16}>
-                {t("زامن إعدادات Equicord مع السحابة. يتيح ذلك الحفاظ على اتساق إعداداتك عبر أجهزة متعددة دون الحاجة إلى تصدير واستيراد يدوي.", "Sync your Equicord settings with the cloud. This keeps your settings consistent across multiple devices without the need for manual export and import.")}
+                Synchronize your Equicord settings to the cloud. This makes it easy to keep your configuration consistent across multiple devices without manual import/export.
             </Paragraph>
 
             <FormSwitch
                 title={t("تفعيل مزامنة الإعدادات", "Enable Settings Sync")}
-                description={t("عند التفعيل، يمكن مزامنة إعداداتك مع السحابة وإليها. استخدم الأزرار أدناه للمزامنة اليدوية.", "When enabled, your settings can be synced to and from the cloud. Use the buttons below for manual sync.")}
+                description="When enabled, your settings can be synced to and from the cloud. Use the actions below to manually sync."
                 value={cloud.settingsSync}
                 onChange={v => { cloud.settingsSync = v; }}
                 disabled={!isAuthenticated}
@@ -181,9 +179,9 @@ function CloudTab() {
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>{t("قواعد المزامنة لهذا الجهاز", "Sync Rules for This Device")}</Heading>
+            <Heading className={Margins.top20}>Sync Rules for This Device</Heading>
             <Paragraph className={Margins.bottom16}>
-                {t("يتحكم هذا الإعداد في كيفية انتقال الإعدادات بين هذا الجهاز والسحابة. يمكنك السماح بتدفق التغييرات في كلا الاتجاهين، أو اختيار مصدر رئيسي واحد.", "This setting controls how settings flow between this device and the cloud. You can allow changes to flow in both directions, or choose a single primary source.")}
+                This setting controls how settings move between <strong>this device</strong> and the cloud. You can let changes flow both ways, or choose one place to be the main source of truth.
             </Paragraph>
 
             <Select
@@ -205,7 +203,7 @@ function CloudTab() {
                 >
                     <Flex gap="8px" alignItems="center">
                         <CloudUploadIcon />
-                        {t("رفع إلى السحابة", "Upload to Cloud")}
+                        Sync to Cloud
                     </Flex>
                 </Button>
                 <Button
@@ -215,22 +213,22 @@ function CloudTab() {
                 >
                     <Flex gap="8px" alignItems="center">
                         <CloudDownloadIcon />
-                        {t("تنزيل من السحابة", "Download from Cloud")}
+                        Sync from Cloud
                     </Flex>
                 </Button>
             </Flex>
 
             {!isAuthenticated && (
                 <Notice.Warning className={Margins.top8}>
-                    {t("فعّل تكامل السحابة أعلاه لاستخدام ميزات مزامنة الإعدادات.", "Enable Cloud Integration above to use the settings sync features.")}
+                    Enable cloud integration above to use settings sync features.
                 </Notice.Warning>
             )}
 
             <Divider className={Margins.top20} />
 
-            <Heading className={Margins.top20}>{t("منطقة الخطر", "Danger Zone")}</Heading>
+            <Heading className={Margins.top20}>Danger Zone</Heading>
             <Paragraph className={Margins.bottom16}>
-                {t("احذف جميع بياناتك من السحابة نهائياً. لا يمكن التراجع عن هذا الإجراء وسيُزيل جميع الإعدادات المزامَنة وأي بيانات أخرى مخزّنة على الخادم السحابي.", "Permanently delete all your data from the cloud. This action cannot be undone and will remove all synced settings and any other data stored on the cloud server.")}
+                Permanently delete all your data from the cloud. This action cannot be undone and will remove all synced settings and any other data stored on the cloud backend.
             </Paragraph>
 
             <Flex gap="8px">
@@ -242,7 +240,7 @@ function CloudTab() {
                 >
                     <Flex gap="8px" alignItems="center">
                         <TrashIcon color="currentColor" />
-                        {t("حذف إعدادات السحابة", "Delete Cloud Settings")}
+                        Delete Cloud Settings
                     </Flex>
                 </Button>
                 <Button
@@ -259,8 +257,8 @@ function CloudTab() {
                     })}
                 >
                     <Flex gap="8px" alignItems="center">
-                        <SkullIcon color="currentColor" />
-                        {t("حذف حساب السحابة", "Delete Cloud Account")}
+                        <SkullIcon />
+                        Delete Cloud Account
                     </Flex>
                 </Button>
             </Flex>

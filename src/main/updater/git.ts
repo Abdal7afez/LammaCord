@@ -16,13 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { IpcEvents } from "@shared/IpcEvents";
 import { execFile as cpExecFile } from "child_process";
-import { ipcMain } from "electron";
 import { join } from "path";
 import { promisify } from "util";
 
-import { serializeErrors } from "./common";
+import { Updater } from ".";
 
 const VENCORD_SRC_DIR = join(__dirname, "..");
 const EQUICORD_DIR = join(__dirname, "../../");
@@ -55,7 +53,7 @@ async function calculateGitChanges() {
     const existsOnOrigin = (await git("ls-remote", "origin", branch)).stdout.length > 0;
     if (!existsOnOrigin) return [];
 
-    const res = await git("log", `HEAD...origin/${branch}`, "--pretty=format:%an/%h/%s");
+    const res = await git("log", `HEAD...origin/${branch}`, "--pretty=format:%an/%H/%s");
 
     const commits = res.stdout.trim();
     return commits ? commits.split("\n").map(line => {
@@ -68,10 +66,8 @@ async function calculateGitChanges() {
 }
 
 async function pull() {
-    const before = (await git("rev-parse", "HEAD")).stdout.trim();
-    await git("pull");
-    const after = (await git("rev-parse", "HEAD")).stdout.trim();
-    return before !== after;
+    const res = await git("pull");
+    return res.stdout.includes("Fast-forward");
 }
 
 async function build() {
@@ -87,7 +83,11 @@ async function build() {
     return !res.stderr.includes("Build failed");
 }
 
-ipcMain.handle(IpcEvents.GET_REPO, serializeErrors(getRepo));
-ipcMain.handle(IpcEvents.GET_UPDATES, serializeErrors(calculateGitChanges));
-ipcMain.handle(IpcEvents.UPDATE, serializeErrors(pull));
-ipcMain.handle(IpcEvents.BUILD, serializeErrors(build));
+const GitUpdater: Updater = {
+    getRepo,
+    listUpdates: calculateGitChanges,
+    fetchUpdate: pull,
+    applyUpdate: build
+};
+
+export default GitUpdater;

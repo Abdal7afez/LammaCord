@@ -22,7 +22,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NoF1",
-    get description() { return t("يعطّل اختصار F1 للمساعدة.", "Disables the F1 help shortcut."); },
+    description: t("يعطّل اختصار F1 للمساعدة.", "Disables F1 help bind."),
     tags: ["Utility"],
     authors: [Devs.Cyn],
     patches: [

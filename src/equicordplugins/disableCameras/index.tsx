@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "DisableCameras",
-    get description() { return t("يعطّل الكاميرا في المكالمات افتراضياً", "Disables cameras in calls by default"); },
+    description: t("يعطّل الكاميرا في المكالمات افتراضياً", "Disables cameras in a call by default"),
     tags: ["Appearance", "Customisation", "Media", "Privacy"],
     authors: [Devs.Joona],
     patches: [

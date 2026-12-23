@@ -5,7 +5,7 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
-import { EquicordDevs } from "@utils/constants";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 
@@ -35,7 +35,7 @@ interface SettingsProto {
 export const settings = definePluginSettings({
     onlineStatus: {
         type: OptionType.SELECT,
-        description: t("حالة Steam عند الاتصال", "Steam status when online"),
+        description: t("حالة Steam عند الاتصال", "Steam status when on Online"),
         options: [
             { label: "Online", value: SteamStatus.Online, default: true },
             { label: "Away", value: SteamStatus.Away },
@@ -46,7 +46,7 @@ export const settings = definePluginSettings({
     },
     idleStatus: {
         type: OptionType.SELECT,
-        description: t("حالة Steam عند الخمول", "Steam status when idle"),
+        description: t("حالة Steam عند الاتصال", "Steam status when on Idle"),
         options: [
             { label: "Online", value: SteamStatus.Online },
             { label: "Away", value: SteamStatus.Away, default: true },
@@ -57,7 +57,7 @@ export const settings = definePluginSettings({
     },
     dndStatus: {
         type: OptionType.SELECT,
-        description: t("حالة Steam عند 'عدم الإزعاج'", "Steam status when on 'Do Not Disturb'"),
+        description: t("حالة Steam عند الاتصال", "Steam status when on Do Not Disturb"),
         options: [
             { label: "Online", value: SteamStatus.Online },
             { label: "Away", value: SteamStatus.Away },
@@ -68,7 +68,7 @@ export const settings = definePluginSettings({
     },
     invisibleStatus: {
         type: OptionType.SELECT,
-        description: t("حالة Steam عند الإخفاء", "Steam status when invisible"),
+        description: t("حالة Steam عند الاتصال", "Steam status when on Invisible"),
         options: [
             { label: "Online", value: SteamStatus.Online },
             { label: "Away", value: SteamStatus.Away },
@@ -79,15 +79,15 @@ export const settings = definePluginSettings({
     },
     goInvisibleIfActivityIsHidden: {
         type: OptionType.BOOLEAN,
-        description: t("اذهب دائماً إلى وضع الإخفاء عند إخفاء نشاط اللعبة على Discord", "Always go invisible when hiding game activity on Discord")
+        description: t("حالة Steam عند الاتصال", "Always go invisible if hiding game activity on Discord")
     }
 });
 
 export default definePlugin({
     name: "SteamStatusSync",
-    get description() { return t("زامن حالتك مع Steam! (متصل، بعيد، مخفي، أو غير متصل.)", "Sync your status with Steam! (Online, Away, Invisible, or Offline.)"); },
+    description: t("حالة Steam عند الاتصال", "Sync your status to Steam! (Online, Away, Invisible, or Offline.)"),
     tags: ["Activity", "Appearance", "Customisation"],
-    authors: [EquicordDevs.niko],
+    authors: [Devs.niko],
 
     settings,
 

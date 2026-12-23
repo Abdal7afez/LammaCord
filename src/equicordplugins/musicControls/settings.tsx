@@ -6,13 +6,13 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { disableStyle, enableStyle } from "@api/Styles";
-import { ButtonCompat } from "@components/Button";
-import { HeadingSecondary } from "@components/Heading";
+import { Button } from "@components/Button";
+import { Heading } from "@components/Heading";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
-import { SettingsSection } from "@components/settings/tabs/plugins/components/Common";
 import { t } from "@utils/lammaCordI18n";
 import { makeRange, OptionType } from "@utils/types";
-import { MaskedLink, Select, showToast, TextInput, Toasts } from "@webpack/common";
+import { MaskedLink, showToast } from "@webpack/common";
 
 import hoverOnlyStyle from "./hoverOnly.css?managed";
 import { clearLyricsCache, removeTranslations } from "./spotify/lyrics/api";
@@ -31,7 +31,7 @@ export function toggleHoverControls(value: boolean) {
 function InstallInstructions() {
     return (
         <section>
-            <HeadingSecondary>How to install</HeadingSecondary>
+            <Heading tag="h3" className={Margins.bottom8}>How to install</Heading>
             <Paragraph>
                 Install <MaskedLink href="https://github.com/Inrixia/TidaLuna#installation">TidaLuna</MaskedLink> from here, then go to TidalLuna settings &rarr; Plugin stores &rarr; Install <code>@vmohammad/api</code>
             </Paragraph>
@@ -39,100 +39,37 @@ function InstallInstructions() {
     );
 }
 
-function LyricsProviderSettings() {
-    const { store } = settings;
-
-    return (
-        <>
-            <SettingsSection name="Lyrics Provider" description="Where lyrics are fetched from.">
-                <Select
-                    options={[
-                        { value: Provider.Lrclib, label: "LRCLIB", default: true },
-                        { value: Provider.Spotify, label: "Spotify (Musixmatch)" },
-                    ]}
-                    isSelected={v => v === store.lyricsProvider}
-                    select={v => { store.lyricsProvider = v as Provider; }}
-                    serialize={v => v}
-                    placeholder="Select a lyrics provider"
-                />
-            </SettingsSection>
-
-            {store.lyricsProvider === Provider.Spotify && (
-                <SettingsSection
-                    name="Spotify Lyrics API Base URL"
-                    description="Custom instance base URL (for example: http://localhost:8080)."
-                >
-                    <TextInput
-                        type="text"
-                        value={store.spotifyLyricsApiUrl}
-                        onChange={v => {
-                            store.spotifyLyricsApiUrl = v;
-                            void clearLyricsCache();
-                            showToast("Lyrics cache purged", Toasts.Type.SUCCESS);
-                        }}
-                        placeholder="https://spotify-lyrics-api-pi.vercel.app"
-                        maxLength={null}
-                    />
-                </SettingsSection>
-            )}
-        </>
-    );
-}
-
 export const settings = definePluginSettings({
     hoverControls: {
-        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Show controls when hovering with the cursor"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Show controls on hover"),
         type: OptionType.BOOLEAN,
         default: false,
         onChange: v => toggleHoverControls(v)
     },
     showMusicNoteOnNoLyrics: {
-        description: t("إظهار أيقونة نوتة موسيقية عند عدم وجود كلمات أغنية", "Show a music note icon when there are no lyrics"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Show a music note icon when no lyrics are found"),
         type: OptionType.BOOLEAN,
         default: true,
     },
     lyricsPosition: {
-        description: t("موضع كلمات الأغنية", "Lyrics position"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Position of the lyrics"),
         type: OptionType.SELECT,
         options: [
             { value: "above", label: "Above Player(s)" },
             { value: "below", label: "Below  Player(s)", default: true },
         ],
     },
-    lyricsProvider: {
-        description: t("مصدر جلب كلمات الأغاني", "Source for fetching song lyrics"),
-        type: OptionType.SELECT,
-        options: [
-            { value: Provider.Lrclib, label: "LRCLIB", default: true },
-            { value: Provider.Spotify, label: "Spotify (Musixmatch)" },
-        ],
-        hidden: true,
-    },
-    spotifyLyricsApiUrl: {
-        type: OptionType.STRING,
-        description: t("رابط API كلمات Spotify الأساسي.", "Base URL for the Spotify lyrics API."),
-        hidden: true,
-        default: "https://spotify-lyrics-api-pi.vercel.app",
-        onChange: async () => {
-            await clearLyricsCache();
-            showToast("Lyrics cache purged", Toasts.Type.SUCCESS);
-        }
-    },
-    lyricsProviderSettings: {
-        type: OptionType.COMPONENT,
-        component: LyricsProviderSettings,
-    },
     translateTo: {
-        description: t("ترجمة كلمات الأغنية إلى - سيؤدي تغيير هذا إلى حذف الترجمات الموجودة", "Translate lyrics to - changing this will delete existing translations"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Translate lyrics to - Changing this will clear existing translations"),
         type: OptionType.SELECT,
         options: languages,
         onChange: async () => {
             await removeTranslations();
-            showToast("Translations cleared", Toasts.Type.SUCCESS);
+            showToast({ text: "Translations cleared", variant: "success" });
         }
     },
     lyricsConversion: {
-        description: t("ترجمة كلمات الأغنية أو تحويلها إلى الحروف اللاتينية تلقائياً", "Automatically translate lyrics or convert them to Latin characters"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Automatically translate or romanize lyrics"),
         type: OptionType.SELECT,
         options: [
             { value: Provider.None, label: "None", default: true },
@@ -140,63 +77,58 @@ export const settings = definePluginSettings({
             { value: Provider.Romanized, label: "Romanize" },
         ]
     },
-    fallbackProvider: {
-        description: t("عند فشل مزود كلمات الأغاني، جرّب مزودين آخرين", "When the lyrics provider fails, try other providers"),
-        type: OptionType.BOOLEAN,
-        default: true,
-    },
     showFailedToasts: {
-        description: t("إخفاء الإشعارات عند فشل جلب كلمات الأغنية", "Hide notifications when fetching lyrics fails"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Hide toasts when lyrics fail to fetch"),
         type: OptionType.BOOLEAN,
         default: true,
     },
     lyricDelay: {
-        description: "",
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", ""),
         type: OptionType.SLIDER,
         default: 0,
         ...sliderOptions
     },
     purgeLyricsCache: {
-        description: t("مسح ذاكرة التخزين المؤقت لكلمات الأغاني", "Clear the lyrics cache"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Purge the lyrics cache"),
         type: OptionType.COMPONENT,
         component: () => (
-            <ButtonCompat
-                color={ButtonCompat.Colors.RED}
+            <Button
+                variant="dangerPrimary"
                 onClick={() => {
                     clearLyricsCache();
-                    showToast("Lyrics cache purged", Toasts.Type.SUCCESS);
+                    showToast({ text: "Lyrics cache purged", variant: "success" });
                 }}
             >
                 Purge Cache
-            </ButtonCompat>
+            </Button>
         ),
     },
     spotifySectionTitle: {
         type: OptionType.COMPONENT,
         component: () => (
             <section>
-                <HeadingSecondary>Spotify</HeadingSecondary>
+                <Heading tag="h3" className={Margins.bottom8}>Spotify</Heading>
             </section>
         )
     },
     showSpotifyControls: {
-        description: t("إظهار أدوات التحكم في Spotify", "Show Spotify controls"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Show Spotify Controls"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     showSpotifyLyrics: {
-        description: t("إظهار كلمات Spotify", "Show Spotify lyrics"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Show Spotify Lyrics"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     useSpotifyUris: {
         type: OptionType.BOOLEAN,
-        description: t("فتح روابط Spotify URI بدلاً من روابط URL. يعمل فقط إذا كان Spotify مثبتاً وقد لا يعمل على جميع الأنظمة", "Open Spotify URI links instead of URL links. Only works if Spotify is installed and may not work on all systems"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Open Spotify URIs instead of Spotify URLs. Will only work if you have Spotify installed and might not work on all platforms"),
         default: false
     },
     previousButtonRestartsTrack: {
         type: OptionType.BOOLEAN,
-        description: t("إعادة تشغيل الأغنية الحالية عند الضغط على زر السابق إذا تجاوز وقت التشغيل 3 ثوانٍ", "Restart the current song when pressing the previous button if playback time exceeds 3 seconds"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Restart currently playing track when pressing the previous button if playtime is >3s"),
         default: true
     },
 
@@ -204,7 +136,7 @@ export const settings = definePluginSettings({
         type: OptionType.COMPONENT,
         component: () => (
             <section>
-                <HeadingSecondary>Tidal</HeadingSecondary>
+                <Heading tag="h3" className={Margins.bottom8}>Tidal</Heading>
             </section>
         )
     },
@@ -213,12 +145,12 @@ export const settings = definePluginSettings({
         component: () => <InstallInstructions />
     },
     showTidalControls: {
-        description: t("إظهار مشغل Tidal", "Show Tidal player"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Show Tidal Player"),
         type: OptionType.BOOLEAN,
         default: false,
     },
     showTidalLyrics: {
-        description: t("إظهار أدوات التحكم في Tidal", "Show Tidal controls"),
+        description: t("إظهار أدوات التحكم عند التمرير بالمؤشر", "Show Tidal Controls"),
         type: OptionType.BOOLEAN,
         default: false,
     },

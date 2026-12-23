@@ -23,10 +23,7 @@ import { t } from "@utils/lammaCordI18n";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import { Message, User } from "@vencord/discord-types";
-import { findStoreLazy } from "@webpack";
-import { MessageStore, RelationshipStore } from "@webpack/common";
-
-const ReferencedMessageStore = findStoreLazy("ReferencedMessageStore");
+import { MessageStore, ReferencedMessageStore, RelationshipStore } from "@webpack/common";
 
 interface ChannelStreamDividerProps {
     type: "DIVIDER",
@@ -56,13 +53,13 @@ const settings = definePluginSettings({
         restartNeeded: false
     },
     disableNotifications: {
-        description: t("إخفاء إشعارات الرسائل الجديدة من المستخدمين المحجوبين. يكون دائماً مفعلاً إذا كان 'إخفاء المستخدمين افتراضياً' مفعلاً وكان المستخدم غير مستثنى في 'المستخدمون المستثنون'.", "Hide new message notifications from blocked users. Always active if 'Hide users by default' is enabled and the user is not in the 'Override Users' list."),
+        description: t("إخفاء رسائل المستخدمين المتجاهلين أيضاً.", "Hide new message notifications for blocked users. Always true if \"Default Hide Users\" is enabled below and the user triggering the notification is not exempted in \"Override Users\"."),
         type: OptionType.BOOLEAN,
         default: false,
         restartNeeded: false
     },
     allowAutoModMessages: {
-        description: t("السماح للرسائل المرسلة بواسطة AutoMod بتجاوز الفلتر.", "Allow messages sent by AutoMod to bypass the filter."),
+        description: t("إخفاء رسائل المستخدمين المتجاهلين أيضاً.", "Allow messages sent by AutoMod to bypass filtering."),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: false,
@@ -75,13 +72,13 @@ const settings = definePluginSettings({
     },
     defaultHideUsers: {
         type: OptionType.BOOLEAN,
-        description: t("إذا كان مفعلاً، ستُخفى رسائل المستخدمين المحجوبين بالكامل وستُطوى رسائل معرّفات المستخدمين في قائمة الاستثناءات (السلوك الافتراضي لـ Discord). إذا كان معطلاً، ستُطوى رسائل المستخدمين المحجوبين وستُخفى رسائل معرّفات المستخدمين في القائمة بالكامل.", "If enabled, blocked users' messages are fully hidden and override list user IDs are collapsed (Discord default). If disabled, blocked users' messages are collapsed and override list user IDs are fully hidden."),
+        description: t("إخفاء رسائل المستخدمين المتجاهلين أيضاً.", "If enabled, messages from blocked users will be completely hidden and any messages from user IDs in the override list will be collapsed (default Discord behavior) instead. If disabled, messages from blocked users will be collapsed and any messages from user IDs in the override list will be completely hidden instead."),
         default: true,
         restartNeeded: false,
     },
     overrideUsers: {
         type: OptionType.STRING,
-        description: t("قائمة معرّفات المستخدمين المفصولة بفواصل التي ستُخفى أو تُطوى بدلاً من السلوك الافتراضي المحدد أعلاه.", "Comma-separated list of user IDs that will be hidden or collapsed instead of the default behavior defined above."),
+        description: t("إخفاء رسائل المستخدمين المتجاهلين أيضاً.", "Comma separated list of user IDs which will be hidden or collapsed instead of the default behavior selected above."),
         restartNeeded: false,
         default: ""
     },
@@ -89,7 +86,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "NoBlockedMessages",
-    get description() { return t("يُخفي رسائل المستخدمين المحجوبين كلياً", "Completely hides messages from blocked users"); },
+    description: t("إخفاء رسائل المستخدمين المتجاهلين أيضاً.", "Hide all blocked/ignored messages from chat completely."),
     authors: [Devs.rushii, Devs.Samu, Devs.jamesbt365, Devs.Elvyra, EquicordDevs.Etorix],
     tags: ["Accessibility", "Chat"],
     isModified: true,
@@ -99,8 +96,8 @@ export default definePlugin({
             find: '"MessageStore"',
             replacement: [
                 {
-                    match: /(?<=MESSAGE_CREATE:function\((\i)\){)/,
-                    replace: (_, props) => `if($self.disableNotification(${props}.message))return;`
+                    match: /MESSAGE_CREATE:function\((\i)\){/,
+                    replace: (m, props) => `${m}if($self.disableNotification(${props}.message))return;`
                 }
             ]
         },
@@ -108,8 +105,8 @@ export default definePlugin({
             find: '"ReadStateStore"',
             replacement: [
                 {
-                    match: /(?<=MESSAGE_CREATE:function\((\i)\){)/,
-                    replace: (_, props) => `if($self.disableNotification(${props}.message))return;`
+                    match: /MESSAGE_CREATE:function\((\i)\){/,
+                    replace: (m, props) => `${m}if($self.disableNotification(${props}.message))return;`
                 }
             ]
         },
@@ -162,14 +159,7 @@ export default definePlugin({
     },
 
     filterStream(channelStream: [ChannelStreamGroupProps | ChannelStreamMessageProps | ChannelStreamDividerProps]) {
-        const {
-            alsoHideIgnoredUsers,
-            disableNotifications,
-            hideBlockedUserReplies,
-            allowAutoModMessages,
-            defaultHideUsers,
-            overrideUsers
-        } = settings.use([
+        const { alsoHideIgnoredUsers } = settings.use([
             "alsoHideIgnoredUsers",
             "disableNotifications",
             "hideBlockedUserReplies",

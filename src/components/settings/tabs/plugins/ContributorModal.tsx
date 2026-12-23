@@ -14,14 +14,14 @@ import { EquicordDevsById, VencordDevsById } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { fetchUserProfile } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
-import { pluralise } from "@utils/misc";
+import { pluralize } from "@utils/misc";
 import { RenderModalProps, User } from "@vencord/discord-types";
 import { Modal, openModal, showToast, useEffect, useMemo, UserProfileStore, useStateFromStores } from "@webpack/common";
 
 import Plugins, { PluginMeta } from "~plugins";
 
-import { GithubButton, WebsiteButton } from "./LinkIconButton";
 import { PluginCard } from "./PluginCard";
+import { GithubButton, WebsiteButton } from "./PluginModalButtons";
 
 const cl = classNameFactory("vc-author-modal-");
 
@@ -32,7 +32,7 @@ export function openContributorModal(user: User) {
 function ContributorModal({ user, modalProps }: { user: User; modalProps: RenderModalProps; }) {
     useSettings();
 
-    const profile = useStateFromStores([UserProfileStore], () => UserProfileStore.getUserProfile(user.id));
+    const profile = useStateFromStores([UserProfileStore], () => UserProfileStore.getUserProfile(user.id), [user.id]);
 
     useEffect(() => {
         if (!profile && !user.bot && user.id)
@@ -56,7 +56,7 @@ function ContributorModal({ user, modalProps }: { user: User; modalProps: Render
             .sort((a, b) => Number(a.required ?? false) - Number(b.required ?? false));
     }, [user.id, user.username]);
 
-    const ContributedHyperLink = <Link href="https://github.com/Equicord/Equicord">{t("ساهم", "contributed")}</Link>;
+    const ContributedHyperLink = <Link href="https://github.com/Equicord/Equicord">contributed</Link>;
 
     const hasLinks = website || githubName;
 
@@ -77,12 +77,12 @@ function ContributorModal({ user, modalProps }: { user: User; modalProps: Render
                 plugins.length
                     ? (
                         <Paragraph>
-                            {user.username} {t("قد", "has")} {ContributedHyperLink} {t(`في ${pluralise(plugins.length, "إضافة")}!`, `to ${pluralise(plugins.length, "plugin")}!`)}
+                            {user.username} has {ContributedHyperLink} to {pluralize(plugins.length, "plugin")}!
                         </Paragraph>
                     )
                     : (
                         <Paragraph>
-                            {user.username} {t("لم يصنع أي إضافات. ربما", "has not made any plugins. They likely")} {ContributedHyperLink} {t("بطرق أخرى!", "in other ways!")}
+                            {user.username} has not made any plugins. They likely {ContributedHyperLink} in other ways!
                         </Paragraph>
                     )
             }
@@ -116,7 +116,7 @@ function ContributorModal({ user, modalProps }: { user: User; modalProps: Render
                                 key={p.name}
                                 plugin={p}
                                 disabled={p.required ?? false}
-                                onRestartNeeded={() => showToast(t("أعد التشغيل لتطبيق التغييرات!", "Restart to apply changes!"))}
+                                onRestartNeeded={() => showToast({ text: t("أعد التشغيل لتطبيق التغييرات!", "Restart to apply changes!") })}
                             />
                         )}
                     </div>

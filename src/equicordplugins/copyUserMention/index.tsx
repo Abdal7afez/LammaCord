@@ -41,6 +41,7 @@ const UserContextMenuPatch: NavContextMenuPatchCallback = (children, { user }: U
             label="Copy User Mention"
             action={() => copyToClipboard(`<@${user.id}>`)}
             icon={MentionIcon}
+            leadingAccessory={{ type: "icon", icon: MentionIcon }}
         />
     );
 };
@@ -48,7 +49,7 @@ const UserContextMenuPatch: NavContextMenuPatchCallback = (children, { user }: U
 export default definePlugin({
     name: "CopyUserMention",
     authors: [EquicordDevs.Cortex, Devs.castdrian],
-    get description() { return t("يضيف زراً لنسخ الإشارة للمستخدم من قائمة السياق، يعمل بشكل أفضل مع ValidUser.", "Adds a button to copy a user mention from the context menu, works best with ValidUser."); },
+    description: t("يضيف زراً لنسخ الإشارة للمستخدم من قائمة السياق، يعمل بشكل أفضل مع ValidUser.", "Adds a button to copy user's mention on the user context menu, works best with ValidUser."),
     tags: ["Chat", "Utility"],
     contextMenus: {
         "user-context": UserContextMenuPatch

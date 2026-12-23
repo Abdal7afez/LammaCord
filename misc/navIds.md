@@ -1,69 +1,98 @@
-# NavIDs
+# Navigation IDs
 
-If you have `ConsoleShortcuts` enabled you can run loadLazyChunks()
-after it says Finished loading all chunks! in console
-you can run the snippet below to list and copy all the navIds currently available
+1. Open console and run `Vencord.Util.loadLazyChunks();`
+2. Once it prints Finished loading all chunks! run the script below
 
 ```js
-const wp = webpackChunkdiscord_app.push([[Symbol()], {}, r => r]);
-const navIds = [...new Set(
-  Object.values(wp.m).flatMap(f =>
-    [...Function.prototype.toString.call(f)
-      .matchAll(/navId:\s*["'`]([^"'`]+)["'`]/g)]
-      .map(m => m[1])
-  )
-)].sort().join("\n");
-console.log(navIds);
-copy(navIds);
+function makeNavIdList() {
+    const navIds = new Set();
+
+    for (const factory of Object.values(Vencord.Webpack.wreq.m)) {
+        const src = String(factory);
+        if (!src.includes("navId")) continue;
+
+        for (const [, , id] of src.matchAll(/navId:\s*(["'`])([^"'`$\\]+)\1/g)) {
+            navIds.add(id);
+        }
+    }
+
+    return Array.from(navIds).sort().join("\n");
+}
+copy(makeNavIdList())
 ```
 
-Updated: 4/7/2026
-
 ```md
-ChannelNotificationCustomSettingsItems
-accept-invite-modal-settings-menu
+activity-custom-context
 activity-popout-overflow-popout
 activity-shelf-item-context
 add-questions
+app-channel-chat-panel-overflow
+app-channel-header-overflow
 app-details-more-menu
 application-directory-profile
 attachment-link-context
 audio-device-context
 authorized-app-action-menu
 automod-rule-context
+avatar-edit-context
+badge-customization-context
+badge-directory-earnable
+badge-directory-owned
+banner-edit-context
 channel-attach
 channel-autocomplete
 channel-context
 channel-mention-context
 channel-summaries-context-menu
+channel-tab-context
+checkpoint-qa-submenu
+clean-up-gdms-sort
+clean-up-inactive-gdms
+clips-capture-mode
 clips-context
-clips-filters-context
+clips-in-call-voice
+clips-method-menu
 clips-more-options
-collectibles-game-shops-menu
-collectibles-index-page-menu
-collectibles-shop-tabs-overflow-menu
+clips-sort-menu
 command-list-sort
 component-button
-copy-id
+conjure-app-cover
+conjure-app-icon
+conjure-composer-attach
+conjure-history-database-options
+conjure-home-attach
+conjure-overlay-background
+conjure-rail
+conjure-turn-context
+conversation-more-menu
 dev-context
+device-detected-panel-more-actions
 devtools-overflow
 devtools-popout
 download-app-menu
 edit-profile-popout
+emoji-picker-categories
 emoji-studio-context-menu
 exit-options
 expression-picker
+expression-picker-add
+expression-picker-options
 favorite-guild-header-add-context
 favorites-channel-list-context
 favorites-header-popout
 forum-tag
 friend-row
+friends-list-group-config
+full-profile-shop-this-look
 game-context
 game-profile-add-to-profile
+game-profile-commerce-pages
+game-profile-communities-locale-filter
 game-profile-context
 game-shop-context
 game_server-popout-context-menu
 gdm-context
+gif-picker
 global-discovery-search-filter-options
 global-discovery-tabs-overflow-menu
 group-context-menu
@@ -80,18 +109,21 @@ guild-product-context
 guild-role-connections-context
 guild-settings-role-context
 guild-shop-context
+guild-sort-order-menu
+hangout-window-context
 image-context
 image-menu
 invite-roles-menu
-join-call-context
 join-request-guild-context
 launch-context
+linked-game-organization-actions
 manage-multi-account
 manage-streams
+media-player-playback-speed
 member-application-context-menu
 member-list-settings-menu
+member-safety-bulk-moderation
 member-safety-flags
-member-safety-guild-member-${g}-menu
 member-safety-roles
 members-table-join-method-menu
 members-table-sort-menu
@@ -104,12 +136,12 @@ message-reminder-create
 moderation-raid-context
 more-settings-context
 non-user-bot-profile-overflow-menu
-notification-actions
 notifications-inbox-message-context
 now-playing-menu
 overlay
 overlay-channel-context
 overlay-click-zone-debug-context-menu
+overlay-clips-menu
 overlay-gdm-context
 overlay-go-live-widget-context-menu
 overlay-group-context-menu
@@ -121,16 +153,22 @@ overlay-voice-widget-context-menu
 pip-menu
 plaintext-preview-overflow-menu
 play-on-distributor-menu
+playground-copy-link-menu
 playground-settings-menu
 poll-media-edit-menu
 progress-bar-context
+quest-bar-bounty
+quest-series-reward-preview
 quests-entry
 recents-notifications
 recents-thread-notifications
+registered-game-overflow-menu
 report-to-mod-channel-context
 role-icon-context
+role-mention-context
 role-subscription-context
 rtc-channel
+schedule-actions
 search-result-sort-menu
 search-results
 search-settings-cog
@@ -140,11 +178,14 @@ set-status-submenu
 set-status-submenu-mobile-web
 settings-footer-more-menu
 settings-menu
+slayer-storefront-shop-dropdown
 social-layer-storefront-card-context
 sort-and-view
 sound-button-context
+soundboard-picker-categories
 staff-help-popout
 staff-only-entry-debug
+sticker-picker-categories
 stream-context
 stream-options
 subscription-context
@@ -163,6 +204,7 @@ user-profile-widget-context-menu
 user-settings-change-avatar
 video-background-context
 video-device-context
+video-player-overflow
 webauthn-credential-actions
 welcome-settings-context
 widget-game-tags

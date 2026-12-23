@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { NativeSettings } from "@main/settings";
+import { NativeSettings, RendererSettings } from "@main/settings";
 import { session } from "electron";
 
 type PolicyMap = Record<string, string[]>;
@@ -12,9 +12,10 @@ type PolicyMap = Record<string, string[]>;
 export const ConnectSrc = ["connect-src"];
 export const ImageSrc = [...ConnectSrc, "img-src"];
 export const CssSrc = ["style-src", "font-src"];
+export const ImageAndMediaSrc = [...ImageSrc, "media-src"];
 export const ImageAndCssSrc = [...ImageSrc, ...CssSrc];
 export const ImageScriptsAndCssSrc = [...ImageAndCssSrc, "script-src", "worker-src"];
-export const CSPSrc = ["style-src", "connect-src", "img-src", "frame-src", "font-src", "media-src", "worker-src"];
+export const ImageMediaAndCssSrc = [...ImageAndMediaSrc, ...CssSrc];
 
 // Plugins can whitelist their own domains by importing this object in their native.ts
 // script and just adding to it. But generally, you should just edit this file instead
@@ -24,10 +25,12 @@ export const CspPolicies: PolicyMap = {
     "http://127.0.0.1:*": ImageAndCssSrc,
     "localhost:*": ImageAndCssSrc,
     "127.0.0.1:*": ImageAndCssSrc,
+    "ws://localhost:*": ConnectSrc,
+    "ws://127.0.0.1:*": ConnectSrc,
 
     "*.github.io": ImageAndCssSrc, // GitHub pages, used by most themes
-    "github.com": ImageAndCssSrc, // GitHub content (stuff uploaded to markdown forms), used by most themes
-    "raw.githubusercontent.com": ImageAndCssSrc, // GitHub raw, used by some themes
+    "github.com": ImageMediaAndCssSrc, // GitHub content (stuff uploaded to markdown forms), used by most themes
+    "raw.githubusercontent.com": ImageMediaAndCssSrc, // GitHub raw, used by some themes
     "*.gitlab.io": ImageAndCssSrc, // GitLab pages, used by some themes
     "gitlab.com": ImageAndCssSrc, // GitLab raw, used by some themes
     "*.codeberg.page": ImageAndCssSrc, // Codeberg pages, used by some themes
@@ -35,26 +38,29 @@ export const CspPolicies: PolicyMap = {
 
     "*.githack.com": ImageAndCssSrc, // githack (namely raw.githack.com), used by some themes
     "jsdelivr.net": ImageAndCssSrc, // jsDelivr, used by very few themes
+    "cdnjs.cloudflare.com": ImageAndCssSrc,
 
-    "fonts.googleapis.com": CssSrc, // Google Fonts, used by many themes
+    "fonts.googleapis.com": [...ConnectSrc, ...CssSrc], // Google Fonts, used by many themes
 
     "i.imgur.com": ImageSrc, // Imgur, used by some themes
     "i.ibb.co": ImageSrc, // ImgBB, used by some themes
     "i.pinimg.com": ImageSrc, // Pinterest, used by some themes
-    "*.tenor.com": ImageSrc, // Tenor, used by some themes
     "files.catbox.moe": ImageAndCssSrc, // Catbox, used by some themes
 
-    "cdn.discordapp.com": ImageAndCssSrc, // Discord CDN, used by Vencord and some themes to load media
+    "cdn.discordapp.com": ImageMediaAndCssSrc, // Discord CDN, used by Vencord and some themes to load media
     "media.discordapp.net": ImageSrc, // Discord media CDN, possible alternative to Discord CDN
 
-    // CDNs used for some things by Vencord.
-    // FIXME: we really should not be using CDNs anymore
-    "cdnjs.cloudflare.com": ImageScriptsAndCssSrc,
+    // FIXME: Bundle the Shiki assets and QuickCSS editor currently loaded from jsDelivr.
     "cdn.jsdelivr.net": ImageScriptsAndCssSrc,
 
     // Function Specific
     "api.github.com": ConnectSrc, // used for updating Vencord itself
     "ws.audioscrobbler.com": ConnectSrc, // Last.fm API
+    "musicbrainz.org": ConnectSrc,
+    "*.listenbrainz.org": ConnectSrc,
+    "coverartarchive.org": ConnectSrc,
+    "archive.org": ConnectSrc,
+    "*.archive.org": ConnectSrc,
     "translate-pa.googleapis.com": ConnectSrc, // Google Translate API
     "*.vencord.dev": ImageSrc, // VenCloud (api.vencord.dev) and Badges (badges.vencord.dev)
     "manti.vendicated.dev": ImageSrc, // ReviewDB API
@@ -64,6 +70,57 @@ export const CspPolicies: PolicyMap = {
     "dearrow-thumb.ajay.app": ImageSrc, // Dearrow Thumbnail CDN
     "usrbg.is-hardly.online": ImageSrc, // USRBG API
     "icons.duckduckgo.com": ImageSrc, // DuckDuckGo Favicon API (Reverse Image Search)
+
+    // Tenor & Giphy, used by GifProviderSwitcher plugin and some themes
+    "*.tenor.com": ImageAndMediaSrc,
+    "*.tenor.co": ImageAndMediaSrc,
+    "*.giphy.com": ImageAndMediaSrc,
+
+    "equicord.org": ImageSrc,
+    "*.equicord.org": ImageSrc,
+
+    "fonts.gstatic.com": [...ConnectSrc, ...CssSrc],
+    "fonts.google.com": ConnectSrc,
+    "images-ext-1.discordapp.net": ImageSrc,
+    "images-ext-2.discordapp.net": ImageSrc,
+    "static.klipy.com": ImageAndMediaSrc,
+    "avatars.githubusercontent.com": ImageSrc,
+    "api.spotify.com": ConnectSrc,
+    "*.scdn.co": ImageAndMediaSrc,
+    "*.sndcdn.com": ImageAndMediaSrc,
+    "*.mzstatic.com": ImageSrc,
+    "audio-ssl.itunes.apple.com": ImageAndMediaSrc,
+    "*.tidal.com": ImageAndMediaSrc,
+    "embed.tidal.com": ["frame-src"],
+    "lyrica.thororen.com": ConnectSrc,
+    "translate.googleapis.com": ConnectSrc,
+    "dc.songspotlight.nexpid.xyz": ConnectSrc,
+    "api.stats.fm": ConnectSrc,
+    "timezone.creations.works": ConnectSrc,
+    "openrouter.ai": ConnectSrc,
+    "aiapi.serversmp.xyz": ConnectSrc,
+    "embed.sammcheese.net": ConnectSrc,
+    "encrypting.host": ConnectSrc,
+    "api.thecatapi.com": ConnectSrc,
+    "api.thedogapi.com": ConnectSrc,
+    "www.reddit.com": ConnectSrc,
+    "nekos.best": ConnectSrc,
+    "huggingface.co": ConnectSrc,
+    "*.huggingface.co": ConnectSrc,
+    "*.hf.co": ConnectSrc,
+    "st.ayaka.one": ImageSrc,
+    "placeholder.nin0.dev": ImageSrc,
+    "twemoji.maxcdn.com": ImageSrc,
+    "shiggy.thororen.com": ImageSrc,
+
+    "gb.obamabot.me": ImageSrc,
+    "nekocord.dev": ImageSrc,
+    "paicord.llsc12.me": ImageSrc,
+    "file.coffee": ImageSrc,
+    "backend.aliucord.com": ImageSrc,
+    "sysspa.alyxia.dev": ImageSrc,
+    "*.line-scdn.net": ImageSrc,
+    "discord.com": ImageSrc,
 };
 
 const findHeader = (headers: PolicyMap, headerName: Lowercase<string>) => {
@@ -129,9 +186,36 @@ const patchCsp = (headers: PolicyMap) => {
     }
 };
 
+export function isHostAllowed(host: string, directives: string[]) {
+    return [...Object.entries(CspPolicies), ...Object.entries(NativeSettings.store.customCspRules)].some(([source, allowed]) =>
+        (source === host || source.startsWith("*.") && host.endsWith(source.slice(1)) || source.endsWith(":*") && host.startsWith(source.slice(0, -1)))
+        && directives.every(d => allowed.includes(d))
+    );
+}
+
+function migrateThemeLinks() {
+    if (NativeSettings.store.migratedThemeLinkCsp) return;
+
+    const { themeLinks = [], enabledThemeLinks = [] } = RendererSettings.store;
+    for (const link of new Set([...themeLinks, ...enabledThemeLinks])) {
+        const url = URL.parse(link.replace(/^@(light|dark) /, ""));
+        if (url?.protocol !== "https:") continue;
+
+        if (!isHostAllowed(url.host, ["style-src"])) NativeSettings.store.customCspRules[url.host] = ["style-src", "img-src", "font-src"];
+    }
+
+    NativeSettings.store.migratedThemeLinkCsp = true;
+}
+
 export function initCsp() {
-    session.defaultSession.webRequest.onHeadersReceived(({ responseHeaders, resourceType }, cb) => {
+    migrateThemeLinks();
+
+    session.defaultSession.webRequest.onHeadersReceived(({ responseHeaders, resourceType, url }, cb) => {
         if (responseHeaders) {
+            if (url === DESKTOP_MONACO_EDITOR_URL) {
+                const header = findHeader(responseHeaders, "content-type") ?? "content-type";
+                responseHeaders[header] = ["text/html"];
+            }
             if (resourceType === "mainFrame")
                 patchCsp(responseHeaders);
 

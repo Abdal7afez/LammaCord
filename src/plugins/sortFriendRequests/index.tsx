@@ -19,9 +19,9 @@
 import "./styles.css";
 
 import { definePluginSettings, migratePluginSettings } from "@api/Settings";
-import { BaseText } from "@components/BaseText";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
+import { Paragraph } from "@components/Paragraph";
 import { TooltipContainer } from "@components/TooltipContainer";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
@@ -56,7 +56,7 @@ migratePluginSettings("SortFriends", "SortFriendRequests");
 export default definePlugin({
     name: "SortFriends",
     authors: [Devs.Megu, EquicordDevs.CallMeGii],
-    get description() { return t("يُرتّب طلبات الصداقة حسب التاريخ", "Sorts friend requests by date"); },
+    description: t("اعرض التواريخ على طلبات الصداقة", "Sorts friend requests by date of receipt"),
     tags: ["Friends", "Organisation"],
     isModified: true,
     settings,
@@ -74,11 +74,11 @@ export default definePlugin({
             replacement: {
                 predicate: () => settings.store.showDates,
                 match: /(?<=children:.*user:(\i),.*subText:).+?(?=,hovered:\i,showAccountIdentifier)/,
-                replace: "$self.makeSubtext($1, $&)"
+                replace: "$self.makeSubtext({user:$1,origSubtext:$&})"
             }
         },
         {
-            find: "#{intl::FRIEND_REQUEST_CANCEL}",
+            find: "#{intl::FRIENDS_ROW_ACCESSIBILITY_LABEL_VIEW_PENDING_OUTGOING}",
             replacement: {
                 predicate: () => settings.store.showDates,
                 match: /(?<=children:\[)\(0,.{0,100}user:\i,hovered:\i.+?(?=,\(0)(?<=user:(\i).+?)/,
@@ -93,7 +93,7 @@ export default definePlugin({
             : comparator(row);
     },
 
-    makeSubtext(user: User, origSubtext: any) {
+    makeSubtext: ErrorBoundary.wrap(({ user, origSubtext }: { user: User; origSubtext: any; }) => {
         const since = getSince(user);
         if (isNaN(since.getTime())) {
             return null;
@@ -129,7 +129,7 @@ export default definePlugin({
                 </span>
             </Flex>
         );
-    },
+    }, { noop: true }),
 
     WrapperDateComponent: ErrorBoundary.wrap(({ user, children }: PropsWithChildren<{ user: User; }>) => {
         const since = getSince(user);
@@ -138,7 +138,7 @@ export default definePlugin({
             {children}
             {!isNaN(since.getTime()) && (
                 <TooltipContainer text={DateUtils.dateFormat(since, "LLLL")} tooltipClassName={cl("tooltip")}>
-                    <BaseText size="xs" className={cl("date")}>{formatter.format(since)}</BaseText>
+                    <Paragraph size="xs" className={cl("date")}>{formatter.format(since)}</Paragraph>
                 </TooltipContainer>
             )}
         </div>;

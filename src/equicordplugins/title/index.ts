@@ -29,7 +29,7 @@ function setTitle(v: string) {
 
 export default definePlugin({
     name: "Title",
-    get description() { return t("يستبدل بادئة عنوان النافذة", "Replaces the window title prefix"); },
+    description: t("يستبدل بادئة عنوان النافذة", "Replaces the window title prefix"),
     tags: ["Customisation"],
     authors: [Devs.Kyuuhachi],
     settings,

@@ -27,7 +27,7 @@ const requiredFirstCharacters = ["r", "h", "#"].flatMap(v => [v, v.toUpperCase()
 export default definePlugin({
     authors: [EquicordDevs.Hen],
     name: "MessageColors",
-    get description() { return t("يعرض رموز الألوان مثل #FF0042 داخل الرسائل", "Displays color codes like #FF0042 inside messages"); },
+    description: t("يعرض رموز الألوان مثل #FF0042 داخل الرسائل", "Displays color codes like #FF0042 inside of messages"),
     tags: ["Appearance", "Chat"],
     settings,
     patches: [

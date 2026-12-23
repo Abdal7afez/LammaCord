@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "ShowSongName",
-    get description() { return t("يعرض اسم الأغنية بدلاً من الفنان في نشاط Spotify", "Shows the song name instead of the artist in Spotify activity."); },
+    description: t("يعرض اسم الأغنية بدلاً من الفنان في نشاط Spotify", "Shows song name instead of artist for Spotify activity"),
     tags: ["Activity"],
     authors: [Devs.prism],
 

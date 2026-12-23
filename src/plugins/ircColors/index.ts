@@ -19,6 +19,7 @@
 import { definePluginSettings, Settings } from "@api/Settings";
 import { getCustomColorString } from "@equicordplugins/customUserColors";
 import { hash as h64 } from "@intrnl/xxhash64";
+import { customColorOverride } from "@plugins/editUsers";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
@@ -26,17 +27,31 @@ import { useMemo, UserStore } from "@webpack/common";
 
 // Calculate a CSS color string based on the user ID
 function calculateNameColorForUser(id?: string) {
-    const { lightness } = settings.use(["lightness"]);
-    const idHash = useMemo(() => id ? h64(id) : null, [id]);
+    const { lightness, saturation, seed } = settings.use(["lightness", "saturation", "seed"]);
+    const idHash = useMemo(() => id ? h64(id + seed) : null, [id, seed]);
 
-    return idHash && `hsl(${idHash % 360n}, 100%, ${lightness}%)`;
+    return idHash && `hsl(${idHash % 360n}, ${saturation}%, ${lightness}%)`;
 }
 
 const settings = definePluginSettings({
     lightness: {
-        description: t("السطوع بالنسبة المئوية. عدّله إذا كانت الألوان فاتحة أو داكنة جداً", "Lightness as a percentage. Adjust if colors are too light or too dark"),
+        description: t("السطوع بالنسبة المئوية. عدّله إذا كانت الألوان فاتحة أو داكنة جداً", "Lightness, in %. Change if the colors are too light or too dark"),
         type: OptionType.NUMBER,
         default: 70,
+        min: 0,
+        max: 100
+    },
+    saturation: {
+        description: t("السطوع بالنسبة المئوية. عدّله إذا كانت الألوان فاتحة أو داكنة جداً", "Saturation, in %. Change if the colors are too vibrant or dull"),
+        type: OptionType.NUMBER,
+        default: 100,
+        min: 0,
+        max: 100
+    },
+    seed: {
+        description: t("السطوع بالنسبة المئوية. عدّله إذا كانت الألوان فاتحة أو داكنة جداً", "Changing this will shuffle everyone's username color to a new color"),
+        type: OptionType.STRING,
+        default: "",
     },
     memberListColors: {
         description: t("استبدال ألوان الرتب في قائمة الأعضاء", "Replace role colors in the member list"),
@@ -45,13 +60,14 @@ const settings = definePluginSettings({
         default: true
     },
     applyColorOnlyToUsersWithoutColor: {
-        description: t("تطبيق الألوان فقط على المستخدمين الذين ليس لديهم لون محدد مسبقاً", "Apply colors only to users who don't have a preset color"),
+        description: t("السطوع بالنسبة المئوية. عدّله إذا كانت الألوان فاتحة أو داكنة جداً", "Apply colors only to users who don't have a predefined color"),
         restartNeeded: false,
         type: OptionType.BOOLEAN,
         default: false
     },
     applyColorOnlyInDms: {
-        description: t("تطبيق الألوان في الرسائل المباشرة فقط؛ عدم تطبيقها في السيرفرات.", "Apply colors in direct messages only; do not apply them in servers"),
+        displayName: "Apply Color Only In DMs",
+        description: t("السطوع بالنسبة المئوية. عدّله إذا كانت الألوان فاتحة أو داكنة جداً", "Apply colors only in direct messages; do not apply colors in servers."),
         restartNeeded: false,
         type: OptionType.BOOLEAN,
         default: false
@@ -60,7 +76,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "IrcColors",
-    get description() { return t("يُضيف ألوان IRC للرسائل", "Adds IRC colors to messages"); },
+    description: t("السطوع بالنسبة المئوية. عدّله إذا كانت الألوان فاتحة أو داكنة جداً", "Makes username colors in chat unique, like in IRC clients"),
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Grzesiek11, Devs.jamesbt365],
     settings,
@@ -70,8 +86,8 @@ export default definePlugin({
             find: '="SYSTEM_TAG"',
             replacement: {
                 // Override colorString with our custom color and disable gradients if applying the custom color.
-                match: /(?<=colorString:\i,colorStrings:\i,colorRoleName:\i.*?}=)(\i),/,
-                replace: "$self.wrapMessageColorProps($1, arguments[0]),"
+                match: /(colorString:\i,colorStrings:\i,colorRoleName:\i.*?}=)(\i),/,
+                replace: "$1$self.wrapMessageColorProps($2,arguments[0]),"
             }
         },
         {
@@ -84,10 +100,10 @@ export default definePlugin({
         }
     ],
 
-    wrapMessageColorProps(colorProps: { colorString: string, colorStrings?: Record<"primaryColor" | "secondaryColor" | "tertiaryColor", string>; }, context: any) {
+    wrapMessageColorProps(colorProps: { colorString: string, colorStrings?: Record<"primaryColor" | "secondaryColor" | "tertiaryColor", string>, [customColorOverride]?: boolean; }, context: any) {
         try {
             const colorString = this.calculateNameColorForMessageContext(context);
-            if (colorString === colorProps.colorString) {
+            if (colorString === colorProps.colorString || colorProps[customColorOverride]) {
                 return colorProps;
             }
 
@@ -134,7 +150,7 @@ export default definePlugin({
                 const currentUserColor = Number(h64(currentUserId) % 360n);
                 const otherUserColor = Number(h64(userId) % 360n);
                 const colorDiff = Math.min(Math.abs(currentUserColor - otherUserColor), 360 - Math.abs(currentUserColor - otherUserColor));
-                if (colorDiff < 45) {
+                if (colorDiff < 70) {
                     const newColor = (otherUserColor + 180) % 360;
                     return `hsl(${newColor}, 100%, ${settings.store.lightness}%)`;
                 }

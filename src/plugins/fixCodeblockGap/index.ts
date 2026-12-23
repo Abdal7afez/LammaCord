@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "FixCodeblockGap",
-    get description() { return t("يزيل الفراغ الزائد بين صناديق الكود والنص أسفلها", "Removes the extra gap between code blocks and the text below them"); },
+    description: t("يزيل الفراغ الزائد بين صناديق الكود والنص أسفلها", "Removes the gap between codeblocks and text below it"),
     tags: ["Appearance"],
     authors: [Devs.Grzesiek11],
     patches: [

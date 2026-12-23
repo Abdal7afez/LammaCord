@@ -7,7 +7,6 @@
 import { DataStore } from "@api/index";
 import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
-import { t } from "@utils/lammaCordI18n";
 import { useForceUpdater } from "@utils/react";
 import definePlugin, { OptionType } from "@utils/types";
 import { Activity } from "@vencord/discord-types";
@@ -73,16 +72,22 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "RPCEditor",
-    get description() { return t("تعديل نوع ومحتوى أي Rich Presence", "Modify the type and content of any Rich Presence"); },
+    description: "Edit the type and content of any Rich Presence",
     tags: ["Customisation"],
     authors: [Devs.Nyako, Devs.nin0dev],
     patches: [
         {
             find: '"LocalActivityStore"',
-            replacement: {
-                match: /\i\(\i\)\{.{0,25}activity:(\i).*?\}=\i;/,
-                replace: "$&$self.patchActivity($1);",
-            }
+            replacement: [
+                {
+                    match: /(function\(\i\)\{.{0,40}activity:(\i).{0,25}=\i),(\i)/,
+                    replace: "$1;$self.patchActivity($2);let $3",
+                },
+                {
+                    match: /(?<=\.push\()\{type:\i\.\i\.PLAYING,name:\i\.name,application_id:.{0,150}?\(\i\)\}(?=\))/,
+                    replace: "$self.patchActivity($&)"
+                }
+            ]
         }
     ],
     settings,
@@ -122,5 +127,6 @@ export default definePlugin({
                 if (app.disableTimestamps) activity.timestamps = {};
             }
         });
+        return activity;
     },
 });

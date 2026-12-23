@@ -20,7 +20,7 @@ const MessageTypes = findByPropsLazy("REPLY", "STAGE_RAISE_HAND", "CHANNEL_NAME_
 
 export default definePlugin({
     name: "NotificationTitle",
-    get description() { return t("يجعل إشعارات سطح المكتب أكثر تفصيلاً وإفادةً", "Makes desktop notifications more detailed and informative"); },
+    description: t("يجعل إشعارات سطح المكتب أكثر تفصيلاً وإفادةً", "Makes desktop notifications more informative"),
     tags: ["Appearance", "Notifications"],
     authors: [Devs.Kyuuhachi],
 

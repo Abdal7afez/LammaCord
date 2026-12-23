@@ -16,35 +16,21 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { isPluginEnabled } from "@api/PluginManager";
-import betterGifPicker from "@plugins/betterGifPicker";
 import { Devs } from "@utils/constants";
-import { insertTextIntoChatInputBox } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
-import { ExpressionPickerStore } from "@webpack/common";
 
 export default definePlugin({
     name: "GifPaste",
-    get description() { return t("يجعل اختيار GIF يضع رابطه في صندوق الكتابة بدلاً من إرساله فوراً", "Makes selecting a GIF paste its link into the chatbox instead of sending it immediately"); },
+    description: t("يجعل اختيار GIF يضع رابطه في صندوق الكتابة بدلاً من إرساله فوراً", "Makes picking a gif in the gif picker insert a link into the chatbox instead of instantly sending it"),
     tags: ["Media", "Chat"],
     authors: [Devs.Ven],
 
     patches: [{
-        find: "handleSelectGIF=",
+        find: ".insertGIF(",
         replacement: {
-            match: /handleSelectGIF=(\i)=>\{/,
-            replace: "$&if (!this?.props?.className) return $self.handleSelect($1);"
+            match: /(?<=\.shiftKey===!0\|\|)/,
+            replace: "true||"
         }
-    }],
-
-    handleSelect(gif?: { url: string; }) {
-        if (gif) {
-            insertTextIntoChatInputBox(gif.url + " ");
-
-            if (!(isPluginEnabled(betterGifPicker.name) && betterGifPicker.settings.store.keepOpen)) {
-                ExpressionPickerStore.closeExpressionPicker();
-            }
-        }
-    }
+    }]
 });

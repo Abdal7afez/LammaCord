@@ -18,7 +18,10 @@
 
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
+import { tryOrElse } from "@utils/misc";
 import definePlugin from "@utils/types";
+import type { Channel } from "@vencord/discord-types";
+import type { InviteTargetType } from "@vencord/discord-types/enums";
 import { ChannelRouter, ChannelStore, SelectedChannelStore } from "@webpack/common";
 
 const timers = {} as Record<string, {
@@ -28,7 +31,7 @@ const timers = {} as Record<string, {
 
 export default definePlugin({
     name: "VoiceChatDoubleClick",
-    get description() { return t("الانضمام إلى القنوات الصوتية بنقر مزدوج بدلاً من نقرة واحدة", "Join voice channels with a double click instead of a single click"); },
+    description: t("الانضمام إلى القنوات الصوتية بنقر مزدوج بدلاً من نقرة واحدة", "Join voice chats via double click instead of single click"),
     tags: ["Voice"],
     authors: [Devs.Ven, Devs.D3SOX, Devs.sadan],
     patches: [
@@ -50,12 +53,10 @@ export default definePlugin({
             ]
         },
         {
-            // channel mentions
-            find: 'className:"channelMention",children:[null!=',
+            find: ",acceptInviteAndTransitionToInviteChannel(",
             replacement: {
-                match: /onClick:(\i)(?=,.{0,30}className:"channelMention".+?(\i)\.inContent)/,
-                replace: (_, onClick, props) => ""
-                    + `onClick:(vcDoubleClickEvt)=>$self.shouldRunOnClick(vcDoubleClickEvt,${props})&&${onClick}()`,
+                match: /(\i)\.id&&\(0,\i\.\i\)\(\i\)&&(\i)\?\.autoJoin!==!1/,
+                replace: (match, channel, options) => `${match}&&$self.shouldAutoJoinInvite(${channel},${options})`
             }
         },
         // Voice channels in the active now section
@@ -74,6 +75,16 @@ export default definePlugin({
         const { id } = props ?? {};
         if (!id) return console.error("No channel id found");
         ChannelRouter.transitionToChannel(id);
+    },
+
+    shouldAutoJoinInvite(channel: Channel, options?: {
+        targetType?: InviteTargetType;
+        isGuestInvite?: boolean;
+    }) {
+        if (options?.targetType != null || options?.isGuestInvite) {
+            return true;
+        }
+        return tryOrElse(() => !channel.isGuildVocal(), true);
     },
 
     shouldRunOnClick(e: MouseEvent, { channelId }) {

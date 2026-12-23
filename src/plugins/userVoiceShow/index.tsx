@@ -28,19 +28,19 @@ import { VoiceChannelIndicator } from "./components";
 const settings = definePluginSettings({
     showInUserProfileModal: {
         type: OptionType.BOOLEAN,
-        description: t("عرض مؤشر القناة الصوتية للمستخدم في ملفه الشخصي بجانب الاسم", "Show the user's voice channel indicator in their profile next to the name"),
+        description: t("عرض مؤشر القناة الصوتية للمستخدم في ملفه الشخصي بجانب الاسم", "Show a user's Voice Channel indicator in their profile next to the name"),
         default: true,
         restartNeeded: true
     },
     showInMemberList: {
         type: OptionType.BOOLEAN,
-        description: t("عرض مؤشر القناة الصوتية للمستخدم في قائمة الأعضاء والرسائل المباشرة", "Show the user's voice channel indicator in the member list and DMs"),
+        description: t("عرض مؤشر القناة الصوتية للمستخدم في ملفه الشخصي بجانب الاسم", "Show a user's Voice Channel indicator in the member and DMs list"),
         default: true,
         restartNeeded: true
     },
     showInMessages: {
         type: OptionType.BOOLEAN,
-        description: t("عرض مؤشر القناة الصوتية للمستخدم في الرسائل", "Show the user's voice channel indicator in messages"),
+        description: t("عرض مؤشر القناة الصوتية للمستخدم في ملفه الشخصي بجانب الاسم", "Show a user's Voice Channel indicator in messages"),
         default: true,
         restartNeeded: true
     }
@@ -48,7 +48,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "UserVoiceShow",
-    get description() { return t("يعرض القناة الصوتية التي يتواجد فيها المستخدم في ملفه الشخصي", "Shows the voice channel a user is in on their profile"); },
+    description: t("عرض مؤشر القناة الصوتية للمستخدم في ملفه الشخصي بجانب الاسم", "Shows an indicator when a user is in a Voice Channel"),
     tags: ["Voice", "Appearance", "Friends"],
     dependencies: ["MemberListDecoratorsAPI", "MessageDecorationsAPI", "NicknameIconsAPI"],
     authors: [Devs.Nuckyz, Devs.LordElias, EquicordDevs.omaw],
@@ -73,7 +73,7 @@ export default definePlugin({
         {
             find: "null!=this.peopleListItemRef.current",
             replacement: {
-                match: /\.isProvisional.{0,50}?className:\i\.\i,children:\[(?<=isFocused:(\i).+?)/,
+                match: /userIgnored:.{0,80}?\.isProvisional.{0,50}?className:\i\.\i,children:\[(?<=isFocused:(\i).+?)/,
                 replace: "$&$self.VoiceChannelIndicator({userId:this?.props?.user?.id,isActionButton:true,shouldHighlight:$1}),"
             },
             predicate: () => settings.store.showInMemberList

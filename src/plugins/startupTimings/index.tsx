@@ -27,7 +27,7 @@ import StartupTimingPage from "./StartupTimingPage";
 
 export default definePlugin({
     name: "StartupTimings",
-    get description() { return t("يضيف توقيتات بدء التشغيل إلى قائمة الإعدادات", "Adds startup timings to the settings menu"); },
+    description: t("يضيف توقيتات بدء التشغيل إلى قائمة الإعدادات", "Adds Startup Timings to the Settings menu"),
     tags: ["Developers"],
     authors: [Devs.Megu],
     start() {

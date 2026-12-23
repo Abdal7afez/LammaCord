@@ -28,7 +28,7 @@ migratePluginSettings("UserMessagesPronouns", "PronounDB");
 export default definePlugin({
     name: "UserMessagesPronouns",
     authors: [Devs.Tyman, Devs.TheKodeToad, Devs.Ven, Devs.Elvyra],
-    get description() { return t("يضيف الضمائر إلى رسائل المستخدمين في الدردشة", "Adds pronouns to user messages in chat"); },
+    description: t("يضيف الضمائر إلى رسائل المستخدمين في الدردشة", "Adds pronouns to chat user messages"),
     tags: ["Chat", "Appearance"],
     settings,
 

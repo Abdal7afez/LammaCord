@@ -5,6 +5,7 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
+import { CopyIcon } from "@components/Icons";
 import { Devs } from "@utils/constants";
 import { copyWithToast } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
@@ -44,21 +45,21 @@ function getEmojiMarkdown(target: Target, copyUnicode: boolean): string {
 const settings = definePluginSettings({
     copyUnicode: {
         type: OptionType.BOOLEAN,
-        description: t("ينسخ حرف الـ unicode الخام بدلًا من :name: للإيموجي الافتراضية (👽)", "Copies the raw unicode character instead of :name: for default emojis (👽)"),
+        description: t("ينسخ حرف الـ unicode الخام بدلًا من :name: للإيموجي الافتراضية (👽)", "Copy the raw unicode character instead of :name: for default emojis (👽)"),
         default: true,
     },
 });
 
 export default definePlugin({
     name: "CopyEmojiMarkdown",
-    get description() { return t("يُضيف خيار نسخ صيغة الإيموجي الخام", "Adds an option to copy emojis as raw markup"); },
+    description: t("ينسخ حرف الـ unicode الخام بدلًا من :name: للإيموجي الافتراضية (👽)", "Allows you to copy emojis as formatted string (<:blobcatcozy:1026533070955872337>)"),
     tags: ["Emotes", "Utility"],
     authors: [Devs.HappyEnderman, Devs.Vishnya],
     settings,
 
     contextMenus: {
         "expression-picker"(children, { target }: { target: Target; }) {
-            if (target.dataset.type !== "emoji") return;
+            if (target.dataset.type !== "emoji" || !target.dataset.id) return;
 
             children.push(
                 <Menu.MenuItem
@@ -70,6 +71,7 @@ export default definePlugin({
                             "Success! Copied emoji markdown."
                         );
                     }}
+                    leadingAccessory={{ type: "icon", icon: CopyIcon }}
                 />
             );
         },

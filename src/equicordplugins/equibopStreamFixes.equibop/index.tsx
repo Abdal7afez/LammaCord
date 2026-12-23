@@ -7,7 +7,7 @@
 import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings, Settings } from "@api/Settings";
 import fakeNitro from "@plugins/fakeNitro";
-import { EquicordDevs } from "@utils/constants";
+import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { localStorage } from "@utils/localStorage";
 import definePlugin, { OptionType } from "@utils/types";
@@ -39,25 +39,25 @@ const settings = definePluginSettings({
     },
     removeResolutionCap: {
         type: OptionType.BOOLEAN,
-        description: t("السماح بدقة أعلى من 720p عند 60 إطار في الثانية", "Allow resolutions above 720p at 60 frames per second"),
+        description: t("فتح خيارات جودة البث بصرف النظر عن حالة النيترو", "Allow resolutions above 720p at 60fps"),
         default: true,
         restartNeeded: true,
     },
     forceEncoderSettings: {
         type: OptionType.BOOLEAN,
-        description: t("إجبار المشفّر على استخدام الدقة ومعدل الإطارات المضبوطين", "Force the encoder to use the configured resolution and framerate"),
+        description: t("فتح خيارات جودة البث بصرف النظر عن حالة النيترو", "Force encoder to use configured resolution/fps"),
         default: true,
         restartNeeded: true,
     },
     preventDownscale: {
         type: OptionType.BOOLEAN,
-        description: t("منع Discord من تقليل دقة البث", "Prevent Discord from downscaling the stream resolution"),
+        description: t("فتح خيارات جودة البث بصرف النظر عن حالة النيترو", "Prevent Discord from downscaling stream resolution"),
         default: true,
         restartNeeded: true,
     },
     keyframeInterval: {
         type: OptionType.NUMBER,
-        description: t("فترة الإطار الرئيسي بالمللي ثانية (0 = افتراضي المشفّر، 5000 = كل 5 ثوانٍ)", "Keyframe interval in milliseconds (0 = encoder default, 5000 = every 5 seconds)"),
+        description: t("فتح خيارات جودة البث بصرف النظر عن حالة النيترو", "Keyframe interval in ms (0 = encoder default, 5000 = every 5s)"),
         default: 5000,
         restartNeeded: true,
     },
@@ -75,13 +75,13 @@ const settings = definePluginSettings({
     },
     preventFramerateReduction: {
         type: OptionType.BOOLEAN,
-        description: t("منع Discord من تقليل معدل إطارات البث عند التوقف عن الكلام", "Prevent Discord from reducing the stream framerate when you stop speaking"),
+        description: t("فتح خيارات جودة البث بصرف النظر عن حالة النيترو", "Prevent Discord from reducing stream framerate when not speaking"),
         default: true,
         restartNeeded: true,
     },
     bitsPerPixelPct: {
         type: OptionType.NUMBER,
-        description: t("نسبة بتات لكل بكسل لمعدل البت المستهدف (8 = 0.08 bpp، 12 = 0.12 bpp)", "Bits per pixel percentage for target bitrate (8 = 0.08 bpp, 12 = 0.12 bpp)"),
+        description: t("فتح خيارات جودة البث بصرف النظر عن حالة النيترو", "Bits per pixel percentage for target bitrate (8 = 0.08 bpp, 12 = 0.12bpp)"),
         default: 8,
         restartNeeded: false,
     },
@@ -89,9 +89,9 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "EquibopStreamFixes",
-    get description() { return t("يحاول إصلاح جودة البث على Equibop عبر تعديل مشفّر Discord وقيود الجودة.", "Attempts to fix stream quality on Equibop by tweaking Discord's encoder and quality restrictions."); },
+    description: t("فتح خيارات جودة البث بصرف النظر عن حالة النيترو", "Tries to fix stream quality on Equibop by patching Discord's encoder and quality restrictions."),
     tags: ["Voice"],
-    authors: [EquicordDevs.creations],
+    authors: [Devs.creations],
     settings,
 
     patches: [
@@ -100,8 +100,8 @@ export default definePlugin({
             replacement: [
                 // override default stream quality with configured bitrate/resolution/fps
                 {
-                    match: /(this\.goliveMaxQuality)=(this\.getDefaultGoliveQuality\(\))/,
-                    replace: "$1=$self.patchStreamQuality($2)",
+                    match: /this\.getDefaultGoliveQuality\(\)/,
+                    replace: "$self.patchStreamQuality($&)",
                 },
                 // inject configured quality when stream settings change mid-stream
                 {

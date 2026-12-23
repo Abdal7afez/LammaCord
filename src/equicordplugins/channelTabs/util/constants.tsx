@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { definePluginSettings, useSettings } from "@api/Settings";
+import { definePluginSettings } from "@api/Settings";
 import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { ChannelTabsPreview } from "@equicordplugins/channelTabs/components/ChannelTabsContainer";
@@ -15,6 +15,8 @@ import { makeRange, OptionType } from "@utils/types";
 import { SearchableSelect, useState } from "@webpack/common";
 import { JSX } from "react";
 
+import { Bookmarks } from "./types";
+
 interface DynamicDropdownSettingOption {
     label: string;
     value: string;
@@ -22,23 +24,22 @@ interface DynamicDropdownSettingOption {
 }
 
 function AnimationSettings(): JSX.Element {
-    useSettings(["plugins.Settings.arabicMode"]);
     const animationOptions: DynamicDropdownSettingOption[] = [
-        { label: t("تأثيرات التمرير فوق التبويب (رفع + تكبير)", "Tab hover effects (lift + scale)"), value: "hover", selected: settings.store.animationHover },
-        { label: t("حركة رفع التبويب المحدد", "Selected tab lift animation"), value: "selection", selected: settings.store.animationSelection },
-        { label: t("سحب وإفلات التبويب (شبح + إعادة ترتيب)", "Tab drag & drop (ghost + reorder)"), value: "drag-drop", selected: settings.store.animationDragDrop },
-        { label: t("انزلاق دخول/خروج التبويب (إنشاء + إغلاق)", "Tab enter/exit slide (create + close)"), value: "enter-exit", selected: settings.store.animationEnterExit },
-        { label: t("تكبير الأيقونة عند التحديد", "Icon pop on selection"), value: "icon-pop", selected: settings.store.animationIconPop },
-        { label: t("دوران زر الإغلاق", "Close button rotation"), value: "close-rotation", selected: settings.store.animationCloseRotation },
-        { label: t("نبضة زر الإضافة (+)", "Add button (+) pulse"), value: "plus-pulse", selected: settings.store.animationPlusPulse },
-        { label: t("توهج شارة الإشارة", "Mention badge glow"), value: "mention-glow", selected: settings.store.animationMentionGlow },
-        { label: t("توسّع الوضع المضغوط", "Compact mode expand"), value: "compact-expand", selected: settings.store.animationCompactExpand },
-        { label: t("حد أزرق للتبويب المحدد", "Blue border for selected tab"), value: "selected-border", selected: settings.store.animationSelectedBorder },
-        { label: t("لون خلفية التبويب المحدد", "Selected tab background color"), value: "selected-background", selected: settings.store.animationSelectedBackground },
-        { label: t("تأثيرات ظل التبويب", "Tab shadow effects"), value: "tab-shadows", selected: settings.store.animationTabShadows },
-        { label: t("إعادة تموضع التبويب (انتقالات سلسة)", "Tab repositioning (smooth transitions)"), value: "tab-positioning", selected: settings.store.animationTabPositioning },
-        { label: t("تلاشي مقبض تغيير الحجم", "Resize handle fade"), value: "resize-handle", selected: settings.store.animationResizeHandle },
-        { label: t("تدرج تبويب المهام النشطة", "Active quests tab gradient"), value: "quests-active", selected: settings.store.animationQuestsActive }
+        { label: "Tab Hover Effects (lift + scale)", value: "hover", selected: settings.store.animationHover },
+        { label: "Selected Tab Lift Animation", value: "selection", selected: settings.store.animationSelection },
+        { label: "Tab Drag & Drop (ghost + reorder)", value: "drag-drop", selected: settings.store.animationDragDrop },
+        { label: "Tab Enter/Exit Slides (creation + closing)", value: "enter-exit", selected: settings.store.animationEnterExit },
+        { label: "Icon Pop on Selection (icon scale-up)", value: "icon-pop", selected: settings.store.animationIconPop },
+        { label: "Close Button Rotation", value: "close-rotation", selected: settings.store.animationCloseRotation },
+        { label: "Plus Button Pulse", value: "plus-pulse", selected: settings.store.animationPlusPulse },
+        { label: "Mention Badge Glow", value: "mention-glow", selected: settings.store.animationMentionGlow },
+        { label: "Compact Mode Expansion", value: "compact-expand", selected: settings.store.animationCompactExpand },
+        { label: "Selected Tab Accent Border", value: "selected-border", selected: settings.store.animationSelectedBorder },
+        { label: "Selected Tab Background Color", value: "selected-background", selected: settings.store.animationSelectedBackground },
+        { label: "Tab Shadow Effects", value: "tab-shadows", selected: settings.store.animationTabShadows },
+        { label: "Tab Repositioning (smooth position changes)", value: "tab-positioning", selected: settings.store.animationTabPositioning },
+        { label: "Resize Handle Fade", value: "resize-handle", selected: settings.store.animationResizeHandle },
+        { label: "Active Quests Gradient", value: "quests-active", selected: settings.store.animationQuestsActive }
     ];
 
     const [currentValue, setCurrentValue] = useState(animationOptions.filter(option => option.selected).map(option => option.value));
@@ -97,7 +98,7 @@ function AnimationSettings(): JSX.Element {
                     maxVisibleItems={12}
                     clearable={true}
                     multi={true}
-                    value={currentValue}
+                    value={currentValue as any}
                     options={animationOptions}
                     onChange={handleChange}
                     closeOnSelect={false}
@@ -141,18 +142,19 @@ export const settings = definePluginSettings({
         type: OptionType.COMPONENT,
         default: {}
     },
-    noPomeloNames: {
-        description: t("استخدام الأسماء المعروضة بدلاً من أسماء المستخدمين في الرسائل المباشرة", "Use display names instead of usernames in direct messages"),
-        type: OptionType.BOOLEAN,
-        default: false
+    bookmarks: {
+        type: OptionType.CUSTOM,
+        description: t("عند بدء التشغيل", "Saved bookmarks per account"),
+        default: {} as Record<string, Bookmarks>,
+        hidden: true
     },
     showStatusIndicators: {
-        description: t("إظهار مؤشرات الحالة في الرسائل المباشرة", "Show status indicators in direct messages"),
+        description: t("عند بدء التشغيل", "Show status indicators for DM's"),
         type: OptionType.BOOLEAN,
         default: true
     },
     showBookmarkBar: {
-        description: "",
+        description: t("عند بدء التشغيل", ""),
         type: OptionType.BOOLEAN,
         default: true
     },
@@ -162,13 +164,13 @@ export const settings = definePluginSettings({
         default: true
     },
     persistUnreadCountFallback: {
-        description: t("الحفاظ على شارات الرسائل غير المقروءة الاحتياطية عبر إعادة التحميل للتبويبات والإشارات المرجعية", "Persist fallback unread count badges across reloads for tabs and bookmarks"),
+        description: t("عند بدء التشغيل", "Persist unread badge fallbacks across reloads for tabs and bookmarks"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: false
     },
     widerTabsAndBookmarks: {
-        description: t("تمديد طول التبويبات والإشارات المرجعية للشاشات الكبيرة", "Extend the width of tabs and bookmarks for larger screens"),
+        description: t("عند بدء التشغيل", "Extend the length of tabs and bookmarks for larger monitors"),
         type: OptionType.BOOLEAN,
         default: false,
         restartNeeded: false
@@ -188,19 +190,19 @@ export const settings = definePluginSettings({
     },
     renderAllTabs: {
         type: OptionType.BOOLEAN,
-        description: t("الاحتفاظ بجميع التبويبات في الذاكرة المؤقتة للتبديل الأسرع (يحفظ موضع التمرير والحالة)", "Keep all tabs in memory cache for faster switching (preserves scroll position and state)"),
+        description: t("عند بدء التشغيل", "Keep all tabs cached in memory for faster switching (caches scroll position and state)"),
         default: false,
         restartNeeded: false
     },
     switchToExistingTab: {
         type: OptionType.BOOLEAN,
-        description: t("التبديل إلى التبويب إذا كان موجوداً للقناة التي تنتقل إليها", "Switch to an existing tab if one exists for the channel you are navigating to"),
+        description: t("عند بدء التشغيل", "Switch to tab if it already exists for the channel you're navigating to"),
         default: false,
         restartNeeded: false
     },
     createNewTabIfNotExists: {
         type: OptionType.BOOLEAN,
-        description: t("إنشاء تبويب جديد إذا لم يكن موجوداً للقناة التي تنتقل إليها", "Create a new tab if one does not exist for the channel you are navigating to"),
+        description: t("عند بدء التشغيل", "Create a new tab if one doesn't exist for the channel you're navigating to"),
         default: false,
         restartNeeded: false
     },
@@ -212,14 +214,14 @@ export const settings = definePluginSettings({
     },
     rapidNavigationThreshold: {
         type: OptionType.SLIDER,
-        description: t("النافذة الزمنية (بالثواني) للتنقل السريع. خلال هذا الوقت، تستبدل القنوات الجديدة التبويب الحالي بدلاً من إنشاء تبويبات جديدة.", "The time window (in seconds) for rapid navigation. Within this time, new channels replace the current tab instead of creating new ones."),
+        description: t("عند بدء التشغيل", "Time window (in seconds) for rapid navigation. Within this time, new channels replace the current tab instead of creating new ones."),
         markers: [1, 2, 3, 5, 10, 20, 30, 40, 50, 60],
         default: 3,
         stickToMarkers: false,
     },
     tabBarPosition: {
         type: OptionType.SELECT,
-        description: t("مكان إظهار شريط التبويبات.", "Where to display the tab bar."),
+        description: t("عند بدء التشغيل", "Where to show the tab bar."),
         options: [
             { label: "Top", value: "top", default: true },
             { label: "Bottom", value: "bottom" }
@@ -228,7 +230,7 @@ export const settings = definePluginSettings({
     },
     enableNumberKeySwitching: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل مفاتيح الأرقام (1-9) للتبديل بين التبويبات", "Enable number keys (1-9) for switching between tabs"),
+        description: t("عند بدء التشغيل", "Enable number keys (1-9) to switch tabs"),
         default: true,
         restartNeeded: false
     },
@@ -241,19 +243,19 @@ export const settings = definePluginSettings({
     },
     enableCloseTabShortcut: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل اختصار لوحة المفاتيح لإغلاق التبويب", "Enable keyboard shortcut for closing a tab"),
+        description: t("عند بدء التشغيل", "Enable close tab keyboard shortcut"),
         default: true,
         restartNeeded: false
     },
     enableNewTabShortcut: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل اختصار لوحة المفاتيح لفتح تبويب جديد", "Enable keyboard shortcut for opening a new tab"),
+        description: t("عند بدء التشغيل", "Enable new tab keyboard shortcut"),
         default: true,
         restartNeeded: false
     },
     enableTabCycleShortcut: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل اختصار لوحة المفاتيح للتنقل الدوري بين التبويبات", "Enable keyboard shortcut for cycling through tabs"),
+        description: t("عند بدء التشغيل", "Enable tab cycling keyboard shortcut"),
         default: true,
         restartNeeded: false
     },
@@ -276,13 +278,13 @@ export const settings = definePluginSettings({
     },
     cycleTabForwardKeybind: {
         type: OptionType.STRING,
-        description: t("اختصار لوحة المفاتيح للانتقال إلى التبويب التالي", "Keyboard shortcut to move to the next tab"),
+        description: t("عند بدء التشغيل", "Keyboard shortcut to cycle to the next tab"),
         default: "CTRL+TAB",
         hidden: true
     },
     cycleTabBackwardKeybind: {
         type: OptionType.STRING,
-        description: t("اختصار لوحة المفاتيح للانتقال إلى التبويب السابق", "Keyboard shortcut to move to the previous tab"),
+        description: t("عند بدء التشغيل", "Keyboard shortcut to cycle to the previous tab"),
         default: "CTRL+SHIFT+TAB",
         hidden: true
     },
@@ -308,7 +310,7 @@ export const settings = definePluginSettings({
     // me when storage yes
     animationHover: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل تأثيرات الرفع والتكبير عند التمرير", "Enable lift and scale effects on hover"),
+        description: t("عند بدء التشغيل", "Enable hover lift and scale effects"),
         default: true,
         hidden: true
     },
@@ -320,19 +322,19 @@ export const settings = definePluginSettings({
     },
     animationDragDrop: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل تأثيرات الشبح عند السحب والإفلات", "Enable ghost effects during drag and drop"),
+        description: t("عند بدء التشغيل", "Enable drag and drop ghost effects"),
         default: true,
         hidden: true
     },
     animationEnterExit: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل حركات الانزلاق عند إنشاء/إغلاق التبويبات", "Enable slide animations when creating/closing tabs"),
+        description: t("عند بدء التشغيل", "Enable tab creation/closing slide animations"),
         default: true,
         hidden: true
     },
     animationIconPop: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل حركة تكبير الأيقونة عند التحديد", "Enable icon pop animation on selection"),
+        description: t("عند بدء التشغيل", "Enable icon scale-up animation on selection"),
         default: true,
         hidden: true
     },
@@ -344,7 +346,7 @@ export const settings = definePluginSettings({
     },
     animationPlusPulse: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل حركة النبض لزر الإضافة", "Enable pulse animation for the add button"),
+        description: t("عند بدء التشغيل", "Enable pulse animation for plus button"),
         default: true,
         hidden: true
     },
@@ -356,7 +358,7 @@ export const settings = definePluginSettings({
     },
     animationCompactExpand: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل التوسّع السلس للتبويبات المضغوطة", "Enable smooth expansion of compact tabs"),
+        description: t("عند بدء التشغيل", "Enable smooth expansion for compact tabs"),
         default: true,
         hidden: true
     },
@@ -380,73 +382,73 @@ export const settings = definePluginSettings({
     },
     animationTabPositioning: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل الانتقالات السلسة عند تحريك التبويبات", "Enable smooth transitions when moving tabs"),
+        description: t("عند بدء التشغيل", "Enable smooth transitions when tabs move positions"),
         default: true,
         hidden: true
     },
     animationResizeHandle: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل حركة التلاشي لمقبض تغيير الحجم", "Enable fade animation for the resize handle"),
+        description: t("عند بدء التشغيل", "Enable fade animation for resize handle"),
         default: true,
         hidden: true
     },
     animationQuestsActive: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل حركات التدرج في تبويب المهام عند تشغيل المهام بنشاط", "Enable gradient animations in the quests tab when quests are actively running"),
+        description: t("عند بدء التشغيل", "Enable gradient animations on Quests tab when quests are actively running"),
         default: true,
         hidden: true
     },
     compactAutoExpandSelected: {
         type: OptionType.BOOLEAN,
-        description: t("توسيع التبويبات المضغوطة تلقائياً عند تحديدها لإظهار اسم القناة كاملاً", "Auto-expand compact tabs when selected to show the full channel name"),
+        description: t("عند بدء التشغيل", "Automatically expand compact tabs when selected to show the full channel name"),
         default: true,
         restartNeeded: false
     },
     compactAutoExpandOnHover: {
         type: OptionType.BOOLEAN,
-        description: t("توسيع التبويبات المضغوطة تلقائياً عند التمرير فوقها لإظهار اسم القناة كاملاً", "Auto-expand compact tabs when hovering over them to show the full channel name"),
+        description: t("عند بدء التشغيل", "Automatically expand compact tabs on hover to show the full channel name"),
         default: true,
         restartNeeded: false
     },
     openInNewTabAutoSwitch: {
         type: OptionType.BOOLEAN,
-        description: t("التبديل تلقائياً إلى التبويبات الجديدة المفتوحة من قائمة السياق 'فتح في تبويب جديد'", "Automatically switch to new tabs opened from the 'Open in New Tab' context menu"),
+        description: t("عند بدء التشغيل", "Automatically switch to new tabs opened from 'Open in New Tab' context menu"),
         default: true,
         restartNeeded: false
     },
     bookmarksIndependentFromTabs: {
         type: OptionType.BOOLEAN,
-        description: t("الإشارات المرجعية تتنقل باستقلالية دون التأثير على شريط التبويبات النشط", "Bookmarks navigate independently without affecting the active tab bar"),
+        description: t("عند بدء التشغيل", "Bookmarks navigate independently without affecting the active tabs bar"),
         default: true,
         restartNeeded: false
     },
     showResizeHandle: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار مقبض تغيير الحجم عند التمرير فوق التبويبات لضبط عرضها", "Show resize handle when hovering over tabs to adjust their width"),
+        description: t("عند بدء التشغيل", "Show resize handle when hovering over tabs to adjust tab width"),
         default: true,
         restartNeeded: false
     },
     openNewTabsInCompactMode: {
         type: OptionType.BOOLEAN,
-        description: t("فتح جميع التبويبات الجديدة في الوضع المضغوط افتراضياً", "Open all new tabs in compact mode by default"),
+        description: t("عند بدء التشغيل", "Open all newly created tabs in compact mode by default"),
         default: false,
         restartNeeded: false
     },
     newTabButtonBehavior: {
         type: OptionType.BOOLEAN,
-        description: t("زر التبويب الجديد (+) يتبع التبويبات بدلاً من البقاء مثبتاً على اليمين", "New tab button (+) follows tabs instead of staying pinned to the right"),
+        description: t("عند بدء التشغيل", "New tab (+) button follows tabs instead of staying pinned to the right"),
         default: true,
         restartNeeded: false
     },
     oneTabPerServer: {
         type: OptionType.BOOLEAN,
-        description: t("الحد بتبويب واحد لكل سيرفر، بحيث يستخدم فتح قناة جديدة في ذلك السيرفر التبويب الموجود.", "Limit to one tab per server, so opening a new channel in that server reuses the existing tab."),
+        description: t("عند بدء التشغيل", "Limit to one tab per server, so opening a new channel in that server will use the existing tab."),
         default: false,
         restartNeeded: false
     },
     maxOpenTabs: {
         type: OptionType.SLIDER,
-        description: t("الحد الأقصى لعدد التبويبات المفتوحة (0 = بلا حد)", "Maximum number of open tabs (0 = no limit)"),
+        description: t("عند بدء التشغيل", "Maximum number of open tabs (0 = unlimited)"),
         markers: makeRange(0, 20, 1),
         default: 0,
         stickToMarkers: true,

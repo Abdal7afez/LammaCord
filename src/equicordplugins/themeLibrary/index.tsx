@@ -16,7 +16,7 @@ import { settings } from "./utils/settings";
 
 export default definePlugin({
     name: "ThemeLibrary",
-    get description() { return t("مكتبة ثيمات لـ Vencord.", "A theme library for Vencord."); },
+    description: t("مكتبة ثيمات لـ Vencord.", "A library of themes for Vencord."),
     tags: ["Appearance", "Customisation"],
     authors: [EquicordDevs.Fafa],
     settings,

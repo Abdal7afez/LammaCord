@@ -5,8 +5,8 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
-import { BaseText } from "@components/BaseText";
 import ErrorBoundary from "@components/ErrorBoundary";
+import { Paragraph } from "@components/Paragraph";
 import { SettingsSection } from "@components/settings/tabs/plugins/components/Common";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
@@ -52,14 +52,14 @@ function AllowLevelSetting({ settingKey }: AllowLevelSettingProps) {
             onChange={(_, newValue) => settings.store.allowLevel[settingKey] = newValue}
             size={20}
         >
-            <BaseText size="sm">{settingKey[0].toUpperCase() + settingKey.slice(1)}</BaseText>
+            <Paragraph>{settingKey[0].toUpperCase() + settingKey.slice(1)}</Paragraph>
         </Checkbox>
     );
 }
 
 const AllowLevelSettings = ErrorBoundary.wrap(() => {
     return (
-        <SettingsSection name="Filter List" description="Always allow loggers of these types">
+        <SettingsSection name="Filter List" id="filterList" description="Always allow loggers of these types">
             <div style={{ display: "flex", flexDirection: "row" }}>
                 {Object.keys(settings.store.allowLevel).map(key => (
                     <AllowLevelSetting key={key} settingKey={key as keyof AllowLevels} />
@@ -72,19 +72,19 @@ const AllowLevelSettings = ErrorBoundary.wrap(() => {
 const settings = definePluginSettings({
     disableLoggers: {
         type: OptionType.BOOLEAN,
-        description: t("يعطّل نظام تسجيل الرسائل في Discord", "Disables Discord's message logging system"),
+        description: t("يعطّل نظام تسجيل الرسائل في Discord", "Disables Discords loggers"),
         default: false,
         restartNeeded: true
     },
     disableSpotifyLogger: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل مسجل Spotify الذي يُسرّب معلومات الحساب ورمز الوصول", "Disable the Spotify logger that leaks account info and access tokens"),
+        description: t("يعطّل نظام تسجيل الرسائل في Discord", "Disable the Spotify logger, which leaks account information and access token"),
         default: true,
         restartNeeded: true
     },
     whitelistedLoggers: {
         type: OptionType.STRING,
-        description: t("قائمة مسجلات مفصولة بفاصلة منقوطة (;) للسماح بها حتى لو كانت الأخرى مخفية", "Semicolon (;) separated list of loggers to allow even if others are suppressed"),
+        description: t("يعطّل نظام تسجيل الرسائل في Discord", "Semicolon (;) separated list of loggers to allow even if others are hidden"),
         default: "GatewaySocket; Routing/Utils",
         multiline: true,
         onChange(newVal: string) {
@@ -108,7 +108,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "ConsoleJanitor",
-    get description() { return t("يُخفي رسائل السجل غير المفيدة من الكونسول", "Hides useless log messages from the console"); },
+    description: t("يعطّل نظام تسجيل الرسائل في Discord", "Disables annoying console messages/errors"),
     authors: [Devs.Nuckyz, Devs.sadan],
     tags: ["Developers", "Console", "Utility"],
     settings,
@@ -127,13 +127,6 @@ export default definePlugin({
     },
 
     patches: [
-        {
-            find: "https://github.com/highlightjs/highlight.js/issues/2277",
-            replacement: {
-                match: /\(console.log\(`Deprecated.+?`\),/,
-                replace: "("
-            }
-        },
         {
             find: 'The "interpolate" function is deprecated in v10 (use "to" instead)',
             replacement: {

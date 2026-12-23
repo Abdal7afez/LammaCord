@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "TidalEmbeds",
-    get description() { return t("يدمج أغاني TIDAL لتشغيلها مباشرة داخل Discord.", "Embeds TIDAL songs for direct playback inside Discord."); },
+    description: t("يدمج أغاني TIDAL لتشغيلها مباشرة داخل Discord.", "Embeds TIDAL songs to make them playable in Discord."),
     tags: ["Appearance", "Chat", "Media"],
     authors: [EquicordDevs.vmohammad],
     dependencies: ["MessageUpdaterAPI", "MessageAccessoriesAPI"],

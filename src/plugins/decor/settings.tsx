@@ -6,9 +6,9 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { TextButton } from "@components/Button";
+import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
 import { t } from "@utils/lammaCordI18n";
-import { Margins } from "@utils/margins";
 import { classes } from "@utils/misc";
 import { OptionType } from "@utils/types";
 import { SettingsRouter } from "@webpack/common";
@@ -41,12 +41,12 @@ export const settings = definePluginSettings({
     baseUrl: {
         type: OptionType.STRING,
         hidden: true,
-        description: t("رابط Decor API", "Decor API URL"),
+        description: t("رابط Decor API", "Decor api url"),
         default: "https://decor.fieryflames.dev"
     },
     agreedToGuidelines: {
         type: OptionType.BOOLEAN,
-        description: t("موافق على الإرشادات", "Agreed to the guidelines"),
+        description: t("رابط Decor API", "Agreed to guidelines"),
         hidden: true,
         default: false
     }

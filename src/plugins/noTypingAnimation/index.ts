@@ -11,7 +11,7 @@ import definePlugin from "@utils/types";
 export default definePlugin({
     name: "NoTypingAnimation",
     authors: [Devs.AutumnVN],
-    get description() { return t("يعطّل أنيميشن نقاط الكتابة الذي يستهلك الموارد", "Disables the resource-consuming typing dots animation"); },
+    description: t("يعطّل أنيميشن نقاط الكتابة الذي يستهلك الموارد", "Disables the CPU-intensive typing dots animation"),
     tags: ["Appearance"],
     patches: [
         {

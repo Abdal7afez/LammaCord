@@ -24,7 +24,7 @@ import { GuildStore } from "@webpack/common";
 
 export default definePlugin({
     name: "ForceOwnerCrown",
-    get description() { return t("يُظهر تاج المالك بجانب اسمه دائماً حتى في السيرفرات الكبيرة.", "Always shows the owner crown next to their name, even in large servers."); },
+    description: t("يُظهر تاج المالك بجانب اسمه دائماً حتى في السيرفرات الكبيرة.", "Force the owner crown next to usernames even if the server is large."),
     authors: [Devs.D3SOX, Devs.Nickyux],
     tags: ["Roles", "Appearance", "Servers"],
     patches: [

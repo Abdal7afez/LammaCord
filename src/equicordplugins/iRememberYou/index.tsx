@@ -19,9 +19,9 @@ import DataUI from "./components/ui";
 
 export default definePlugin({
     name: "IRememberYou",
-    get description() { return t("يحفظ محلياً جميع من تواصلت معهم (بما في ذلك السيرفرات) احتياطاً في حال الفقدان", "Locally saves everyone you've interacted with (including servers) as a backup in case of loss"); },
+    description: t("يحفظ محلياً جميع من تواصلت معهم (بما في ذلك السيرفرات) احتياطاً في حال الفقدان", "Locally saves everyone you've been communicating with (including servers), in case of lose"),
     tags: ["Chat", "Servers"],
-    authors: [EquicordDevs.zoodogood, EquicordDevs.keircn],
+    authors: [EquicordDevs.zoodogood, EquicordDevs.keircn, EquicordDevs.tt],
     dependencies: ["MessageEventsAPI"],
 
     patches: [],

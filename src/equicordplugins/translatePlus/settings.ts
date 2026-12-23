@@ -17,19 +17,19 @@ export const settings = definePluginSettings({
     },
     toki: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل لغة Toki Pona", "Enable Toki Pona language"),
+        description: t("اللغة المستهدفة", "Enable Toki Pona"),
         default: true,
         restartNeeded: true
     },
     sitelen: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل كتابة Sitelen Pona", "Enable Sitelen Pona script"),
+        description: t("اللغة المستهدفة", "Enable Sitelen Pona"),
         default: true,
         restartNeeded: true
     },
     shavian: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل الحروف الشيفية", "Enable Shavian script"),
+        description: t("اللغة المستهدفة", "Enable Shavian"),
         default: true,
         restartNeeded: true
     }

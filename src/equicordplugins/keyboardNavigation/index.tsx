@@ -19,7 +19,7 @@ let isRecordingGlobal: boolean = false;
 
 export const settings = definePluginSettings({
     hotkey: {
-        description: t("اختصار لوحة المفاتيح لفتح لوحة الأوامر", "Keyboard shortcut to open the command palette"),
+        description: t("اختصار لوحة المفاتيح لفتح لوحة الأوامر", "The hotkey to open the command palette."),
         type: OptionType.COMPONENT,
         default: ["Control", "Shift", "P"],
         component: () => {
@@ -78,7 +78,7 @@ export const settings = definePluginSettings({
         }
     },
     allowMouseControl: {
-        description: t("السماح بالتحكم في لوحة الأوامر بالماوس.", "Allow mouse control of the command palette."),
+        description: t("اختصار لوحة المفاتيح لفتح لوحة الأوامر", "Allow the mouse to control the command palette."),
         type: OptionType.BOOLEAN,
         default: true
     }
@@ -86,7 +86,7 @@ export const settings = definePluginSettings({
 
 export default definePlugin({
     name: "KeyboardNavigation",
-    get description() { return t("يتيح لك التنقل في واجهة المستخدم باستخدام لوحة المفاتيح.", "Allows you to navigate the UI using your keyboard."); },
+    description: t("اختصار لوحة المفاتيح لفتح لوحة الأوامر", "Allows you to navigate the UI with a keyboard."),
     tags: ["Accessibility", "Shortcuts"],
     authors: [Devs.Ethan],
     settings,

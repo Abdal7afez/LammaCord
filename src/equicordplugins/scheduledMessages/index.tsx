@@ -6,7 +6,7 @@
 
 import "./styles.css";
 
-import { MessageOptions } from "@api/MessageEvents";
+import { MessageObject, SendMessageOptions } from "@api/MessageEvents";
 import { definePluginSettings } from "@api/Settings";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
@@ -33,14 +33,14 @@ import {
 export const settings = definePluginSettings({
     maxMessagesPerMinute: {
         type: OptionType.SLIDER,
-        description: t("الحد الأقصى للرسائل المجدولة في القناة الواحدة في نفس الدقيقة.", "Maximum scheduled messages per channel per minute."),
+        description: t("الحد الأقصى للرسائل المجدولة في القناة الواحدة في نفس الدقيقة.", "Max scheduled messages per channel that can fire in the same minute."),
         markers: [1, 2, 3, 4, 5],
         default: 3,
         stickToMarkers: true
     },
     checkIntervalSeconds: {
         type: OptionType.SLIDER,
-        description: t("مدة الفترة الزمنية للتحقق من الرسائل المراد إرسالها (بالثواني).", "Time interval for checking messages to be sent (in seconds)."),
+        description: t("الحد الأقصى للرسائل المجدولة في القناة الواحدة في نفس الدقيقة.", "How often to check for messages to send (seconds)."),
         markers: [5, 10, 15, 30, 60],
         default: 10,
         stickToMarkers: true,
@@ -51,12 +51,12 @@ export const settings = definePluginSettings({
     },
     showNotifications: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار إشعارات عند إرسال الرسائل.", "Show notifications when messages are sent."),
+        description: t("الحد الأقصى للرسائل المجدولة في القناة الواحدة في نفس الدقيقة.", "Show toast notifications when messages are sent."),
         default: true
     },
     showPhantomMessages: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار الرسائل المجدولة كرسائل وهمية في الشات.", "Show scheduled messages as phantom messages in the chat."),
+        description: t("الحد الأقصى للرسائل المجدولة في القناة الواحدة في نفس الدقيقة.", "Show scheduled messages as phantom messages in chat."),
         default: true
     }
 });
@@ -86,7 +86,7 @@ function handleReactionEvent(event: FluxReactionEvent): void {
 
 export default definePlugin({
     name: "ScheduledMessages",
-    get description() { return t("جدولة الرسائل لإرسالها في وقت محدد أو بعد تأخير معين.", "Schedule messages to be sent at a specific time or after a delay."); },
+    description: t("جدولة الرسائل لإرسالها في وقت محدد أو بعد تأخير معين.", "Schedule messages to be sent at a specific time or after a delay."),
     tags: ["Chat", "Utility"],
     dependencies: ["ChatInputButtonAPI", "MessageAccessoriesAPI", "MessageEventsAPI"],
     authors: [EquicordDevs.mmeta, Devs.prism],
@@ -120,7 +120,7 @@ export default definePlugin({
         return <MessageAccessory message={props.message} />;
     },
 
-    async onBeforeMessageSend(channelId: string, messageObj: { content: string; }, options: MessageOptions) {
+    async onBeforeMessageSend(channelId: string, messageObj: MessageObject, options: SendMessageOptions) {
         if (!isScheduleModeEnabled) return;
         if (!messageObj.content.trim() && !options.uploads?.length) return;
 

@@ -4,15 +4,18 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { useSettings } from "@api/Settings";
 import { t } from "@utils/lammaCordI18n";
-import { QuestTaskType } from "@vencord/discord-types/enums";
+import { useCallback, useMemo } from "@webpack/common";
 import type { JSX } from "react";
 
 import { getQuestifySettings, useQuestifySettings } from "../settings/access";
-import { autoCompleteQuestTaskTypes, defaultAllowChangingDangerousSettings, defaultAutoCompleteQuestsSimultaneously, defaultAutoCompleteQuestTypes, defaultCompleteVideoQuestsQuicker, defaultMakeMobileVideoQuestsDesktopCompatible, defaultResumeInterruptedQuests, isDesktopCompatible } from "../settings/def";
+import { resetDangerousSettings } from "../settings/dangerous";
+import { autoCompleteQuestTaskTypes, isAutoCompleteCompatible, type QuestCombinationKey } from "../settings/def";
+import { validateIgnoredQuests } from "../settings/ignoredQuests";
+import { flushPendingAutoCompleteStagger } from "../utils/completion";
 import { Alerts, q } from "../utils/ui";
-import { ManaButton, type ManaSelectOption, SettingsCard, SettingsDescription, SettingsHeader, SettingsNotice, SettingsParagraph, SettingsSelect, SettingsSubheader, SettingsSubtleSwitch } from "./shared";
+import { useQuestCombinationSelectProps } from "./questCombinationSelect";
+import { ManaButton, type ManaSelectOption, SettingsCard, SettingsComboSelect, SettingsDescription, SettingsHeader, SettingsNotice, SettingsParagraph, SettingsSelect, SettingsSubheader, SettingsSubtleSwitch } from "./shared";
 
 type QuestDisableSettingKey =
     | "disableAccountPanelPromo"
@@ -20,13 +23,17 @@ type QuestDisableSettingKey =
     | "disableFriendsListPromo"
     | "disableMembersListPromo"
     | "disableOrbsAndQuestsBadges"
-    | "disableRelocationNotices"
     | "disableSponsoredBanner";
 
 type QuestModifySettingKey =
+    | "autoEnrollQuests"
+    | "autoCompleteQuests"
+    | "staggerSequentialAutoCompletes"
     | "autoCompleteQuestsSimultaneously"
     | "resumeInterruptedQuests"
     | "completeVideoQuestsQuicker"
+    | "preventVideoQuestsPausing"
+    | "hideNonAutoCompletableQuests"
     | "makeMobileVideoQuestsDesktopCompatible";
 
 interface QuestDisableOption {
@@ -34,68 +41,43 @@ interface QuestDisableOption {
     label: string;
 }
 
-function getDisableFeatureOptions(): readonly QuestDisableOption[] {
-    return [
-        { key: "disableSponsoredBanner", label: t("البانر الممول", "Sponsored Banner") },
-        { key: "disableRelocationNotices", label: t("إشعارات نقل المهام", "Quest Relocation Notices") },
-        { key: "disableFriendsListPromo", label: t("عروض قائمة الأصدقاء", "Friends List Promotions") },
-        { key: "disableMembersListPromo", label: t("عروض قائمة الأعضاء", "Members List Promotions") },
-        { key: "disableAccountPanelPromo", label: t("عرض لوحة الحساب", "Account Panel Promo") },
-        { key: "disableAccountPanelQuestProgress", label: t("تقدّم لوحة الحساب", "Account Panel Quest Progress") },
-        { key: "disableOrbsAndQuestsBadges", label: t("شارات المهام والكرات", "Quest and Coin Badges") },
-    ];
-}
+const disableFeatureOptions = [
+    {
+        key: "disableSponsoredBanner",
+        label: t("البانر الممول", "Sponsored Banner"),
+    },
+    {
+        key: "disableFriendsListPromo",
+        label: "Friends List Promo",
+    },
+    {
+        key: "disableMembersListPromo",
+        label: "Members List Promo",
+    },
+    {
+        key: "disableAccountPanelPromo",
+        label: t("عرض لوحة الحساب", "Account Panel Promo"),
+    },
+    {
+        key: "disableAccountPanelQuestProgress",
+        label: "Account Panel Progress",
+    },
+    {
+        key: "disableOrbsAndQuestsBadges",
+        label: "Quest & Orbs Badges",
+    },
+] as const satisfies readonly QuestDisableOption[];
 
-function getAutoCompleteQuestTypeOptions(): { label: string; value: QuestTaskType; }[] {
-    const labels: Record<typeof autoCompleteQuestTaskTypes[number], string> = {
-        [QuestTaskType.WATCH_VIDEO]: t("مشاهدة فيديو", "Watch Video"),
-        [QuestTaskType.WATCH_VIDEO_ON_MOBILE]: t("مشاهدة فيديو على الجوال", "Watch Video on Mobile"),
-        [QuestTaskType.ACHIEVEMENT_IN_ACTIVITY]: t("إنجاز في نشاط", "Achievement in Activity"),
-        [QuestTaskType.PLAY_ACTIVITY]: t("تشغيل نشاط", "Play Activity"),
-        [QuestTaskType.PLAY_ON_DESKTOP]: t("اللعب على سطح المكتب", "Play on Desktop"),
-        [QuestTaskType.PLAY_ON_PLAYSTATION]: t("اللعب على PlayStation", "Play on PlayStation"),
-        [QuestTaskType.PLAY_ON_XBOX]: t("اللعب على Xbox", "Play on Xbox"),
-    };
-    return autoCompleteQuestTaskTypes.map(questType => ({
-        label: labels[questType],
-        value: questType,
-    }));
-}
-
-interface SettingsAllowDangerousButtonProps {
-    allowed: boolean;
-    disabled?: boolean;
-    onClick?: (e: React.MouseEvent) => void;
-}
-
-function SettingsAllowDangerousButton({
-    allowed,
-    disabled,
-    onClick,
-}: SettingsAllowDangerousButtonProps): JSX.Element {
-    return (
-        <div className={q("settings-button", "allow-dangerous-button")}>
-            <ManaButton
-                text={allowed
-                    ? t("إعادة الضبط وحظر تغيير الإعدادات الخطرة...", "Reset and Lock Dangerous Settings...")
-                    : t("السماح بتغيير الإعدادات الخطرة...", "Allow Changing Dangerous Settings...")}
-                variant={allowed ? "critical-secondary" : "critical-primary"}
-                fullWidth={true}
-                disabled={disabled}
-                onClick={onClick}
-                size="sm"
-            />
-        </div>
-    );
-}
+const disableManaOptions: ManaSelectOption[] = disableFeatureOptions.map(({ key, label }) => ({
+    id: key,
+    label,
+    value: key,
+}));
 
 export function QuestFeaturesSetting(): JSX.Element {
-    useSettings(["plugins.Settings.arabicMode"]);
-
     const questFeatures = useQuestifySettings([
         "disableQuestsEverything",
         "disableSponsoredBanner",
-        "disableRelocationNotices",
         "disableFriendsListPromo",
         "disableMembersListPromo",
         "disableAccountPanelPromo",
@@ -104,32 +86,22 @@ export function QuestFeaturesSetting(): JSX.Element {
         "resumeInterruptedQuests",
         "allowChangingDangerousSettings",
         "makeMobileVideoQuestsDesktopCompatible",
+        "usedKonamiCode",
+        "autoEnrollQuests",
+        "autoCompleteQuests",
+        "staggerSequentialAutoCompletes",
         "autoCompleteQuestsSimultaneously",
-        "autoCompleteQuestTypes",
+        "autoCompleteQuestCombinations",
         "completeVideoQuestsQuicker",
+        "preventVideoQuestsPausing",
+        "hideNonAutoCompletableQuests",
     ]);
 
-    const disableFeatureOptions = getDisableFeatureOptions();
-    const autoCompleteQuestTypeOptions = getAutoCompleteQuestTypeOptions();
-    const disableManaOptions: ManaSelectOption[] = disableFeatureOptions.map(({ key, label }) => ({
-        id: key,
-        label,
-        value: key,
-    }));
-    const autoCompleteQuestTypeManaOptions: ManaSelectOption[] = autoCompleteQuestTypeOptions.map(({ label, value }) => ({
-        id: String(value),
-        label,
-        value: String(value),
-        disabled: !isDesktopCompatible(value),
-    }));
+    const compatibleAutoCompleteTaskTypes = useMemo(() => autoCompleteQuestTaskTypes.filter(isAutoCompleteCompatible), []);
 
     const selectedDisableValues = disableFeatureOptions
         .filter(({ key }) => questFeatures[key])
         .map(({ key }) => key);
-
-    const selectedAutoCompleteQuestTypeValues = autoCompleteQuestTypeOptions
-        .filter(({ value }) => isDesktopCompatible(value) && questFeatures.autoCompleteQuestTypes[value] === true)
-        .map(({ value }) => String(value));
 
     function updateDisableValue(value: string | string[] | null) {
         const selectedKeys = new Set(Array.isArray(value) ? value : value ? [value] : []);
@@ -150,19 +122,12 @@ export function QuestFeaturesSetting(): JSX.Element {
         });
     }
 
-    function updateAutoCompleteQuestTypes(value: string | string[] | null) {
-        const selectedValues = new Set(Array.isArray(value) ? value : value ? [value] : []);
-        const nextAutoCompleteQuestTypes = { ...defaultAutoCompleteQuestTypes };
+    const updateAutoCompleteQuestCombinations = useCallback((combinations: QuestCombinationKey[]) => {
+        getQuestifySettings().autoCompleteQuestCombinations = combinations;
+        validateIgnoredQuests();
+    }, []);
 
-        for (const { value: questType } of autoCompleteQuestTypeOptions) {
-            const nextValue = selectedValues.has(String(questType))
-                && isDesktopCompatible(questType);
-
-            nextAutoCompleteQuestTypes[questType] = nextValue;
-        }
-
-        getQuestifySettings().autoCompleteQuestTypes = nextAutoCompleteQuestTypes;
-    }
+    const autoCompleteComboProps = useQuestCombinationSelectProps({ value: questFeatures.autoCompleteQuestCombinations, onChange: updateAutoCompleteQuestCombinations, taskTypes: compatibleAutoCompleteTaskTypes });
 
     function updateDisableEverything(checked: boolean) {
         function setDisableEverything() {
@@ -171,7 +136,7 @@ export function QuestFeaturesSetting(): JSX.Element {
 
         if (checked) {
             confirmDangerousSettingChange(
-                t("سيؤدي هذا إلى تعطيل وظائف المهام بالكامل.", "This will disable all quest functionality."),
+                "This will completely disable Quest functionality.",
                 () => {
                     resetDangerousSettings();
                     setDisableEverything();
@@ -180,17 +145,6 @@ export function QuestFeaturesSetting(): JSX.Element {
         } else {
             setDisableEverything();
         }
-    }
-
-    function resetDangerousSettings() {
-        const settings = getQuestifySettings();
-
-        settings.allowChangingDangerousSettings = defaultAllowChangingDangerousSettings;
-        settings.autoCompleteQuestsSimultaneously = defaultAutoCompleteQuestsSimultaneously;
-        settings.completeVideoQuestsQuicker = defaultCompleteVideoQuestsQuicker;
-        settings.makeMobileVideoQuestsDesktopCompatible = defaultMakeMobileVideoQuestsDesktopCompatible;
-        settings.resumeInterruptedQuests = defaultResumeInterruptedQuests;
-        settings.autoCompleteQuestTypes = { ...defaultAutoCompleteQuestTypes };
     }
 
     function updateDangerousAccess(checked: boolean) {
@@ -211,24 +165,27 @@ export function QuestFeaturesSetting(): JSX.Element {
 
     function updateModifyValue(key: QuestModifySettingKey, checked: boolean) {
         getQuestifySettings()[key] = checked;
+
+        if (key === "hideNonAutoCompletableQuests" || key === "makeMobileVideoQuestsDesktopCompatible") {
+            validateIgnoredQuests();
+        } else if (key === "staggerSequentialAutoCompletes" && !checked) {
+            flushPendingAutoCompleteStagger();
+        }
     }
 
     return (
         <SettingsCard>
-            <SettingsHeader>{t("ميزات المهام", "Quest Features")}</SettingsHeader>
-            <SettingsDescription>{t("عدّل سلوك المهام لتحسين الوظائف أو إزالتها.", "Modify quest behavior to enhance or remove functionality.")}</SettingsDescription>
-            <SettingsSubheader>{t("تعطيل الميزات", "Disable Features")}</SettingsSubheader>
+            <SettingsHeader> Quest Features </SettingsHeader>
+            <SettingsDescription> Modify how Quests behave to enhance or remove functionality. </SettingsDescription>
+            <SettingsSubheader> Disable Features </SettingsSubheader>
             <SettingsSubtleSwitch
                 checked={questFeatures.disableQuestsEverything}
-                label={t("تعطيل وظائف المهام بالكامل:", "Disable all quest functionality:")}
+                label="Completely disable Quest functionality:"
                 onChange={updateDisableEverything}
                 bottomSpacing="10"
                 tooltip={{
                     position: "top",
-                    text: t(
-                        "سيؤدي هذا إلى تعطيل جميع تحسينات الإضافة، وإخفاء صفحة المهام وعناصرها في Discord، ومنع Discord من جلب بيانات المهام. لن يؤثر هذا على المتجر لأن الكرات مرتبطة به بشكل أساسي كعملة ثانوية.",
-                        "This will disable all plugin enhancements, hide the quests page and its elements in Discord, and prevent Discord from fetching quest data. This will not affect the shop since coins are primarily tied to it as a secondary currency."
-                    )
+                    text: "This will disable all plugin enhancements, hide the Quests page and Quest elements across Discord, and prevent Discord from fetching Quest data. This will not affect the shop as Orbs are too intrinsically tied to it as a secondary currency."
                 }}
             />
             <SettingsSelect
@@ -243,159 +200,177 @@ export function QuestFeaturesSetting(): JSX.Element {
                 onSelectionChange={updateDisableValue}
                 tooltip={{
                     position: "top",
-                    text: t(
-                        "البانر الممول هو بانر مهام مدفوع يظهر في أعلى صفحة المهام."
-                            + "\n\nإشعارات نقل المهام هي مؤشرات في صفحة الاستكشاف تشير إلى نقل المهام إلى الرسائل المباشرة."
-                            + "\n\nعروض قائمة الأصدقاء هي بطاقة تظهر في قسم \"نشط الآن\" بينما يلعب أحد أصدقائك لعبة بها مهمة نشطة."
-                            + "\n\nعروض قائمة الأعضاء هي أيقونة تظهر على الأعضاء في قائمة الخادم بينما يلعبون لعبة بها مهمة نشطة."
-                            + "\n\nعرض لوحة الحساب هو ترويج مدفوع للمهام يظهر فوق لوحة حسابك."
-                            + "\n\nتقدّم لوحة الحساب هو عرض تقدّم المهمة النشطة أو المكتملة فوق لوحة حسابك."
-                            + "\n\nشارات المهام والكرات هي شارات على ملفات المستخدمين لمن أتمّ مهمة واحدة على الأقل أو اشترى شارة الكرات.",
-                        "Sponsored Banner is a paid quest banner shown at the top of the quests page."
-                            + "\n\nQuest Relocation Notices are indicators in the explore page pointing to quests being moved to direct messages."
-                            + "\n\nFriends List Promotions is a card shown in the \"Active Now\" section while a friend plays a game with an active quest."
-                            + "\n\nMembers List Promotions is an icon shown on members in the server list while they play a game with an active quest."
-                            + "\n\nAccount Panel Promo is a paid quest promotion shown above your account panel."
-                            + "\n\nAccount Panel Quest Progress is the display of active or completed quest progress above your account panel."
-                            + "\n\nQuest and Coin Badges are badges on user profiles for those who completed at least one quest or bought a coin badge."
-                    )
+                    text: "Sponsored Banner is a paid-for Quest banner at the top of the Quests page."
+                        + "\n\nFriends List Promo is a card that displays on the \"Active Now\" section of your Friends List while a user you share a server with is playing a game with an active Quest."
+                        + "\n\nMembers List Promo is an icon that displays on members in a server's Members List while they are playing a game with an active Quest."
+                        + "\n\nAccount Panel Promo is a paid-for Quest promotion that appears above your user account panel."
+                        + "\n\nAccount Panel Progress is the active or completed Quest progress shown above your user account panel."
+                        + "\n\nQuest & Orbs Badges are badges on user profiles for when someone has completed at least one Quest or bought the Orbs badge respectively."
                 }}
             />
-            <SettingsSubheader>{t("تعديل الميزات", "Modify Features")}</SettingsSubheader>
+            <SettingsSubheader> Modify Features </SettingsSubheader>
             <SettingsNotice className={["notice-card-red", questFeatures.disableQuestsEverything ? "dimmed-settings-item" : undefined, questFeatures.allowChangingDangerousSettings ? undefined : "notice-card-solo", "no-bottom-margin"].filter(c => c !== undefined)}>
                 <SettingsParagraph>
-                    {t(
-                        "بدأ Discord بإصدار تحذيرات للمستخدمين الذين يستخدمون سكريبتات أو إضافات تعدّل طريقة إكمال المهام، وهو ما يتعارض مع ",
-                        "Discord has started issuing warnings to users who use scripts or plugins that modify how quests are completed, which conflicts with the "
-                    )}<a href="https://discord.com/safety/platform-manipulation-policy-explainer" target="_blank" rel="noreferrer">{t("شروط الخدمة", "Terms of Service")}</a>{t(".", ".")}
+                    Discord is known to punish users of scripts or plugins that modify the completion of Quests. Modifying the completion of Quests is against Discord's <a href="https://discord.com/safety/platform-manipulation-policy-explainer" target="_blank" rel="noreferrer">Terms of Service</a>.
                 </SettingsParagraph>
                 <br />
                 <SettingsParagraph>
-                    {t(
-                        "تبدو التحذيرات مقتصرة على التهديد بفقدان الوصول إلى المهام أو مكافآتها، لكن Discord قد يتخذ إجراءات أشد في أي وقت.",
-                        "The warnings appear to be limited to threatening loss of access to quests or their rewards, but Discord may take harsher action at any time."
-                    )}
+                    The punishment consists of a temporary or permanent loss of access to Quests and their rewards. <strong>The punishment also consists of an account standing violation which lasts 2 years per violation.</strong>
                 </SettingsParagraph>
                 <br />
                 <SettingsParagraph>
-                    {t(
-                        "نظراً للأساليب المتعددة التي يستخدمها Discord لتتبع المستخدمين، لا توجد طريقة واقعية لتجنب الاكتشاف. إذا تابعت، فافهم أن Discord على الأرجح سيكتشف ذلك في مرحلة ما.",
-                        "Due to Discord's multiple tracking methods, there is no practical way to avoid detection. If you proceed, understand that Discord will likely detect it at some point."
-                    )}
+                    Due to the various methods Discord uses to track users, there's no way to realistically evade detection. If you proceed, understand that Discord likely will detect your use at some point.
                 </SettingsParagraph>
                 <br />
                 <SettingsParagraph>
-                    {t(
-                        "استخدم التبديل التالي للوصول إلى الإعدادات الخطرة على مسؤوليتك الخاصة.",
-                        "Use the toggle below to access dangerous settings at your own risk."
-                    )}
+                    Use the following toggle to access potentially dangerous settings at your own risk.
                 </SettingsParagraph>
-                <SettingsAllowDangerousButton
-                    allowed={questFeatures.allowChangingDangerousSettings}
-                    disabled={questFeatures.disableQuestsEverything}
-                    onClick={() => updateDangerousAccess(!questFeatures.allowChangingDangerousSettings)}
-                />
-                {questFeatures.allowChangingDangerousSettings && <>
+                <div className={q("settings-button", "allow-dangerous-button")}>
+                    <ManaButton
+                        text={questFeatures.allowChangingDangerousSettings
+                            ? "Reset and disallow changing dangerous settings..."
+                            : "Allow changing dangerous settings..."}
+                        variant={questFeatures.allowChangingDangerousSettings ? "critical-secondary" : "critical-primary"}
+                        fullWidth={true}
+                        disabled={questFeatures.disableQuestsEverything}
+                        onClick={() => updateDangerousAccess(!questFeatures.allowChangingDangerousSettings)}
+                        size="sm"
+                    />
+                </div>
+                <div style={{ display: questFeatures.allowChangingDangerousSettings ? undefined : "none" }}>
                     <SettingsSubtleSwitch
                         disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
-                        checked={questFeatures.completeVideoQuestsQuicker}
-                        label={t("تسريع الإكمال التلقائي لمهام الفيديو:", "Speed up auto-completion of video quests:")}
-                        onChange={checked => updateModifyValue("completeVideoQuestsQuicker", checked)}
+                        checked={questFeatures.hideNonAutoCompletableQuests}
+                        label="Hide Non Auto-Completable Quests:"
+                        onChange={checked => updateModifyValue("hideNonAutoCompletableQuests", checked)}
                         topSpacing="10"
                         bottomSpacing="5"
                         tooltip={{
                             position: "top",
-                            text: t(
-                                "يسمح Discord بإكمال مهام الفيديو بعد مرور 24 ثانية أقل من مدة الفيديو منذ تسجيلك في المهمة."
-                                    + "\n\nهذا يعني أنه إذا كانت مهمة الفيديو 24 ثانية أو أقل، أو إذا سجّلت في مهمة فيديو وعدت لاحقاً لإكمالها، يمكن إكمالها فوراً."
-                                    + "\n\nينطبق هذا الإعداد فقط على الإكمال التلقائي لمهام الفيديو ويعتمد على إعداد الإكمال التلقائي أدناه. إكمال مهام الفيديو يدوياً سيظل يتطلب الانتظار المدة الكاملة.",
-                                "Discord allows completing video quests 24 seconds before the video duration has elapsed since you enrolled in the quest."
-                                    + "\n\nThis means that if a video quest is 24 seconds or shorter, or if you enrolled in a video quest and return later to complete it, it can be completed instantly."
-                                    + "\n\nThis setting only applies to auto-completing video quests and depends on the auto-complete setting below. Manually completing video quests will still require waiting the full duration."
-                            )
+                            text: "Hide incomplete Quests with an unclaimed or ignored status when no reward and task combination is supported on this platform and enabled in the auto-complete dropdown. Claimed, expired, completed, queued, auto-completing, and in-progress Quests are exempt. Use the Status Order Hidden options to hide those Quests."
+                        }}
+                    />
+                    <SettingsSubtleSwitch
+                        disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
+                        checked={questFeatures.completeVideoQuestsQuicker}
+                        label="Accelerate Video Quest auto-completion:"
+                        onChange={checked => updateModifyValue("completeVideoQuestsQuicker", checked)}
+                        bottomSpacing="5"
+                        tooltip={{
+                            position: "top",
+                            text: "Discord allows Video Quests to be completed once 24 seconds less than the duration of the video has passed since you enrolled into the Quest."
+                                + "\n\nThis means that if a Video Quest is 24 seconds or less, or if you enroll in a Video Quest and return later to complete it, it can be completed immediately."
+                                + "\n\nThis setting will only apply to auto-completing Video Quests and relies on the auto-complete setting below. Manually completing Video Quests will still require waiting the full duration and is not dependent on enrollment time."
+                        }}
+                    />
+                    <SettingsSubtleSwitch
+                        disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
+                        checked={questFeatures.preventVideoQuestsPausing}
+                        label="Prevent Video Quests from pausing when losing focus:"
+                        onChange={checked => updateModifyValue("preventVideoQuestsPausing", checked)}
+                        bottomSpacing="5"
+                        tooltip={{
+                            position: "top",
+                            text: "Discord forces you to be tabbed into the client for Video Quests to play their video."
+                                + "\n\nThis setting prevents the video from pausing and allows completion to progress as normal."
+                                + "\n\nThis setting applies only to manually completing Video Quests."
                         }}
                     />
                     <SettingsSubtleSwitch
                         disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
                         checked={questFeatures.makeMobileVideoQuestsDesktopCompatible}
-                        label={t("جعل بعض مهام الفيديو للجوال قابلة للإكمال على سطح المكتب:", "Make some mobile video quests completable on desktop:")}
+                        label="Make some mobile-only Video Quests completable on desktop:"
                         onChange={checked => updateModifyValue("makeMobileVideoQuestsDesktopCompatible", checked)}
                         bottomSpacing="5"
                         tooltip={{
                             position: "top",
-                            text: t(
-                                "بعض مهام الفيديو للجوال يمكن التسجيل فيها على سطح المكتب، لكن يجب إكمالها على الجوال. سيتيح هذا الإعداد إكمالها على سطح المكتب."
-                                    + "\n\nبعض مهام الفيديو للجوال تقتصر على التسجيل عبر الجوال. للتأثير عليها بهذا الإعداد، يجب التسجيل فيها أولاً على جهازك المحمول."
-                                    + "\n\nعند تمكينه بشكل مستقل، ينطبق هذا الإعداد فقط على إكمال مهام الفيديو يدوياً.",
-                                "Some mobile video quests can be enrolled in on desktop, but must be completed on mobile. This setting will allow completing them on desktop."
-                                    + "\n\nSome mobile video quests are restricted to enrolling via mobile. To affect them with this setting, you must first enroll in them on your mobile device."
-                                    + "\n\nWhen enabled independently, this setting only applies to manually completing video quests."
-                            )
+                            text: "Some mobile-only Video Quests can be enrolled in on desktop, but still must be completed on mobile. This setting will allow those to be completed on desktop."
+                                + "\n\nSome mobile-only Video Quests are only enrollable on mobile. For this setting to affect those, you must enroll in those Quests on your mobile device before returning to desktop and refreshing your Quests."
+                                + "\n\nThis setting, when enabled independently, applies only to manually completing Video Quests. Auto-completing mobile Video Quests from desktop relies on the auto-complete setting below, and will implicitly enable this setting as well."
+                        }}
+                    />
+                    <SettingsSubtleSwitch
+                        disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
+                        checked={questFeatures.staggerSequentialAutoCompletes}
+                        label="Stagger sequentially auto-completing Quests with 5s-3m delays:"
+                        onChange={checked => updateModifyValue("staggerSequentialAutoCompletes", checked)}
+                        bottomSpacing="5"
+                        tooltip={{
+                            position: "top",
+                            text: "Waits a random delay between 5 seconds and 3 minutes after a Quest finishes before starting the next queued Quest."
+                                + "\n\nThis setting applies only to sequential auto-completion and has no effect when simultaneous completion is enabled below."
                         }}
                     />
                     <SettingsSubtleSwitch
                         disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
                         checked={questFeatures.autoCompleteQuestsSimultaneously}
-                        label={t("إكمال المهام تلقائياً في آنٍ واحد بدلاً من الترتيب:", "Auto-complete quests simultaneously instead of sequentially:")}
+                        label="Simultaneously auto-complete Quests rather than sequentially:"
                         onChange={checked => updateModifyValue("autoCompleteQuestsSimultaneously", checked)}
                         bottomSpacing="5"
                         tooltip={{
                             position: "top",
-                            text: t(
-                                "افتراضياً، محاولة الإكمال التلقائي لعدة مهام ستضعها في طابور للإكمال بالترتيب."
-                                    + "\n\nسيتيح هذا الإعداد تشغيل جميع مهام الإكمال التلقائي في نفس الوقت."
-                                    + "\n\nينطبق هذا الإعداد فقط على الإكمال التلقائي للمهام.",
-                                "By default, attempting to auto-complete multiple quests will queue them for completion sequentially."
-                                    + "\n\nThis setting will allow all auto-complete quests to run at the same time."
-                                    + "\n\nThis setting only applies to auto-completing quests."
-                            )
+                            text: "By default, attempting to auto-complete multiple Quests will queue them to be completed in order."
+                                + "\n\nThis setting will alternatively allow all auto-complete Quests to run at the same time."
+                                + "\n\nThis setting will only apply to auto-completing Quests and relies on the auto-complete setting below."
                         }}
                     />
                     <SettingsSubtleSwitch
                         disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
                         checked={questFeatures.resumeInterruptedQuests}
-                        label={t("استئناف الإكمال التلقائي المنقطع بعد إعادة التحميل أو التشغيل:", "Resume interrupted auto-completion after reload or restart:")}
+                        label="Resume interrupted auto-completions after a reload or restart:"
                         onChange={checked => updateModifyValue("resumeInterruptedQuests", checked)}
                         bottomSpacing="5"
                         tooltip={{
                             position: "top",
-                            text: t(
-                                "سيستأنف هذا الإعداد تلقائياً أي إكمال تلقائي منقطع بسبب إعادة التحميل أو إعادة التشغيل، بما في ذلك إعادة وضع المهام في الطابور.",
-                                "This setting will automatically resume any auto-completion interrupted by a reload or restart, including re-queuing quests."
-                            )
+                            text: "This setting will automatically resume any interrupted auto-completions caused by reloads or restarts, including requeuing Quests which had yet to start auto-completing but had been queued."
                         }}
                     />
-                    <SettingsSelect
-                        label={t("الإكمال التلقائي لأنواع مهام محددة:", "Auto-complete specific quest types:")}
-                        labelClassName="margin-top-9"
-                        wrapTags={true}
-                        options={autoCompleteQuestTypeManaOptions}
-                        value={selectedAutoCompleteQuestTypeValues}
-                        closeOnSelect={false}
+                    {questFeatures.usedKonamiCode === true && (
+                        <>
+                            <SettingsSubtleSwitch
+                                disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
+                                checked={questFeatures.autoCompleteQuests}
+                                label="Automatically process compatible Quests for auto-completion:"
+                                onChange={checked => updateModifyValue("autoCompleteQuests", checked)}
+                                bottomSpacing="5"
+                                tooltip={{
+                                    position: "top",
+                                    text: "Complete eligible, visible, unclaimed, unignored, and unexpired Quests that are detected while Discord is running. Only supported reward and task combinations enabled below are included."
+                                        + "\n\nAutomatically enrolls in compatible Quests before queuing them for auto-completion. Waits for known rate-limit cooldowns. Stops on unknown errors, rate limits without a retry delay, or repeated enrollment failures."
+                                }}
+                            />
+                            <SettingsSubtleSwitch
+                                disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
+                                checked={questFeatures.autoEnrollQuests}
+                                label="Automatically enroll in compatible Quests."
+                                onChange={checked => updateModifyValue("autoEnrollQuests", checked)}
+                                bottomSpacing="5"
+                                tooltip={{
+                                    position: "top",
+                                    text: "Enroll in eligible, visible, unclaimed, unignored, and unexpired Quests that are detected while Discord is running."
+                                        + "\n\nEnrolls in Quests without queuing them for auto-completion. Waits for known rate-limit cooldowns. Stops on unknown errors, rate limits without a retry delay, or repeated enrollment failures."
+                                }}
+                            />
+                        </>
+                    )}
+                    <SettingsComboSelect
+                        label="Automatically complete Quests with these reward and task combinations:"
                         maxOptionsVisible={7}
-                        selectionMode="multiple"
+                        placeholder="Search reward and task combinations..."
                         disabled={questFeatures.disableQuestsEverything || !questFeatures.allowChangingDangerousSettings}
-                        onSelectionChange={updateAutoCompleteQuestTypes}
+                        {...autoCompleteComboProps}
                         tooltip={{
                             position: "top",
                             wider: true,
-                            text: t(
-                                "مهام مشاهدة الفيديو على الجوال تعمل فقط مع المهام القابلة للتسجيل على سطح المكتب. إذا كانت المهمة مقيدة بالتسجيل عبر الجوال، يجب التسجيل فيها أولاً على جهازك المحمول."
-                                    + "\n\nجميع مهام الفيديو ترسل عادةً stack trace مع تقارير التقدم. تمحو Questify هذا الـ stack trace، لكن غيابه سيكون دليلاً مثل وجوده."
-                                    + "\n\nمهام اللعب على سطح المكتب وPlayStation وXbox والأنشطة متاحة فقط على العملاء الرسميين. العملاء الخارجيون كـ Vesktop وEquibop لا يدعمون الإكمال التلقائي لهذه الأنواع."
-                                    + "\n\nمهام الإنجاز في النشاط يمكن إكمالها تلقائياً فوراً فقط. قد تُعطَّل هذه الطريقة في أي وقت."
-                                    + "\n\nالإكمال التلقائي يتم بالنقر على أزرار المهام في صفحة المهام. ستُكمَل بالترتيب ما لم يُفعَّل إعداد الإكمال المتزامن."
-                                    + "\n\nالإكمال التلقائي للمهام هو الإعداد الخطر الأكثر خطورة. فعّله على مسؤوليتك الخاصة.",
-                                "Watch Video on Mobile quests only work with quests that can be enrolled in on desktop. If the quest is restricted to enrolling via mobile, you must first enroll in it on your mobile device."
-                                    + "\n\nAll video quests normally send a stack trace with progress reports. Questify removes this stack trace, but its absence will be as much evidence as its presence."
-                                    + "\n\nPlay on Desktop, PlayStation, Xbox, and activity quests are only available on official clients. Third-party clients like Vesktop and Equibop do not support auto-completing these types."
-                                    + "\n\nAchievement in Activity quests can only be auto-completed instantly. This method may be disabled at any time."
-                                    + "\n\nAuto-completion works by clicking quest buttons on the quests page. They will be completed sequentially unless the simultaneous completion setting is enabled."
-                                    + "\n\nAuto-completing quests is the most dangerous dangerous setting. Enable it at your own risk."
-                            )
+                            text: "Watch Video on Mobile Quests will only work on mobile Quests which are enrollable on desktop. If a Quest is locked to enrollment on mobile, you must first enroll in it on your mobile device before returning to desktop and refreshing your Quests."
+                                + "\n\nAll video related Quests usually send a stack trace with the progress reports. This means Discord would know exactly which functions were called, and can therefore verify that their own functions initiated the progress. Questify erases this stack trace, but the absence of it will be just as telling as its presence."
+                                + "\n\nPlay on Desktop, Play Activity, and Achievement in Activity Quests are only available on official desktop clients due to a limitation imposed by Discord. 3rd party clients such as web extensions, Vesktop, Equibop, and others, do not support auto-completing these Quest types. Play on PlayStation and Play on Xbox Quests are only available on their respective platforms unless they are also Play on Desktop."
+                                + "\n\nAll game related Quests usually send a game fingerprint with the heartbeat reports. This means Discord can use data from tens of thousands of users to determine whether other users are likely using a real game or are emulating the executable. There is no reasonable method to spoof this value, so Questify leaves it blank, but the absence of it will be just as telling as poorly spoofing the value."
+                                + "\n\nSelected reward and task combinations apply to both manually queued and automatically started Quests. Auto-completion starts from Quest buttons on the Quests page or automatic processing. Quests are completed in the order they were queued, unless simultaneous completion is enabled above."
+                                + "\n\nAuto-completing Quests is the riskiest dangerous setting available. Enable it at your own risk."
                         }}
                     />
-                </>}
+                </div>
             </SettingsNotice>
         </SettingsCard>
     );

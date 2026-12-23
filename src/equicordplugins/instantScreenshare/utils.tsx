@@ -8,10 +8,11 @@ import { definePluginSettings } from "@api/Settings";
 import { Heading } from "@components/Heading";
 import { Margins } from "@components/margins";
 import { Paragraph } from "@components/Paragraph";
+import { IS_WINDOWS } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { Logger } from "@utils/Logger";
 import { OptionType } from "@utils/types";
-import { findByCodeLazy, findByPropsLazy } from "@webpack";
+import { findByCodeLazy } from "@webpack";
 import { MediaEngineStore, SearchableSelect, useEffect, useState } from "@webpack/common";
 
 interface PickerProps {
@@ -20,7 +21,6 @@ interface PickerProps {
 }
 
 const getDesktopSources = findByCodeLazy("desktop sources");
-const configModule = findByPropsLazy("getOutputVolume");
 const log = new Logger("InstantScreenShare");
 
 export const settings = definePluginSettings({
@@ -30,38 +30,38 @@ export const settings = definePluginSettings({
     },
     includeVideoDevices: {
         type: OptionType.BOOLEAN,
-        description: t("تضمين أجهزة إدخال الفيديو (الكاميرات وكروت الالتقاط) في قائمة المصادر", "Include video input devices (cameras and capture cards) in the sources list"),
+        description: t("تضمين أجهزة إدخال الفيديو (الكاميرات وكروت الالتقاط) في قائمة المصادر", "Include video input devices (cameras, capture cards) in the source list"),
         default: false,
     },
     autoMute: {
         type: OptionType.BOOLEAN,
-        description: t("كتم الميكروفون تلقائياً عند الانضمام إلى قناة صوتية", "Automatically mute microphone when joining a voice channel"),
+        description: t("تضمين أجهزة إدخال الفيديو (الكاميرات وكروت الالتقاط) في قائمة المصادر", "Automatically mute your microphone when joining a voice channel"),
         default: false,
     },
     autoDeafen: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل السماعات تلقائياً عند الانضمام إلى قناة صوتية (يكتم الميكروفون أيضاً)", "Automatically deafen when joining a voice channel (also mutes microphone)"),
+        description: t("تضمين أجهزة إدخال الفيديو (الكاميرات وكروت الالتقاط) في قائمة المصادر", "Automatically deafen when joining a voice channel (also mutes you)"),
         default: false,
     },
     instantScreenshare: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل ميزة مشاركة الشاشة التلقائية", "Enable automatic screensharing"),
+        description: t("تضمين أجهزة إدخال الفيديو (الكاميرات وكروت الالتقاط) في قائمة المصادر", "Enables automatic screenshare feature"),
         default: true,
     },
     keybindScreenshare: {
         type: OptionType.BOOLEAN,
-        description: t("مشاركة الشاشة عبر اختصار لوحة المفاتيح في إعدادات Discord", "Screenshare via keyboard shortcut in Discord settings"),
+        description: t("تضمين أجهزة إدخال الفيديو (الكاميرات وكروت الالتقاط) في قائمة المصادر", "Screenshare by keybind in discord keybind settings"),
         restartNeeded: true,
         default: false,
     },
     focusDiscord: {
         type: OptionType.BOOLEAN,
-        description: t("بدء مشاركة الشاشة بالاختصار فقط عندما تكون نافذة Discord في المقدمة", "Only start screensharing via shortcut when Discord window is in focus"),
+        description: t("تضمين أجهزة إدخال الفيديو (الكاميرات وكروت الالتقاط) في قائمة المصادر", "Only start screenshare with keybind when Discord is focused"),
         default: true,
     },
     toolboxManagement: {
         type: OptionType.BOOLEAN,
-        description: t("تفعيل/تعطيل مشاركة الشاشة الفورية", "Enable/disable instant screensharing"),
+        description: t("تضمين أجهزة إدخال الفيديو (الكاميرات وكروت الالتقاط) في قائمة المصادر", "Enable/Disable Instant Screenshare"),
         default: true,
         hidden: true,
     },
@@ -69,11 +69,11 @@ export const settings = definePluginSettings({
 
 export async function getCurrentMedia() {
     const media = MediaEngineStore.getMediaEngine();
-    const sources = await getDesktopSources(media, ["screen", "window"], null) ?? [];
+    const sources = await getDesktopSources(media, IS_WINDOWS, ["screen", "window"], null) ?? [];
 
     if (settings.store.includeVideoDevices) {
         try {
-            const videoDevices = Object.values(configModule.getVideoDevices() || {});
+            const videoDevices = Object.values(MediaEngineStore.getVideoDevices() || {});
             const videoSources = videoDevices.map((device: any) => ({
                 id: device.id,
                 name: device.name,
@@ -123,11 +123,11 @@ function ScreenSetting() {
         let active = true;
         async function fetchMedia() {
             setLoading(true);
-            const sources = await getDesktopSources(media, ["screen", "window"], null) ?? [];
+            const sources = await getDesktopSources(media, IS_WINDOWS, ["screen", "window"], null) ?? [];
 
             if (includeVideoDevices) {
                 try {
-                    const videoDevices = Object.values(configModule.getVideoDevices() || {});
+                    const videoDevices = Object.values(MediaEngineStore.getVideoDevices() || {});
                     const videoSources = videoDevices.map((device: any) => ({
                         id: device.id,
                         name: device.name,

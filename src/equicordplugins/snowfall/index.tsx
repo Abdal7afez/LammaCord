@@ -99,7 +99,7 @@ const SNOWFLAKE_SVGS = [
 
 const settings = definePluginSettings({
     typeOfSnow: {
-        description: t("يغيّر نوع الثلج المعروض (يؤثر على الأداء).", "Changes the type of snow displayed (affects performance)."),
+        description: t("يغيّر نوع الثلج المعروض (يؤثر على الأداء).", "Change the type of snow displayed (Affects performance)."),
         type: OptionType.SELECT,
         options: [
             { label: "Solid (Highest Performance)", value: "solid" },
@@ -114,7 +114,7 @@ const settings = definePluginSettings({
         markers: [10, 20, 30, 40, 50]
     },
     speed: {
-        description: t("السرعة للثلج المتساقط (أعلى = سقوط أسرع)", "Speed of falling snow (higher = faster fall)"),
+        description: t("يغيّر نوع الثلج المعروض (يؤثر على الأداء).", "Snowfall speed (higher = faster fall)"),
         type: OptionType.SLIDER,
         default: 50,
         markers: [50, 100, 200, 300, 400, 500]
@@ -451,7 +451,7 @@ let container: HTMLDivElement | null = null;
 
 export default definePlugin({
     name: "Snowfall",
-    get description() { return t("تتساقط الثلوج على Discord", "It snows on Discord"); },
+    description: t("يغيّر نوع الثلج المعروض (يؤثر على الأداء).", "Let it snow on Discord"),
     tags: ["Appearance"],
     authors: [EquicordDevs.ZcraftElite, EquicordDevs.square],
 

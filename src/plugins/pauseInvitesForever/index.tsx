@@ -45,7 +45,7 @@ function disableInvites(guildId: string) {
 export default definePlugin({
     name: "PauseInvitesForever",
     searchTerms: ["DisableInvitesForever"],
-    get description() { return t("يعيد خيار إيقاف الدعوات إلى الأبد الذي أزاله Discord.", "Restores the option to pause invites forever that Discord removed."); },
+    description: t("يعيد خيار إيقاف الدعوات إلى الأبد الذي أزاله Discord.", "Brings back the option to pause invites indefinitely that stupit Discord removed."),
     tags: ["Servers"],
     authors: [Devs.Dolfies, Devs.amia],
 

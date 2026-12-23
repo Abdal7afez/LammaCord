@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import ErrorBoundary from "@components/ErrorBoundary";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
@@ -12,14 +13,14 @@ import FriendCodesPanel from "./FriendCodesPanel";
 
 export default definePlugin({
     name: "FriendCodes",
-    get description() { return t("يولّد رموز صداقة لإضافة الأصدقاء بسهولة", "Generates friend codes for easily adding friends"); },
+    description: t("يولّد رموز صداقة لإضافة الأصدقاء بسهولة", "Generate FriendCodes to easily add friends"),
     tags: ["Friends", "Utility"],
     authors: [Devs.HypedDomi],
     patches: [
         {
             find: "#{intl::ADD_FRIEND})}),(",
             replacement: {
-                match: /"header",.{0,30}children:\[.*?\{\}\)/,
+                match: /#{intl::ADD_FRIEND}.{0,15}\(\i,\{\}\)/,
                 replace: "$&,$self.FriendCodesPanel"
             },
             noWarn: true,
@@ -27,6 +28,6 @@ export default definePlugin({
     ],
 
     get FriendCodesPanel() {
-        return <FriendCodesPanel />;
+        return <ErrorBoundary noop><FriendCodesPanel /></ErrorBoundary>;
     }
 });

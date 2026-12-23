@@ -9,7 +9,7 @@ import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin from "@utils/types";
 import { Channel, Message, User } from "@vencord/discord-types";
-import { ChannelStore, Constants, Menu, NavigationRouter, RestAPI, SelectedChannelStore, SelectedGuildStore, Toasts } from "@webpack/common";
+import { ChannelStore, Constants, Menu, NavigationRouter, RestAPI, SelectedChannelStore, SelectedGuildStore, showToast } from "@webpack/common";
 
 function jumpToFirstMessage(channelId: string, guildId?: string | null) {
     NavigationRouter.transitionTo(`/channels/${guildId ?? "@me"}/${channelId}/0`);
@@ -39,21 +39,13 @@ async function jumpToUserMessage(channelId: string, guildId: string, userId: str
 
         const messageId = res.body?.messages?.[0]?.[0]?.id;
         if (!messageId) {
-            Toasts.show({
-                type: Toasts.Type.FAILURE,
-                message: "No messages found from this user in this channel.",
-                id: Toasts.genId()
-            });
+            showToast({ text: "No messages found from this user in this channel.", variant: "critical" });
             return;
         }
 
         NavigationRouter.transitionTo(`/channels/${guildId}/${channelId}/${messageId}`);
     } catch (e) {
-        Toasts.show({
-            type: Toasts.Type.FAILURE,
-            message: "Failed to search for messages.",
-            id: Toasts.genId()
-        });
+        showToast({ text: "Failed to search for messages.", variant: "critical" });
     }
 }
 
@@ -121,7 +113,7 @@ const MessageMenuPatch: NavContextMenuPatchCallback = (children, { message }: { 
 
 export default definePlugin({
     name: "JumpTo",
-    get description() { return t("يضيف خيارات لقائمة السياق للانتقال إلى أول أو آخر رسالة في قناة أو رسالة مباشرة", "Adds context menu options to jump to the first or last message in a channel or DM"); },
+    description: t("يضيف خيارات لقائمة السياق للانتقال إلى أول أو آخر رسالة في قناة أو رسالة مباشرة", "Adds context menu options to jump to the start or bottom of a channel/DM."),
     tags: ["Chat", "Utility"],
     authors: [Devs.Samwich, Devs.thororen],
     contextMenus: {

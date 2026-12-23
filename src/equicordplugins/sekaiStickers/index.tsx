@@ -17,7 +17,7 @@ import { kanadeSvg } from "./kanade.svg";
 const settings = definePluginSettings({
     AutoCloseModal: {
         type: OptionType.BOOLEAN,
-        description: t("يغلق النافذة تلقائياً بعد الانتهاء", "Automatically close the modal after finishing"),
+        description: t("يغلق النافذة تلقائياً بعد الانتهاء", "Auto close modal when done"),
         default: true
     }
 });
@@ -33,7 +33,7 @@ const SekaiStickerChatButton: ChatBarButtonFactory = () => {
 let IS_FONTS_LOADED = false;
 export default definePlugin({
     name: "SekaiStickers",
-    get description() { return t("ملصقات Sekai مدمجة في Discord، مصدرها الأصلي github.com/TheOriginalAyaka", "Sekai stickers integrated into Discord, originally sourced from github.com/TheOriginalAyaka"); },
+    description: t("يغلق النافذة تلقائياً بعد الانتهاء", "Sekai Stickers built in discord originally from github.com/TheOriginalAyaka"),
     dependencies: ["ChatInputButtonAPI"],
     tags: ["Chat", "Emotes"],
     authors: [Devs.MaiKokain],

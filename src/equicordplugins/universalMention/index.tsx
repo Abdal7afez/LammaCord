@@ -21,7 +21,7 @@ const settings = definePluginSettings({
     },
     onlyDMUsers: {
         type: OptionType.BOOLEAN,
-        description: t("إظهار المستخدمين الذين تبادلت معهم رسائل مباشرة فقط", "Only show users you have DMs with"),
+        description: t("منشن المستخدمين من أي سيرفر وليس السيرفر الحالي فقط", "Only show users you've had DMs with"),
         default: false,
         restartNeeded: true
     }
@@ -39,7 +39,7 @@ function getCachedUsers(): User[] {
 export default definePlugin({
     name: "UniversalMention",
     authors: [EquicordDevs.justjxke],
-    get description() { return t("إشارة إلى أي مستخدم بغض النظر عن صلاحيات الوصول للقناة.", "Mention any user regardless of channel access permissions."); },
+    description: t("منشن المستخدمين من أي سيرفر وليس السيرفر الحالي فقط", "Mention any user, regardless of channel access."),
     tags: ["Chat", "Servers", "Utility"],
     settings,
     settingsAboutComponent: () => (

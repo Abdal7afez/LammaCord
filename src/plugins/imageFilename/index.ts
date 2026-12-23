@@ -14,7 +14,7 @@ const GifHostRegex = /^(.+?\.)?(tenor|giphy|imgur)\.com$/i;
 
 const settings = definePluginSettings({
     showFullUrl: {
-        description: t("عرض الرابط الكامل للصورة بدلاً من اسم الملف فقط. مُفعّل دائماً للـ GIF لأنها غالباً لا تحمل اسماً ذا معنى", "Show the full image URL instead of just the filename. Always enabled for GIFs as they usually don't have a meaningful name"),
+        description: t("عرض الرابط الكامل للصورة بدلاً من اسم الملف فقط. مُفعّل دائماً للـ GIF لأنها غالباً لا تحمل اسماً ذا معنى", "Show the full URL of the image instead of just the file name. Always enabled for GIFs because they usually have no meaningful file name"),
         type: OptionType.BOOLEAN,
         default: false,
     },
@@ -23,7 +23,7 @@ const settings = definePluginSettings({
 export default definePlugin({
     name: "ImageFilename",
     authors: [Devs.Ven],
-    get description() { return t("يعرض اسم الملف الأصلي بدلاً من اسم مُعدَّل", "Shows the original filename instead of a modified name"); },
+    description: t("عرض الرابط الكامل للصورة بدلاً من اسم الملف فقط. مُفعّل دائماً للـ GIF لأنها غالباً لا تحمل اسماً ذا معنى", "Display the file name of images & GIFs as a tooltip when hovering over them"),
     tags: ["Media", "Utility"],
     settings,
 

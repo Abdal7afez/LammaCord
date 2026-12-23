@@ -5,13 +5,13 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
+import { Button } from "@components/Button";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
-import { Logger } from "@utils/Logger";
 import definePlugin, { makeRange, OptionType, PluginNative, ReporterTestable } from "@utils/types";
 import type { Channel, Embed, GuildMember, MessageAttachment, User } from "@vencord/discord-types";
 import { findByCodeLazy, findLazy } from "@webpack";
-import { Button, ChannelStore, GuildRoleStore, GuildStore, UserStore } from "@webpack/common";
+import { ChannelStore, GuildRoleStore, GuildStore, IconUtils, UserStore } from "@webpack/common";
 
 const ChannelTypes = findLazy(m => m.ANNOUNCEMENT_THREAD === 10);
 
@@ -91,20 +91,22 @@ interface NotificationObject {
 }
 
 const notificationsShouldNotify = findByCodeLazy(".SUPPRESS_NOTIFICATIONS))return!1");
-const logger = new Logger("XSOverlay");
 
 const settings = definePluginSettings({
     webSocketPort: {
         type: OptionType.NUMBER,
         description: t("منفذ Websocket", "Websocket port"),
         default: 42070,
+        min: 1,
+        max: 65535,
         async onChange() {
             await start();
         }
     },
     preferUDP: {
         type: OptionType.BOOLEAN,
-        description: t("فعّل إذا كنت تستخدم إصداراً قديماً من XSOverlay غير قادر على الاتصال عبر WebSocket. يُتجاهل هذا الإعداد على الويب.", "Enable if you are using an older version of XSOverlay that cannot connect via WebSocket. This setting is ignored on web."),
+        displayName: "Prefer UDP",
+        description: t("منفذ Websocket", "Enable if you use an older build of XSOverlay unable to connect through websockets. This setting is ignored on web."),
         default: false,
         disabled: () => IS_WEB
     },
@@ -120,12 +122,14 @@ const settings = definePluginSettings({
     },
     dmNotifications: {
         type: OptionType.BOOLEAN,
-        description: t("السماح بإشعارات الرسائل المباشرة", "Allow DM notifications"),
+        displayName: "DM Notifications",
+        description: t("منفذ Websocket", "Allow Direct Message notifications"),
         default: true
     },
     groupDmNotifications: {
         type: OptionType.BOOLEAN,
-        description: t("السماح بإشعارات المجموعات", "Allow group DM notifications"),
+        displayName: "Group DM Notifications",
+        description: t("منفذ Websocket", "Allow Group DM notifications"),
         default: true
     },
     callNotifications: {
@@ -150,17 +154,18 @@ const settings = definePluginSettings({
     },
     timeout: {
         type: OptionType.NUMBER,
-        description: t("مدة الإشعار (بالثواني)", "Notification duration (in seconds)"),
+        description: t("منفذ Websocket", "Notification duration (secs)"),
         default: 3,
+        min: 0
     },
     lengthBasedTimeout: {
         type: OptionType.BOOLEAN,
-        description: t("تمديد المدة بحسب طول الرسالة", "Extend duration based on message length"),
+        description: t("منفذ Websocket", "Extend duration with message length"),
         default: true
     },
     opacity: {
         type: OptionType.SLIDER,
-        description: t("شفافية الإشعار", "Notification opacity"),
+        description: t("منفذ Websocket", "Notif opacity"),
         default: 1,
         markers: makeRange(0, 1, 0.1)
     },
@@ -188,7 +193,7 @@ const Native = VencordNative.pluginHelpers.XSOverlay as PluginNative<typeof impo
 
 export default definePlugin({
     name: "XSOverlay",
-    get description() { return t("يدعم تراكب XSOverlay للواقع الافتراضي", "Supports the XSOverlay VR overlay"); },
+    description: t("منفذ Websocket", "Forwards discord notifications to XSOverlay, for easy viewing in VR"),
     tags: ["Notifications"],
     authors: [Devs.Nyako],
     searchTerms: ["vr", "notify"],
@@ -301,6 +306,7 @@ export default definePlugin({
 
     stop() {
         socket.close();
+        Native.closeSocket();
     },
 
     settingsAboutComponent: () => (
@@ -319,7 +325,7 @@ function shouldIgnoreForChannelType(channel: Channel) {
 }
 
 function sendMsgNotif(titleString: string, content: string, message: Message) {
-    fetch(`https://cdn.discordapp.com/avatars/${message.author.id}/${message.author.avatar}.png?size=128`)
+    fetch(IconUtils.getUserAvatarURL(message.author, false, 128))
         .then(response => response.blob())
         .then(blob => new Promise<string>(resolve => {
             const r = new FileReader();

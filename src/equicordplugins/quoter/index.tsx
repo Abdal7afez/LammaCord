@@ -20,7 +20,7 @@ import { createQuoteImage, ensureFontLoaded, generateFileNamePreview, getFileExt
 const settings = definePluginSettings({
     quoteFont: {
         type: OptionType.SELECT,
-        description: t("خط نص الاقتباس (المؤلف/الاسم يستخدم دائماً M PLUS Rounded 1c)", "Quote text font (author/name always uses M PLUS Rounded 1c)"),
+        description: t("خط نص الاقتباس (المؤلف/الاسم يستخدم دائماً M PLUS Rounded 1c)", "Font for quote text (author/username always use M PLUS Rounded 1c)"),
         options: [
             { label: "M PLUS Rounded 1c", value: QuoteFont.MPlusRounded, default: true },
             { label: "Open Sans", value: QuoteFont.OpenSans },
@@ -56,7 +56,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "Quoter",
-    get description() { return t("يضيف إمكانية إنشاء صورة اقتباس ملهم من رسالة.", "Adds the ability to create an inspirational quote image from a message."); },
+    description: t("يضيف إمكانية إنشاء صورة اقتباس ملهم من رسالة.", "Adds the ability to create an inspirational quote image from a message."),
     tags: ["Chat"],
     authors: [Devs.Samwich, Devs.thororen, EquicordDevs.neoarz, Devs.prism],
     settings,
@@ -79,6 +79,7 @@ export default definePlugin({
                     id="vc-quote"
                     label="Quote"
                     icon={QuoteIcon}
+                    leadingAccessory={{ type: "icon", icon: QuoteIcon }}
                     action={() => openModal(props => <QuoteModal message={message} {...props} />)}
                 />
             );

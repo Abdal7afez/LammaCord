@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "DisableDeepLinks",
-    get description() { return t("يعطّل ميزة Deep Linking التي تجبرك على استخدام تطبيق الديسكتوب", "Disables the Deep Linking feature that forces you to use the desktop app"); },
+    description: t("يعطّل ميزة Deep Linking التي تجبرك على استخدام تطبيق الديسكتوب", "Disables Discord's stupid deep linking feature which tries to force you to use their Desktop App"),
     tags: ["Utility"],
     authors: [Devs.Ven],
     required: true,

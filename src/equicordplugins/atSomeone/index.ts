@@ -13,7 +13,7 @@ import { ChannelStore, GuildMemberStore, SelectedChannelStore, SelectedGuildStor
 export default definePlugin({
     name: "AtSomeone",
     authors: [Devs.Joona],
-    get description() { return t("يذكر شخصاً عشوائياً في القناة", "Mentions a random person in the channel"); },
+    description: t("يذكر شخصاً عشوائياً في القناة", "Mention someone randomly"),
     tags: ["Chat", "Fun"],
     patches: [
         {

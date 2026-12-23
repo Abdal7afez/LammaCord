@@ -53,7 +53,7 @@ const settings = definePluginSettings({
     // menu handler instead of the web one, which breaks the other menus that aren't enabled
     addBack: {
         type: OptionType.BOOLEAN,
-        description: t("إعادة قوائم سياق Discord للصور والروابط وشريط إدخال الدردشة", "Re-add Discord context menus for images, links, and the chat input bar"),
+        description: t("إعادة قوائم سياق Discord للصور والروابط وشريط إدخال الدردشة", "Add back the Discord context menus for images, links and the chat input bar"),
         default: hideSetting,
         restartNeeded: true,
         // Web slate menu has proper spellcheck suggestions and image context menu is also pretty good,
@@ -88,7 +88,7 @@ function fixImageUrl(urlString: string) {
 
 export default definePlugin({
     name: "WebContextMenus",
-    get description() { return t("يُعيد قوائم السياق الأصلية في النسخة الويب", "Re-adds native context menus in the web version"); },
+    description: t("إعادة قوائم سياق Discord للصور والروابط وشريط إدخال الدردشة", "Re-adds context menus missing in the web version of Discord: Links & Images (Copy/Open Link/Image), Text Area (Copy, Cut, Paste, SpellCheck)"),
     tags: ["Utility"],
     authors: [Devs.Ven],
     enabledByDefault: true,
@@ -136,12 +136,12 @@ export default definePlugin({
             find: "Copy image not supported",
             replacement: [
                 {
-                    match: /(?<=(?:canSaveImage|canCopyImage)\(.{0,120}?)!\i\.isPlatformEmbedded/g,
-                    replace: "false"
+                    match: /((?:canSaveImage|canCopyImage)\(.{0,120}?)!\i\.isPlatformEmbedded/g,
+                    replace: "$1false"
                 },
                 {
-                    match: /(?<=canCopyImage\(.+?)typeof \i\.clipboard\.copyImage/,
-                    replace: '"function"'
+                    match: /(canCopyImage\(.+?)typeof \i\.clipboard\.copyImage/,
+                    replace: '$1"function"'
                 }
             ]
         },
@@ -237,7 +237,7 @@ export default definePlugin({
             }
         },
         {
-            find: "#{intl::COPY}),hint:",
+            find: "#{intl::COPY}),shortcut:",
             replacement: [
                 {
                     match: /\i\.isPlatformEmbedded/,

@@ -4,88 +4,99 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { definePluginSettings } from "@api/Settings";
 import { CloudDownloadIcon } from "@components/Icons";
 import { EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { Logger } from "@utils/Logger";
-import { pluralise } from "@utils/misc";
-import definePlugin from "@utils/types";
-import { Message, MessageAttachment } from "@vencord/discord-types";
-import { ChannelStore, showToast, Toasts } from "@webpack/common";
+import { pluralize } from "@utils/misc";
+import definePlugin, { OptionType } from "@utils/types";
+import { saveFile } from "@utils/web";
+import type { Message, MessageAttachment } from "@vencord/discord-types";
+import { ChannelStore, showToast } from "@webpack/common";
+import { zipSync } from "fflate";
+import pLimit from "p-limit";
 
 const logger = new Logger("DownloadAllAttachments");
 
-async function downloadAll(attachments: MessageAttachment[]) {
-    let dir: FileSystemDirectoryHandle;
-    try {
-        dir = await window.showDirectoryPicker({ mode: "readwrite" });
-    } catch (e) {
-        if (e instanceof DOMException && e.name === "AbortError") return;
-        logger.error("Failed to open directory picker:", e);
-        return;
+const settings = definePluginSettings({
+    downloadAllFileTypes: {
+        type: OptionType.BOOLEAN,
+        description: "Also download non-media attachments. Only enable this if you trust what people send you.",
+        default: false
     }
+});
 
-    const usedNames = new Map<string, number>();
+const MAX_ZIP_BYTES = 1024 ** 3;
 
-    function uniqueName(original: string): string {
-        const count = usedNames.get(original) ?? 0;
-        usedNames.set(original, count + 1);
-        if (count === 0) return original;
+function uniqueFilenames(originals: string[]) {
+    const used = new Set<string>();
+
+    return originals.map(original => {
         const dot = original.lastIndexOf(".");
-        return dot === -1
-            ? `${original}_${count}`
-            : `${original.slice(0, dot)}_${count}${original.slice(dot)}`;
+        const base = dot > 0 ? original.slice(0, dot) : original;
+        const ext = dot > 0 ? original.slice(dot) : "";
+
+        let name = original;
+        for (let i = 1; used.has(name.toLowerCase()); i++) name = `${base}_${i}${ext}`;
+        used.add(name.toLowerCase());
+        return name;
+    });
+}
+
+async function fetchAttachment(attachment: MessageAttachment) {
+    const sources = [attachment.proxy_url];
+    if (settings.store.downloadAllFileTypes) sources.push(attachment.url);
+    if (!sources.some(Boolean)) throw new Error("Missing attachment URL");
+
+    let res: Response | undefined;
+    for (const source of sources) {
+        if (!source) continue;
+        res = await fetch(source).catch(() => undefined);
+        if (res?.ok) break;
     }
+    if (!res?.ok) throw new Error(res ? `HTTP ${res.status}` : "Network error");
 
-    const tasks = attachments.map(a => ({ attachment: a, filename: uniqueName(a.filename) }));
+    return new Uint8Array(await res.arrayBuffer());
+}
 
-    const results = await Promise.allSettled(tasks.map(async ({ attachment, filename }) => {
-        if (!attachment.proxy_url) throw new Error("Missing Proxy URL");
+async function downloadAll(message: Message) {
+    const { id, attachments } = message;
+    if (attachments.reduce((sum, a) => sum + a.size, 0) > MAX_ZIP_BYTES)
+        return showToast({ text: "These attachments are too large to zip. Save them one by one instead.", variant: "critical" });
 
-        const res = await fetch(attachment.proxy_url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        if (!res.body) throw new Error("Response body is empty");
+    const names = uniqueFilenames(attachments.map(a => a.filename));
+    const limit = pLimit(4);
+    const results = await Promise.allSettled(attachments.map(a => limit(() => fetchAttachment(a))));
 
-        let fileHandle: FileSystemFileHandle | undefined;
-        try {
-            fileHandle = await dir.getFileHandle(filename, { create: true });
-            const writable = await fileHandle.createWritable();
-            try {
-                await res.body.pipeTo(writable);
-            } catch (e) {
-                await writable.abort();
-                throw e;
-            }
-        } catch (e) {
-            if (fileHandle) {
-                try { await dir.removeEntry(filename); } catch { }
-            }
-            throw e;
-        }
-    }));
+    const files: Record<string, Uint8Array> = {};
+    results.forEach((result, i) => {
+        if (result.status === "fulfilled") files[names[i]] = result.value;
+        else logger.warn("Failed to download attachment:", result.reason);
+    });
 
-    const failed = results.filter(r => {
-        if (r.status === "rejected") {
-            logger.warn("Failed to download attachment:", r.reason);
-            return true;
-        }
-        return false;
-    }).length;
+    const saved = Object.keys(files);
+    const failed = attachments.length - saved.length;
+    if (!saved.length)
+        return showToast({ text: "Could not download any attachments.", variant: "critical" });
 
-    const succeeded = attachments.length - failed;
+    saveFile(saved.length === 1
+        ? new File([files[saved[0]] as BlobPart], saved[0])
+        : new File([zipSync(files, { level: 0 }) as BlobPart], `attachments-${id}.zip`, { type: "application/zip" }));
 
     if (failed === 0)
-        showToast(`Downloaded ${pluralise(succeeded, "attachment")}.`, Toasts.Type.SUCCESS);
+        showToast({ text: `Saved ${pluralize(saved.length, "attachment")}.`, variant: "success" });
     else
-        showToast(`Downloaded ${succeeded} of ${attachments.length} attachments. ${failed} failed.`, Toasts.Type.FAILURE);
+        showToast({ text: `Saved ${saved.length} of ${attachments.length} attachments. ${failed} failed.`, variant: "critical" });
 }
 
 export default definePlugin({
     name: "DownloadAllAttachments",
-    get description() { return t("يضيف زر تنزيل جميع المرفقات في رسالة واحدة بضغطة واحدة", "Adds a popover button to download all attachments in a message at once."); },
+    description: t("يضيف زر تنزيل جميع المرفقات في رسالة واحدة بضغطة واحدة", "Adds a popover button to download all attachments in a message at once."),
     tags: ["Utility", "Chat"],
-    authors: [EquicordDevs.dhopcs],
+    authors: [EquicordDevs.dhopcs, EquicordDevs.ShaunLWM],
     dependencies: ["MessagePopoverAPI"],
+    settings,
     messagePopoverButton: {
         icon: CloudDownloadIcon,
         render(message: Message) {
@@ -95,7 +106,7 @@ export default definePlugin({
                 icon: CloudDownloadIcon,
                 message,
                 channel: ChannelStore.getChannel(message.channel_id),
-                onClick: () => downloadAll(message.attachments)
+                onClick: () => downloadAll(message)
             };
         }
     }

@@ -39,7 +39,7 @@ const settings = definePluginSettings({
 export default definePlugin({
     name: "ShowHiddenThings",
     searchTerms: ["ShowTimeouts", "ShowInvitesPaused", "ShowModView", "DisableDiscoveryFilters"],
-    get description() { return t("يعرض عناصر مخفية ومقتصرة على المشرفين بغض النظر عن الصلاحيات.", "Shows hidden and moderator-only elements regardless of permissions."); },
+    description: t("يعرض عناصر مخفية ومقتصرة على المشرفين بغض النظر عن الصلاحيات.", "Displays various hidden & moderator-only things regardless of permissions."),
     tags: ["Servers", "Utility"],
     authors: [Devs.Dolfies],
     settings,

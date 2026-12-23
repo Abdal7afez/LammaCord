@@ -11,7 +11,7 @@ import { t } from "@utils/lammaCordI18n";
 import { Logger } from "@utils/Logger";
 import definePlugin from "@utils/types";
 import { User } from "@vencord/discord-types";
-import { Menu, SelectedGuildStore, Toasts, UserProfileStore } from "@webpack/common";
+import { Menu, SelectedGuildStore, showToast,UserProfileStore } from "@webpack/common";
 
 const logger = new Logger("CopyProfileColors");
 
@@ -39,11 +39,7 @@ function copyProfileColors(userId: string, guildId?: string) {
     const colors = getProfileColors(userId, guildId);
 
     if (!colors) {
-        Toasts.show({
-            type: Toasts.Type.FAILURE,
-            message: "No profile colors found!",
-            id: Toasts.genId()
-        });
+        showToast({ text: "No profile colors found!", variant: "critical" });
         return;
     }
 
@@ -54,18 +50,10 @@ function copyProfileColors(userId: string, guildId?: string) {
 
     try {
         copyToClipboard(formattedColors);
-        Toasts.show({
-            type: Toasts.Type.SUCCESS,
-            message: "Profile colors copied to clipboard!",
-            id: Toasts.genId()
-        });
+        showToast({ text: "Profile colors copied to clipboard!", variant: "success" });
     } catch (e) {
         logger.error("Failed to copy to clipboard:", e);
-        Toasts.show({
-            type: Toasts.Type.FAILURE,
-            message: "Error copying profile colors!",
-            id: Toasts.genId()
-        });
+        showToast({ text: "Error copying profile colors!", variant: "critical" });
     }
 }
 
@@ -95,6 +83,7 @@ const userContextMenuPatch: NavContextMenuPatchCallback = (children, { user, gui
         <Menu.MenuItem
             id="CopyProfileColors"
             icon={ColorIcon}
+            leadingAccessory={{ type: "icon", icon: ColorIcon }}
             label="Copy Profile Colors"
             action={() => copyProfileColors(user.id)}
         />
@@ -105,6 +94,7 @@ const userContextMenuPatch: NavContextMenuPatchCallback = (children, { user, gui
             <Menu.MenuItem
                 id="CopyServerProfileColors"
                 icon={ColorIcon}
+                leadingAccessory={{ type: "icon", icon: ColorIcon }}
                 label="Copy Server Profile Colors"
                 action={() => copyProfileColors(user.id, effectiveGuildId)}
             />
@@ -114,7 +104,7 @@ const userContextMenuPatch: NavContextMenuPatchCallback = (children, { user, gui
 
 export default definePlugin({
     name: "CopyProfileColors",
-    get description() { return t("ينسخ ألوان تدرج ملف المستخدم الشخصي إلى الحافظة.", "Copies a user's profile gradient colors to the clipboard."); },
+    description: t("ينسخ ألوان تدرج ملف المستخدم الشخصي إلى الحافظة.", "A plugin to copy people's profile gradient colors to clipboard."),
     tags: ["Appearance", "Customisation"],
     authors: [EquicordDevs.Crxa, EquicordDevs.Cortex, EquicordDevs.Gir0fa],
     contextMenus: {

@@ -17,23 +17,14 @@
 */
 
 import * as DataStore from "@api/DataStore";
-import { popNotice, showNotice } from "@api/Notices";
+import { NoticeColors, showNotice } from "@api/Notices";
 import { showNotification } from "@api/Notifications";
 import { getUniqueUsername, openUserProfile } from "@utils/discord";
-import { FluxStore } from "@vencord/discord-types";
 import { ChannelType, RelationshipType } from "@vencord/discord-types/enums";
-import { findStoreLazy } from "@webpack";
-import { ChannelStore, GuildMemberStore, GuildStore, RelationshipStore, UserStore, UserUtils } from "@webpack/common";
+import { ChannelStore, GuildAvailabilityStore, GuildMemberStore, GuildStore, RelationshipStore, UserStore, UserUtils } from "@webpack/common";
 
 import settings from "./settings";
 import { SimpleGroupChannel, SimpleGuild } from "./types";
-
-export const GuildAvailabilityStore = findStoreLazy("GuildAvailabilityStore") as FluxStore & {
-    totalGuilds: number;
-    totalUnavailableGuilds: number;
-    unavailableGuilds: string[];
-    isUnavailable(guildId: string): boolean;
-};
 
 const guilds = new Map<string, SimpleGuild>();
 const groups = new Map<string, SimpleGroupChannel>();
@@ -112,7 +103,10 @@ export async function syncAndRunChecks() {
 
 export function notify(text: string, icon?: string, onClick?: () => void) {
     if (settings.store.notices)
-        showNotice(text, "OK", () => popNotice());
+        showNotice({
+            message: text,
+            color: NoticeColors.WARNING
+        });
 
     showNotification({
         title: "Relationship Notifier",
@@ -140,7 +134,8 @@ export async function syncGuilds() {
             guilds.set(id, {
                 id,
                 name,
-                iconURL: icon && `https://cdn.discordapp.com/icons/${id}/${icon}.png`
+                iconURL: icon && `https://cdn.discordapp.com/icons/${id}/${icon}.png`,
+                roles: GuildMemberStore.getMember(id, me)?.roles?.slice()
             });
     }
     await DataStore.set(guildsKey(), guilds);
@@ -187,4 +182,13 @@ export async function syncFriends() {
     }
 
     await DataStore.set(friendsKey(), friends);
+}
+
+export function setGuildRoles(guildId: string, roles: string[]) {
+    const guild = getGuild(guildId);
+    if (!guild) return;
+
+    guild.roles = roles.slice();
+
+    DataStore.set(guildsKey(), guilds);
 }

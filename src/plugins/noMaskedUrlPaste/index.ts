@@ -11,7 +11,7 @@ import definePlugin from "@utils/types";
 export default definePlugin({
     name: "NoMaskedUrlPaste",
     authors: [Devs.CatNoir],
-    get description() { return t("لصق رابط مع نص محدد لن يحوّله إلى رابط مخفي", "Pasting a link with selected text will not convert it into a masked URL"); },
+    description: t("لصق رابط مع نص محدد لن يحوّله إلى رابط مخفي", "Pasting a link while having text selected will not paste as masked URL"),
     tags: ["Chat", "Utility"],
     patches: [
         {

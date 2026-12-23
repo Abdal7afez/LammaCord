@@ -100,7 +100,6 @@ function DearrowButton({ component }: { component: Component<Props>; }) {
                     className={"vc-dearrow-toggle-" + (embed.dearrow.enabled ? "on" : "off")}
                     onClick={() => {
                         const { enabled, oldThumb, oldTitle } = embed.dearrow;
-                        settings.store.dearrowByDefault = !enabled;
                         embed.dearrow.enabled = !enabled;
                         if (oldTitle) {
                             embed.dearrow.oldTitle = embed.rawTitle;
@@ -145,13 +144,13 @@ function DearrowButton({ component }: { component: Component<Props>; }) {
 
 const settings = definePluginSettings({
     hideButton: {
-        description: t("يخفي زر Dearrow من مقاطع YouTube المضمّنة", "Hide the Dearrow button from YouTube embeds"),
+        description: t("يخفي زر Dearrow من مقاطع YouTube المضمّنة", "Hides the Dearrow button from YouTube embeds"),
         type: OptionType.BOOLEAN,
         default: false,
         restartNeeded: true
     },
     replaceElements: {
-        description: t("اختر العناصر التي سيتم استبدالها في التضمين", "Choose which elements to replace in the embed"),
+        description: t("يخفي زر Dearrow من مقاطع YouTube المضمّنة", "Choose which elements of the embed will be replaced"),
         type: OptionType.SELECT,
         restartNeeded: true,
         options: [
@@ -161,7 +160,7 @@ const settings = definePluginSettings({
         ],
     },
     dearrowByDefault: {
-        description: t("تطبيق DeArrow على الفيديوهات تلقائياً", "Apply DeArrow to videos automatically"),
+        description: t("يخفي زر Dearrow من مقاطع YouTube المضمّنة", "Dearrow videos automatically"),
         type: OptionType.BOOLEAN,
         default: true,
         restartNeeded: false
@@ -170,7 +169,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "Dearrow",
-    get description() { return t("يُحسّن عناوين ومصغرات يوتيوب باستخدام DeArrow", "Improves YouTube titles and thumbnails using DeArrow"); },
+    description: t("يخفي زر Dearrow من مقاطع YouTube المضمّنة", "Makes YouTube embed titles and thumbnails less sensationalist, powered by Dearrow"),
     tags: ["Media", "Utility"],
     authors: [Devs.Ven],
     settings,

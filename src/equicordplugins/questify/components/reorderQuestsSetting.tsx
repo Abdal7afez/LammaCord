@@ -4,54 +4,53 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { useSettings } from "@api/Settings";
-import { t } from "@utils/lammaCordI18n";
 import type { JSX } from "react";
 
 import { getQuestifySettings, useQuestifySettings } from "../settings/access";
 import { defaultQuestOrder, type QuestOrderStatus, type QuestSubsort } from "../settings/def";
+import { validateIgnoredQuests } from "../settings/ignoredQuests";
 import { rerenderQuests } from "../settings/rerender";
 import { type ManaSelectOption, SettingsCard, SettingsDescription, SettingsHeader, SettingsRow, SettingsRowItem, SettingsSelect, SettingsSubheader, SettingsSubtleSwitch } from "./shared";
+import { t } from "@utils/lammaCordI18n";
 
-function getQuestStatusOptions(): readonly { label: string, value: QuestOrderStatus; }[] {
-    return [
-        { label: t("غير مطالَب", "Unclaimed"), value: "UNCLAIMED" },
-        { label: t("مطالَب", "Claimed"), value: "CLAIMED" },
-        { label: t("مُتجاهَل", "Ignored"), value: "IGNORED" },
-        { label: t("منتهي", "Expired"), value: "EXPIRED" },
-    ];
-}
 
-function getBaseSubsortOptions(): readonly { label: string, value: QuestSubsort; }[] {
-    return [
-        { label: t("الأحدث إضافةً", "Newest added"), value: "Recent DESC" },
-        { label: t("الأقدم إضافةً", "Oldest added"), value: "Recent ASC" },
-    ];
-}
+const questStatusOptions = [
+    { label: t("غير مطالَب", "Unclaimed"), value: "UNCLAIMED" },
+    { label: t("مطالَب", "Claimed"), value: "CLAIMED" },
+    { label: t("مُتجاهَل", "Ignored"), value: "IGNORED" },
+    { label: t("منتهي", "Expired"), value: "EXPIRED" },
+] as const satisfies readonly { label: string, value: QuestOrderStatus; }[];
 
-function getExpiringSubsortOptions(): readonly { label: string, value: QuestSubsort; }[] {
-    return [
-        ...getBaseSubsortOptions(),
-        { label: t("الأقرب انتهاءً", "Soonest expiring"), value: "Expiring ASC" },
-        { label: t("الأبعد انتهاءً", "Latest expiring"), value: "Expiring DESC" },
-    ];
-}
+const questPositionManaOptions: ManaSelectOption[] = ["First", "Second", "Third", "Fourth"].map((label, index) => ({
+    id: String(index),
+    label,
+    value: String(index),
+}));
 
-function getExpiredSubsortOptions(): readonly { label: string, value: QuestSubsort; }[] {
-    return [
-        ...getBaseSubsortOptions(),
-        { label: t("الأحدث انتهاءً", "Most recently expired"), value: "Expiring DESC" },
-        { label: t("الأقدم انتهاءً", "Oldest expired"), value: "Expiring ASC" },
-    ];
-}
+questPositionManaOptions.push({ id: "hidden", label: "Hidden", value: "hidden" });
 
-function getClaimedSubsortOptions(): readonly { label: string, value: QuestSubsort; }[] {
-    return [
-        ...getBaseSubsortOptions(),
-        { label: t("الأحدث مطالبةً", "Most recently claimed"), value: "Claimed DESC" },
-        { label: t("الأقدم مطالبةً", "Oldest claimed"), value: "Claimed ASC" },
-    ];
-}
+const baseSubsortOptions = [
+    { label: "Added (Newest)", value: "Recent DESC" },
+    { label: "Added (Oldest)", value: "Recent ASC" },
+] as const satisfies readonly { label: string, value: QuestSubsort; }[];
+
+const expiringSubsortOptions = [
+    ...baseSubsortOptions,
+    { label: "Expiring (Soonest)", value: "Expiring ASC" },
+    { label: "Expiring (Latest)", value: "Expiring DESC" },
+] as const satisfies readonly { label: string, value: QuestSubsort; }[];
+
+const expiredSubsortOptions = [
+    ...baseSubsortOptions,
+    { label: "Expired (Most Recent)", value: "Expiring DESC" },
+    { label: "Expired (Least Recent)", value: "Expiring ASC" },
+] as const satisfies readonly { label: string, value: QuestSubsort; }[];
+
+const claimedSubsortOptions = [
+    ...baseSubsortOptions,
+    { label: "Claimed (Most Recent)", value: "Claimed DESC" },
+    { label: "Claimed (Least Recent)", value: "Claimed ASC" },
+] as const satisfies readonly { label: string, value: QuestSubsort; }[];
 
 function toManaOptions(options: readonly { label: string, value: QuestSubsort; }[]): ManaSelectOption[] {
     return options.map(({ label, value }) => ({
@@ -61,57 +60,38 @@ function toManaOptions(options: readonly { label: string, value: QuestSubsort; }
     }));
 }
 
-function getPositionLabels(): string[] {
-    return [
-        t("الأول", "1st"),
-        t("الثاني", "2nd"),
-        t("الثالث", "3rd"),
-        t("الرابع", "4th"),
-    ];
-}
-
-function getSubsortTooltips() {
-    return {
-        unclaimedSubsort: t(
-            "تبقى المهام المكتملة وغير المطالَب بها أسفل المهام غير المكتملة، ثم يُطبَّق هذا الترتيب الفرعي داخل كل مجموعة.",
-            "Completed unclaimed quests remain below incomplete ones, then this sub-sort is applied within each group."
-        ),
-        claimedSubsort: t(
-            "يمكن ترتيب المهام المطالَب بها حسب وقت المطالبة أو وقت إضافة المهمة.",
-            "Claimed quests can be sorted by claim time or quest addition time."
-        ),
-        ignoredSubsort: t(
-            "تحتفظ المهام المُتجاهَلة بموضعها ضمن المجموعة المتجاهلة، ويتحكم هذا الترتيب في ترتيبها داخل تلك المجموعة.",
-            "Ignored quests retain their position within the ignored group, and this sort controls their order within that group."
-        ),
-        expiredSubsort: t(
-            "يمكن ترتيب المهام المنتهية حسب وقت الانتهاء أو وقت الإضافة.",
-            "Expired quests can be sorted by expiry time or addition time."
-        ),
-    };
-}
+const unclaimedSubsortManaOptions = toManaOptions(expiringSubsortOptions);
+const claimedSubsortManaOptions = toManaOptions(claimedSubsortOptions);
+const ignoredSubsortManaOptions = toManaOptions(expiringSubsortOptions);
+const expiredSubsortManaOptions = toManaOptions(expiredSubsortOptions);
+const subsortTooltips = {
+    unclaimedSubsort: "Completed but unclaimed Quests stay below incomplete unclaimed Quests, then this subsort is applied within those groups.",
+    claimedSubsort: "Claimed Quests can be sorted by claim time or by when the Quest was added.",
+    ignoredSubsort: "Ignored Quests still keep their ignored group position, then this subsort controls their order inside that group.",
+    expiredSubsort: "Expired Quests can be sorted by expiration time or by when the Quest was added.",
+} as const;
 
 function sanitizeQuestOrder(order: unknown): QuestOrderStatus[] {
     const validStatuses = new Set<QuestOrderStatus>(defaultQuestOrder);
     const sanitized = Array.isArray(order)
         ? order.filter((status): status is QuestOrderStatus => validStatuses.has(status as QuestOrderStatus))
         : [];
+    const uniqueOrder = Array.from(new Set(sanitized));
 
     for (const status of defaultQuestOrder) {
-        if (!sanitized.includes(status)) {
-            sanitized.push(status);
+        if (!uniqueOrder.includes(status)) {
+            uniqueOrder.push(status);
         }
     }
 
-    return sanitized.slice(0, defaultQuestOrder.length);
+    return uniqueOrder;
 }
 
 export function ReorderQuestsSetting(): JSX.Element {
-    useSettings(["plugins.Settings.arabicMode"]);
-
     const reorderQuests = useQuestifySettings([
         "disableQuestsEverything",
         "questOrder",
+        "hiddenQuestStatuses",
         "unclaimedSubsort",
         "claimedSubsort",
         "ignoredSubsort",
@@ -120,37 +100,34 @@ export function ReorderQuestsSetting(): JSX.Element {
         "rememberQuestPageFilters",
     ]);
 
-    const questStatusOptions = getQuestStatusOptions();
-    const questStatusManaOptions: ManaSelectOption[] = questStatusOptions.map(({ label, value }) => ({
-        id: value,
-        label,
-        value,
-    }));
-    const unclaimedSubsortManaOptions = toManaOptions(getExpiringSubsortOptions());
-    const claimedSubsortManaOptions = toManaOptions(getClaimedSubsortOptions());
-    const ignoredSubsortManaOptions = toManaOptions(getExpiringSubsortOptions());
-    const expiredSubsortManaOptions = toManaOptions(getExpiredSubsortOptions());
-    const positionLabels = getPositionLabels();
-    const subsortTooltips = getSubsortTooltips();
-
     const disabled = reorderQuests.disableQuestsEverything;
     const questOrder = sanitizeQuestOrder(reorderQuests.questOrder);
 
-    function updateQuestOrder(index: number, value: string | string[] | null): void {
+    function updateQuestOrder(status: QuestOrderStatus, value: string | string[] | null): void {
         if (typeof value !== "string") return;
 
-        const nextStatus = value as QuestOrderStatus;
-        const nextOrder = [...questOrder];
-        const previousStatus = nextOrder[index];
-        const existingIndex = nextOrder.indexOf(nextStatus);
+        const hiddenStatuses = new Set(reorderQuests.hiddenQuestStatuses);
 
-        if (existingIndex !== -1 && existingIndex !== index) {
-            nextOrder[existingIndex] = previousStatus;
+        if (value === "hidden") {
+            hiddenStatuses.add(status);
+            getQuestifySettings().hiddenQuestStatuses = Array.from(hiddenStatuses);
+            validateIgnoredQuests();
+            return;
         }
 
-        nextOrder[index] = nextStatus;
+        const index = Number(value);
+
+        if (!Number.isInteger(index) || index < 0 || index >= questOrder.length) return;
+
+        const nextOrder = [...questOrder];
+        const previousIndex = nextOrder.indexOf(status);
+
+        nextOrder[previousIndex] = nextOrder[index];
+        nextOrder[index] = status;
+        hiddenStatuses.delete(status);
         getQuestifySettings().questOrder = nextOrder;
-        rerenderQuests();
+        getQuestifySettings().hiddenQuestStatuses = Array.from(hiddenStatuses);
+        validateIgnoredQuests();
     }
 
     function updateSubsort(key: "unclaimedSubsort" | "claimedSubsort" | "ignoredSubsort" | "expiredSubsort", value: string | string[] | null): void {
@@ -166,37 +143,34 @@ export function ReorderQuestsSetting(): JSX.Element {
 
     return (
         <SettingsCard>
-            <SettingsHeader>{t("إعادة ترتيب المهام", "Reorder Quests")}</SettingsHeader>
-            <SettingsDescription>{t("رتّب المهام حسب حالتها عند تحديد خيار الترتيب Questify في صفحة المهام.", "Sort quests by status when the Questify sort option is selected on the quests page.")}</SettingsDescription>
-            <SettingsSubheader>{t("ترتيب الحالة", "Status Order")}</SettingsSubheader>
+            <SettingsHeader> Reorder Quests </SettingsHeader>
+            <SettingsDescription> Sort Quests by their status when the Questify sort option is selected on the Quests page. Hidden statuses are filtered out with any sort option. </SettingsDescription>
+            <SettingsSubheader> Status Order </SettingsSubheader>
             <SettingsRow>
-                {questOrder.map((status, index) => (
-                    <SettingsRowItem key={index}>
+                {questStatusOptions.map(({ label, value: status }) => (
+                    <SettingsRowItem key={status}>
                         <SettingsSelect
-                            label={`${positionLabels[index]}:`}
-                            options={questStatusManaOptions}
-                            value={status}
+                            label={`${label}:`}
+                            options={questPositionManaOptions}
+                            value={reorderQuests.hiddenQuestStatuses.includes(status) ? "hidden" : String(questOrder.indexOf(status))}
                             selectionMode="single"
                             disabled={disabled}
                             fullWidth={true}
-                            maxOptionsVisible={questStatusManaOptions.length}
-                            onSelectionChange={value => updateQuestOrder(index, value)}
+                            maxOptionsVisible={questPositionManaOptions.length}
+                            onSelectionChange={value => updateQuestOrder(status, value)}
                             tooltip={{
                                 position: "top",
-                                text: t(
-                                    "لا يمكن تكرار الحالة في أكثر من موضع. اختيار حالة مستخدمة في موضع آخر يُبادل الموضعين.",
-                                    "A status cannot appear in more than one position. Selecting a status already used in another position swaps the two positions."
-                                )
+                                text: "Selecting an occupied position swaps the two statuses. Hidden statuses are removed from the Quest lists."
                             }}
                         />
                     </SettingsRowItem>
                 ))}
             </SettingsRow>
-            <SettingsSubheader>{t("الترتيب الفرعي", "Sub-sort")}</SettingsSubheader>
+            <SettingsSubheader> Subsorts </SettingsSubheader>
             <SettingsRow>
                 <SettingsRowItem>
                     <SettingsSelect
-                        label={t("ترتيب غير المطالَب فرعياً:", "Unclaimed sub-sort:")}
+                        label="Unclaimed Subsort:"
                         options={unclaimedSubsortManaOptions}
                         value={reorderQuests.unclaimedSubsort}
                         selectionMode="single"
@@ -212,7 +186,7 @@ export function ReorderQuestsSetting(): JSX.Element {
                 </SettingsRowItem>
                 <SettingsRowItem>
                     <SettingsSelect
-                        label={t("ترتيب المطالَب فرعياً:", "Claimed sub-sort:")}
+                        label="Claimed Subsort:"
                         options={claimedSubsortManaOptions}
                         value={reorderQuests.claimedSubsort}
                         selectionMode="single"
@@ -230,7 +204,7 @@ export function ReorderQuestsSetting(): JSX.Element {
             <SettingsRow>
                 <SettingsRowItem>
                     <SettingsSelect
-                        label={t("ترتيب المُتجاهَل فرعياً:", "Ignored sub-sort:")}
+                        label="Ignored Subsort:"
                         options={ignoredSubsortManaOptions}
                         value={reorderQuests.ignoredSubsort}
                         selectionMode="single"
@@ -246,7 +220,7 @@ export function ReorderQuestsSetting(): JSX.Element {
                 </SettingsRowItem>
                 <SettingsRowItem>
                     <SettingsSelect
-                        label={t("ترتيب المنتهي فرعياً:", "Expired sub-sort:")}
+                        label="Expired Subsort:"
                         options={expiredSubsortManaOptions}
                         value={reorderQuests.expiredSubsort}
                         selectionMode="single"
@@ -261,32 +235,26 @@ export function ReorderQuestsSetting(): JSX.Element {
                     />
                 </SettingsRowItem>
             </SettingsRow>
-            <SettingsSubheader>{t("ذاكرة صفحة المهام", "Quest Page Memory")}</SettingsSubheader>
+            <SettingsSubheader> Quest Page Memory </SettingsSubheader>
             <SettingsSubtleSwitch
                 checked={reorderQuests.rememberQuestPageSort}
                 disabled={disabled}
-                label={t("تذكر ترتيب صفحة المهام المحدد:", "Remember selected quest page sort:")}
+                label="Remember the selected Quest page sort:"
                 onChange={checked => updateRememberSetting("rememberQuestPageSort", checked)}
                 bottomSpacing="5"
                 tooltip={{
                     position: "top",
-                    text: t(
-                        "عند التعطيل، تفتح صفحة المهام دائماً بخيار الترتيب Questify.",
-                        "When disabled, the quests page always opens with the Questify sort option."
-                    )
+                    text: "When disabled, the Quests page opens with the Questify sort option each time."
                 }}
             />
             <SettingsSubtleSwitch
                 checked={reorderQuests.rememberQuestPageFilters}
                 disabled={disabled}
-                label={t("تذكر فلاتر صفحة المهام المحددة:", "Remember selected quest page filters:")}
+                label="Remember the selected Quest page filters:"
                 onChange={checked => updateRememberSetting("rememberQuestPageFilters", checked)}
                 tooltip={{
                     position: "top",
-                    text: t(
-                        "عند التعطيل، تفتح صفحة المهام بدون فلاتر مهام أو مكافآت في كل مرة.",
-                        "When disabled, the quests page opens without any quest or reward filters each time."
-                    )
+                    text: "When disabled, the Quests page opens without task or reward filters each time."
                 }}
             />
         </SettingsCard>

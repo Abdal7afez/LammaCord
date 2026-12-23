@@ -31,7 +31,7 @@ import { conversions, ConverterAccessory, ConvertIcon } from "./ConverterAccesso
 export const settings = definePluginSettings({
     myUnits: {
         type: OptionType.SELECT,
-        description: t("الوحدات التي تستخدمها وتريد التحويل إليها. الافتراضي: النظام الإمبراطوري", "The units you use and want to convert to. Default: Imperial"),
+        description: t("الوحدات التي تستخدمها وتريد التحويل إليها. الافتراضي: النظام الإمبراطوري", "the units you use and want things converted to. defaults to imperial"),
         options: [
             {
                 default: true,
@@ -48,7 +48,7 @@ export const settings = definePluginSettings({
 
 export default definePlugin({
     name: "UnitConverter",
-    get description() { return t("يحوّل الوحدات المترية إلى الوحدات الإمبراطورية والعكس", "Converts metric units to imperial and vice versa"); },
+    description: t("الوحدات التي تستخدمها وتريد التحويل إليها. الافتراضي: النظام الإمبراطوري", "Converts metric units to Imperial units and vice versa"),
     dependencies: ["MessagePopoverAPI"],
     tags: ["Utility"],
     authors: [Devs.sadan],

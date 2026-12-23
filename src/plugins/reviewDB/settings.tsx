@@ -37,17 +37,17 @@ export const settings = definePluginSettings({
     },
     notifyReviews: {
         type: OptionType.BOOLEAN,
-        description: t("أشعرني بالتقييمات الجديدة عند تشغيل Discord", "Notify me about new reviews when Discord starts"),
+        description: t("أشعرني بالتقييمات الجديدة عند تشغيل Discord", "Notify about new reviews on startup"),
         default: true,
     },
     showWarning: {
         type: OptionType.BOOLEAN,
-        description: t("عرض تحذير لاحترام الآخرين في أعلى قائمة التقييمات", "Show a warning to respect others at the top of the reviews list"),
+        description: t("أشعرني بالتقييمات الجديدة عند تشغيل Discord", "Display warning to be respectful at the top of the reviews list"),
         default: true,
     },
     hideTimestamps: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء الطوابع الزمنية في التقييمات", "Hide timestamps in reviews"),
+        description: t("أشعرني بالتقييمات الجديدة عند تشغيل Discord", "Hide timestamps on reviews"),
         default: false,
     },
     hideBlockedUsers: {

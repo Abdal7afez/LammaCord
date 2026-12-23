@@ -7,8 +7,8 @@
 import "./styles.css";
 
 import { definePluginSettings } from "@api/Settings";
-import { BaseText } from "@components/BaseText";
 import ErrorBoundary from "@components/ErrorBoundary";
+import { Text } from "@components/Text";
 import { Devs } from "@utils/constants";
 import { getIntlMessage } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
@@ -68,7 +68,7 @@ function renderTimeout(message: Message, inline: boolean) {
 
 export default definePlugin({
     name: "ShowTimeoutDuration",
-    get description() { return t("يعرض مدة العقوبة المتبقية في اسم المستخدم", "Shows the remaining timeout duration next to the username"); },
+    description: t("طريقة عرض مدة الحظر", "Shows how much longer a user's timeout will last, either in the timeout icon tooltip or next to it"),
     tags: ["Servers", "Utility"],
     authors: [Devs.Ven, Devs.Sqaaakoi],
 
@@ -99,9 +99,9 @@ export default definePlugin({
                 {tooltipProps => (
                     <div {...tooltipProps} className="vc-std-wrapper">
                         {children}
-                        <BaseText tag="span" size="md" color="text-danger">
+                        <Text tag="span" size="md" color="text-danger">
                             {renderTimeout(message, true)} timeout remaining
-                        </BaseText>
+                        </Text>
                     </div>
                 )}
             </Tooltip>

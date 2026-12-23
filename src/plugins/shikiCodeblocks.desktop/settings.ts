@@ -26,7 +26,7 @@ import { OptionType } from "@utils/types";
 import { shiki } from "./api/shiki";
 import { themes } from "./api/themes";
 import deviconStyle from "./devicon.css?managed";
-import { DeviconSetting, HljsSetting } from "./types";
+import { DeviconSetting, HighlighterSetting } from "./types";
 
 const themeNames = Object.keys(themes) as (keyof typeof themes)[];
 
@@ -44,38 +44,44 @@ export const settings = definePluginSettings({
     },
     customTheme: {
         type: OptionType.STRING,
-        description: t("رابط لثيم vscode مخصص", "URL to a custom vscode theme"),
+        description: t("الثيمات الافتراضية", "A link to a custom vscode theme"),
         placeholder: themes.MaterialCandy,
         onChange: value => {
             shiki.setTheme(value || settings.store.theme);
         },
     },
-    tryHljs: {
+    tryDiscordHighlighter: {
         type: OptionType.SELECT,
-        description: t("استخدام مُمَيِّز Discord الافتراضي الأخف وزناً والثيم المرافق له.", "Use Discord's lighter default highlighter and its accompanying theme."),
+        displayName: "Try Discord's highlighter",
+        description: t("الثيمات الافتراضية", "Use the more lightweight default Discord highlighter and theme."),
         options: [
             {
                 label: "Never",
-                value: HljsSetting.Never,
+                value: HighlighterSetting.Never,
             },
             {
-                label: "Prefer Shiki instead of Highlight.js",
-                value: HljsSetting.Secondary,
+                label: "Prefer Shiki instead of Discord's highlighter",
+                value: HighlighterSetting.Secondary,
                 default: true,
             },
             {
-                label: "Prefer Highlight.js instead of Shiki",
-                value: HljsSetting.Primary,
+                label: "Prefer Discord's highlighter instead of Shiki",
+                value: HighlighterSetting.Primary,
             },
             {
                 label: "Always",
-                value: HljsSetting.Always,
+                value: HighlighterSetting.Always,
             },
         ],
     },
+    ignoredLanguages: {
+        type: OptionType.STRING,
+        description: t("الثيمات الافتراضية", "Comma separated list of languages to leave to Discord's default codeblocks"),
+        default: "ansi",
+    },
     useDevIcon: {
         type: OptionType.SELECT,
-        description: t("كيفية عرض أيقونات اللغة على كتل الكود", "How to display language icons on code blocks"),
+        description: t("الثيمات الافتراضية", "How to show language icons on codeblocks"),
         options: [
             {
                 label: "Disabled",

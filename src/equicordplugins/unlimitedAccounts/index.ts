@@ -23,7 +23,7 @@ import definePlugin, { OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     maxAccounts: {
-        description: t("عدد الحسابات القابلة للإضافة، أو 0 لإزالة الحد", "Number of accounts that can be added, or 0 to remove the limit"),
+        description: t("عدد الحسابات القابلة للإضافة، أو 0 لإزالة الحد", "Number of accounts that can be added, or 0 for no limit"),
         default: 0,
         type: OptionType.NUMBER,
         restartNeeded: true,
@@ -32,7 +32,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "UnlimitedAccounts",
-    get description() { return t("يزيد الحد الأقصى لعدد الحسابات التي يمكنك إضافتها.", "Increases the maximum number of accounts you can add."); },
+    description: t("عدد الحسابات القابلة للإضافة، أو 0 لإزالة الحد", "Increases the amount of accounts you can add."),
     tags: ["Utility"],
     authors: [Devs.thororen],
     settings,
@@ -58,7 +58,7 @@ export default definePlugin({
                     replace: "$1$self.getMaxAccounts()",
                 },
                 {
-                    match: /(\i.length(<|>=))5/g,
+                    match: /(\i.length(?:<|>=))5/g,
                     replace: "$1$self.getMaxAccounts()",
                 },
             ]

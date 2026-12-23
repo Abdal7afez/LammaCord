@@ -23,7 +23,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NeverPausePreviews",
-    get description() { return t("يمنع إيقاف معاينات المكالمات/PiP (مشاركة الشاشة، البث، إلخ) حتى عند فقدان التركيز", "Prevents call/PiP previews (screen share, streams, etc.) from pausing even when focus is lost"); },
+    description: t("يمنع إيقاف معاينات المكالمات/PiP (مشاركة الشاشة، البث، إلخ) حتى عند فقدان التركيز", "Prevents in-call/PiP previews (screenshare, streams, etc) from pausing even if the client loses focus"),
     tags: ["Media"],
     authors: [EquicordDevs.vappstar],
     settingsAboutComponent: () => (
@@ -40,7 +40,7 @@ export default definePlugin({
             }
         },
         {
-            find: "StreamTile",
+            find: '"StreamTile"',
             replacement: {
                 match: /\i\.\i\.isFocused\(\)/,
                 replace: "true"

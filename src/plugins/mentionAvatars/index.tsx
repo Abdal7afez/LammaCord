@@ -9,18 +9,20 @@ import "./styles.css";
 import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
+import { useUserAvatarURL } from "@plugins/editUsers/images";
 import showMeYourName from "@plugins/showMeYourName";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { User } from "@vencord/discord-types";
-import { GuildRoleStore, SelectedGuildStore, useState } from "@webpack/common";
+import { GuildRoleStore, SelectedGuildStore, UserStore, useState } from "@webpack/common";
 import { JSX } from "react";
 
 const settings = definePluginSettings({
     showAtSymbol: {
         type: OptionType.BOOLEAN,
-        description: t("عرض رمز @ عند الإشارة إلى المستخدمين", "Show the @ symbol when mentioning users"),
+        displayName: "Show @ Symbol",
+        description: t("عرض رمز @ عند الإشارة إلى المستخدمين", "Whether the the @ symbol should be displayed on user mentions"),
         default: true
     }
 });
@@ -48,38 +50,41 @@ function DefaultRoleIcon() {
 
 export default definePlugin({
     name: "MentionAvatars",
-    get description() { return t("يُضيف الأفاتار بجانب الذكر في الرسائل", "Adds avatars next to mentions in messages"); },
+    description: t("عرض رمز @ عند الإشارة إلى المستخدمين", "Shows user avatars and role icons inside mentions"),
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Ven, Devs.SerStars],
-    patches: [{
-        // HEY THOR UPDATE SHOW ME YOUR NAME IF THIS SHIT CHANGES TY :)
-        find: ".USER_MENTION)",
-        replacement: {
-            match: /children:`@\$\{(\i\?\?\i)\}`(?<=\.useName\((\i)\).+?)/,
-            replace: "children:$self.renderUsername({username:$1,user:$2,showMeYourNameMention:typeof showMeYourNameMention!=='undefined'?showMeYourNameMention:undefined})"
+    patches: [
+        {
+            // HEY THOR UPDATE SHOW ME YOUR NAME IF THIS SHIT CHANGES TY :)
+            find: ".USER_MENTION)",
+            replacement: {
+                match: /children:`@\$\{(\i\?\?\i)\}`(?<=\.useName\((\i)\).+?)/,
+                replace: "children:$self.renderUsername({username:$1,user:$2,showMeYourNameMention:typeof showMeYourNameMention!=='undefined'?showMeYourNameMention:undefined})"
+            }
+        },
+        {
+            find: ".ROLE_MENTION)",
+            replacement: {
+                match: /children:\[\i&&.{0,100}className:\i.\i,background:!1,.{0,50}?,\i(?=\])/,
+                replace: "$&,$self.renderRoleIcon(arguments[0])"
+            }
+        },
+        {
+            // show avatar in the chat input box
+            find: '"text":"locked"',
+            replacement: {
+                match: /(?<=null==\i\?`<@\$\{(\i)\}>`:)`@\$\{(\i)\}`/,
+                replace: "$self.renderInputMention({username:$2,userId:$1})"
+            }
         }
-    },
-    {
-        find: ".ROLE_MENTION)",
-        replacement: {
-            match: /children:\[\i&&.{0,100}className:\i.\i,background:!1,.{0,50}?,\i(?=\])/,
-            replace: "$&,$self.renderRoleIcon(arguments[0])"
-        }
-    },
-    {
-        // show avatar in the chat input box
-        find: '"text":"locked"',
-        replacement: {
-            match: /(?<=,(\i)\).{0,55})`@\$\{(\i)\}`/,
-            replace: "$self.renderInputMention($2,$1)"
-        }
-    }],
+    ],
 
     settings,
 
     renderUsername: ErrorBoundary.wrap(({ user, username, showMeYourNameMention }: { user: User, username: string, showMeYourNameMention: JSX.Element | null | undefined; }) => {
         const [isHovering, setIsHovering] = useState(false);
 
+        const avatarUrl = useUserAvatarURL(user, SelectedGuildStore.getGuildId(), 16, isHovering);
         const nameContent = isPluginEnabled(showMeYourName.name) && showMeYourNameMention
             ? showMeYourNameMention : <>{getUsernameString(username)}</>;
 
@@ -91,7 +96,7 @@ export default definePlugin({
             >
                 {user && (
                     <img
-                        src={user.getAvatarURL(SelectedGuildStore.getGuildId(), 16, isHovering)}
+                        src={avatarUrl}
                         className="vc-mentionAvatars-icon"
                         style={{ borderRadius: "50%" }}
                     />
@@ -101,7 +106,8 @@ export default definePlugin({
         );
     }, { noop: true }),
 
-    renderInputMention(username: string, user: User) {
+    renderInputMention: ErrorBoundary.wrap(({ username, userId }: { username: string; userId: string; }) => {
+        const user = UserStore.getUser(userId);
         if (!user) return getUsernameString(username);
         return (
             <>
@@ -113,7 +119,7 @@ export default definePlugin({
                 {getUsernameString(username)}
             </>
         );
-    },
+    }, { noop: true }),
 
     renderRoleIcon: ErrorBoundary.wrap(({ roleId, guildId }: { roleId: string, guildId: string; }) => {
         // Discord uses Role Mentions for uncached users because .... idk

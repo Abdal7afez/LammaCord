@@ -66,6 +66,7 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }: { m
             id="vc-hidemessages"
             label="Hide"
             icon={EyeIcon}
+            leadingAccessory={{ type: "icon", icon: EyeIcon }}
             action={() => hideMessage(message.id, message.channel_id)}
         />
     ));
@@ -85,6 +86,7 @@ const userCtxPatch: NavContextMenuPatchCallback = (children, { channel }: UserCo
             id="vc-hidemessages-dm"
             label={hidden ? "Unhide DM" : "Hide DM"}
             icon={EyeIcon}
+            leadingAccessory={{ type: "icon", icon: EyeIcon }}
             action={() => toggleDm(channel.id)}
         />
     ));
@@ -100,7 +102,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "HideMessages",
-    get description() { return t("إخفاء الرسائل والرسائل الخاصة مؤقتاً حتى إعادة التشغيل.", "Temporarily hide messages and DMs until you restart."); },
+    description: t("إخفاء الرسائل والرسائل الخاصة مؤقتاً حتى إعادة التشغيل.", "Temporarily hide messages and DMs until you restart."),
     dependencies: ["MessagePopoverAPI"],
     tags: ["Chat", "Utility"],
     authors: [EquicordDevs.yash],

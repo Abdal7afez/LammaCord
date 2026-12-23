@@ -18,38 +18,86 @@ import type { JSX } from "react";
 
 import { disguiseHomeButton, QuestButton, showQuestButton } from "./components/questButton";
 import { QuestTileContextMenu } from "./components/questTileContextMenu";
-import { getQuestifySettings } from "./settings/access";
+import { getCurrentUserId, getQuestifySettings } from "./settings/access";
+import { disposeQuestAutomation, initializeQuestAutomation, processAutomaticQuests } from "./settings/automation";
 import { resetQuestsToResume, startAutoFetchingQuests, stopAutoFetchingQuests } from "./settings/fetching";
 import { validateIgnoredQuests } from "./settings/ignoredQuests";
+import { showPendingQuestifyNotice } from "./settings/notices";
 import { rerenderQuests, useQuestRerender } from "./settings/rerender";
 import { disposeRestartTracking, initializeRestartTracking, promptToRestartIfDirty, setRestartDirty } from "./settings/restartTracking";
 import { settings } from "./settings/store";
 import { getSettingsModalOpen, initialQuestDataFetched, setInitialQuestDataFetched, setSettingsModalOpen } from "./state";
 import managedStyle from "./styles.css?managed";
-import { canAutoCompleteQuest, getActiveAutoCompletes, getQuestAutoCompleteProgress, getQuestButtonProps, getQuestPanelSubtitleText, hasEnabledAutoCompleteQuestTypes, processQuestForAutoComplete, resumeInterruptedAutoCompletes, setHeartbeatStackTracePatchSucceeded, setVideoProgressStackTracePatchSucceeded, stopAllAutoCompletes, stopAutoCompletesForRunningGames, stopQuestAutoComplete } from "./utils/completion";
+import { canAutoCompleteQuest, getActiveAutoCompletes, getQuestAutoCompleteProgress, getQuestButtonProps, getQuestPanelSubtitleText, getQuestProcessingBatches, hasEnabledAutoCompleteQuestTypes, processQuestForAutoComplete, resumeInterruptedAutoCompletes, setHeartbeatStackTracePatchSucceeded, setVideoProgressStackTracePatchSucceeded, stopAllAutoCompletes, stopAutoCompletesForRunningGames, stopQuestAutoComplete } from "./utils/completion";
 import { canOpenDevToolsWindow, fetchAndDispatchQuests, openDevToolsWindow, snakeToCamel } from "./utils/fetching";
-import { normalizeQuestName } from "./utils/filtering";
+import { hasQuestOptimisticProgress, normalizeQuestName } from "./utils/filtering";
 import { notifyQuestCompletion, QL } from "./utils/logging";
-import { getQuestPanelOverride, getQuestPanelPercentComplete, shouldForceQuestPanelVisible } from "./utils/questState";
-import { getLastFilterChoices, getLastSortChoice, getQuestTileClasses, getQuestTileStyle, setLastFilterChoices, setLastSortChoice, shouldPreloadQuestAssets, sortQuests } from "./utils/questTiles";
-import { formatLowerBadge, QUEST_PAGE } from "./utils/ui";
+import { getQuestEmbedProgress, getQuestPanelOverride, getQuestPanelPercentComplete, shouldForceQuestPanelVisible, shouldRestoreExpiredQuest } from "./utils/questState";
+import { appendHiddenQuestStatuses, getLastSortChoice, getQuestClaimDeadlineText, getQuestFilterMenuProps, getQuestTileClasses, getQuestTileStyle, questifyFilterGroup, resolveFilterChoices, setLastFilterChoices, setLastSortChoice, shouldPreloadQuestAssets, sortQuests, useQuestHomeVisibility } from "./utils/questTiles";
+import { QUEST_PAGE } from "./utils/ui";
 
-let isSwitchingAccount = false;
+let isPluginStarted = false;
+let activeAccountUserId: string | null = null;
+let accountSessionGeneration = 0;
 let didAttemptAutoCompleteResume = false;
 const notifiedCompletedQuests = new Set<string>();
+const optimisticProgressQuests = new Set<string>();
 export const enabledOnStartup = PlainSettings.plugins.Questify?.enabled;
+
+function syncOptimisticProgressQuest(questId: string | undefined): boolean {
+    if (!questId) {
+        return false;
+    }
+
+    const quest = QuestStore.getQuest(questId);
+    const hasOptimisticProgress = Boolean(quest?.userStatus) && hasQuestOptimisticProgress(quest!);
+    const hadOptimisticProgress = optimisticProgressQuests.has(questId);
+
+    if (hasOptimisticProgress === hadOptimisticProgress) {
+        return false;
+    }
+
+    if (hasOptimisticProgress) {
+        optimisticProgressQuests.add(questId);
+    } else {
+        optimisticProgressQuests.delete(questId);
+    }
+
+    return true;
+}
+
+export function createQuestEnrollmentGuard(): () => boolean {
+    const userId = getCurrentUserId();
+    const generation = accountSessionGeneration;
+
+    return () => userId !== null && getCurrentUserId() === userId && accountSessionGeneration === generation;
+}
 
 function setOnQuestsPage(force?: boolean): void {
     getQuestifySettings().isOnQuestsPage = force ?? (window.location.pathname === QUEST_PAGE);
 }
 
 function startPerAccountTasks(source: string): void {
+    const userId = getCurrentUserId();
+
+    if (!isPluginStarted || getQuestifySettings().disableQuestsEverything || !userId || activeAccountUserId === userId) {
+        return;
+    }
+
+    if (activeAccountUserId) {
+        accountSessionGeneration++;
+        stopPerAccountTasks("ACCOUNT_CHANGE");
+    }
+
+    setInitialQuestDataFetched(false);
+    didAttemptAutoCompleteResume = false;
     const startedAt = Date.now();
 
     setOnQuestsPage();
+    initializeQuestAutomation();
     startAutoFetchingQuests();
-    resumeAutoCompletesIfReady();
     fetchAndDispatchQuests();
+    activeAccountUserId = userId;
 
     QL.info(`START_TASKS-${source.toUpperCase()}`, { startedAt });
 }
@@ -58,9 +106,12 @@ function stopPerAccountTasks(source: string, preserveResume: boolean = true): vo
     const stoppedAt = Date.now();
 
     setOnQuestsPage();
+    disposeQuestAutomation();
     stopAutoFetchingQuests();
     notifiedCompletedQuests.clear();
-    stopAllAutoCompletes({ manual: false, preserveResume, terminalHeartbeat: true });
+    optimisticProgressQuests.clear();
+    stopAllAutoCompletes({ manual: false, preserveResume, terminalHeartbeat: true, userId: activeAccountUserId });
+    activeAccountUserId = null;
 
     QL.info(`STOP_TASKS-${source.toUpperCase()}`, { stoppedAt });
 }
@@ -76,7 +127,7 @@ function resumeAutoCompletesIfReady(): void {
 
 const Button = findComponentByCodeLazy("BUTTON_LOADING_STARTED_LABEL)),");
 
-function enrolledIncompleteButton(args: { quest: Quest, size: string; }): JSX.Element | null {
+function renderEnrolledIncompleteButton(args: { quest: Quest, size: string; }): JSX.Element | null {
     const props = getQuestButtonProps({ quest: args.quest });
 
     if (!props) {
@@ -96,9 +147,13 @@ function enrolledIncompleteButton(args: { quest: Quest, size: string; }): JSX.El
     );
 }
 
+function renderOrbsBalance(balance: String): JSX.Element {
+    return (<span style={{ fontSize: "90%" }}>{balance}</span>);
+}
+
 export default definePlugin({
     name: "Questify",
-    get description() { return t("يُحسّن ميزات المهام، يُزيل المزعجات، أو يُخفي المهام كلياً.", "Enhances quest features, removes annoyances, or hides quests entirely."); },
+    description: t("يُحسّن ميزات المهام، يُزيل المزعجات، أو يُخفي المهام كلياً.", "Enhance specific Quest features, disable annoyances, or completely remove Quests."),
     tags: ["Appearance", "Customisation", "Privacy", "Utility"],
     authors: [EquicordDevs.Etorix],
     dependencies: ["AudioPlayerAPI", "ServerListAPI"],
@@ -106,16 +161,20 @@ export default definePlugin({
     managedStyle,
     settings,
 
+    appendHiddenQuestStatuses,
     canOpenDevToolsWindow,
     canAutoCompleteQuest,
+    createQuestEnrollmentGuard,
     disguiseHomeButton,
-    enrolledIncompleteButton,
-    formatLowerBadge,
+    renderEnrolledIncompleteButton,
     getActiveAutoCompletes,
-    getLastFilterChoices,
+    getQuestProcessingBatches,
     getLastSortChoice,
     getQuestAutoCompleteProgress,
+    getQuestEmbedProgress,
     getQuestButtonProps,
+    getQuestClaimDeadlineText,
+    getQuestFilterMenuProps,
     getQuestPanelOverride,
     getQuestPanelPercentComplete,
     getQuestPanelSubtitleText,
@@ -126,16 +185,21 @@ export default definePlugin({
     normalizeQuestName,
     openDevToolsWindow,
     processQuestForAutoComplete,
+    questifyFilterGroup,
     rerenderQuests,
+    resolveFilterChoices,
     setHeartbeatStackTracePatchSucceeded,
     setLastFilterChoices,
     setLastSortChoice,
     setVideoProgressStackTracePatchSucceeded,
     shouldForceQuestPanelVisible,
     shouldPreloadQuestAssets,
+    shouldRestoreExpiredQuest,
     sortQuests,
     stopQuestAutoComplete,
+    useQuestHomeVisibility,
     useQuestRerender,
+    renderOrbsBalance,
 
     patches: [
         {
@@ -145,14 +209,6 @@ export default definePlugin({
             replacement: {
                 match: /\.focus\(\)/g,
                 replace: ".focus({preventScroll:$self.getSettingsModalOpen()?!0:undefined})"
-            }
-        },
-        {
-            // Exports the guildless server list item component used by the Quest button.
-            find: '="DOWNLOAD_APPS";function',
-            replacement: {
-                match: /(?=\i:\(\)=>\i.{0,30000}?asContainer:!\i.{0,50};let (\i)=\i.forwardRef\(function)/,
-                replace: "GuildlessServerListItemComponent:()=>$1,"
             }
         },
         {
@@ -170,7 +226,7 @@ export default definePlugin({
             find: '("ActivityStatus"),',
             predicate: () => getQuestifySettings().disableQuestsEverything || getQuestifySettings().disableMembersListPromo,
             replacement: {
-                match: /(,hasQuest:)(?=\i=!1)/,
+                match: /,hasQuest:(?=\i=!1)/,
                 replace: ",questifyInvalid1:"
             }
         },
@@ -186,55 +242,34 @@ export default definePlugin({
             ]
         },
         {
-            // Hides Quests tab in the Discovery page.
-            find: "GLOBAL_DISCOVERY_SIDEBAR},",
-            predicate: () => getQuestifySettings().disableQuestsEverything || getQuestifySettings().disableRelocationNotices,
-            replacement: [
-                {
-                    match: /(GLOBAL_DISCOVERY_TABS).map/,
-                    replace: '$1.filter(tab=>tab!=="quests").map'
-                }
-            ]
-        },
-        {
             // Hides Quests tab in the DMs tab list.
-            find: ".QUEST_HOME):",
+            find: '.QUEST_HOME)},"quests")',
             predicate: () => getQuestifySettings().disableQuestsEverything,
             replacement: [
                 {
-                    match: /(?<="family-center"\):null,)/,
+                    match: /(?<="family-center"\)(?:&&undefined)?:null,)/,
                     replace: "null&&"
                 }
             ]
         },
         {
-            // Hides the sponsored banner on the Quests page.
-            find: "QUEST_HOME)},[]),",
-            predicate: () => !getQuestifySettings().disableQuestsEverything && getQuestifySettings().disableSponsoredBanner,
-            replacement: {
-                match: /(?<=,{questHomeHero:(\i),isLoading:(\i)}=.{0,300}?ORBS_BALANCE_MENU}\)},\[\]\);)/,
-                replace: "$1=null;$2=false;"
-            }
-        },
-        {
             // Hides the Quest & Orbs badges on user profiles.
-            find: ".MODAL]:26",
+            find: ".VIDEO_TILE_BACKGROUND]:12",
             group: true,
             predicate: () => !getQuestifySettings().disableQuestsEverything && getQuestifySettings().disableOrbsAndQuestsBadges,
             replacement: [
                 {
-                    match: /(badges:\i)/,
+                    match: /(,{badges:\i)(?=,overflowCount:\i,displayProfile:\i)/,
                     replace: '$1.filter(badge=>!["quest_completed","orb_profile_badge"].includes(badge.id))',
                 }
             ]
         },
         {
             // Overrides the account panel Quest popup and progress display.
-            find: "QUESTS_BAR,questId",
-            predicate: () => getQuestifySettings().disableAccountPanelPromo || !getQuestifySettings().disableAccountPanelQuestProgress,
+            find: "collapsed-with-rewards\":\"collapsed-without-rewards",
             replacement: {
-                match: /(?<=function\(\){)(let (\i)=\(0,\i.\i\)\(\);)/,
-                replace: "void $self.useQuestRerender();$1$2=$self.getQuestPanelOverride($2);"
+                match: /(?<=function\(\)\{)(let (\i)=\(0,\i\.\i\)\(\),\i=\(0,\i\.\i\)\(.{0,55}?\);)(?=switch\(\2\.type\)\{case (\i\.\i\.QUEST):)/,
+                replace: "void $self.useQuestRerender();$1$2=$self.getQuestPanelOverride($2,$3);if(null==$2)return null;"
             }
         },
         {
@@ -250,7 +285,7 @@ export default definePlugin({
                 },
                 {
                     // QUESTS_FETCH_QUEST_TO_DELIVER_BEGIN
-                    match: /(?=let \i=Date.now\(\);\i.recordQuestRequestAttempt.{0,50}QUESTS_FETCH_QUEST_TO_DELIVER_BEGIN)/,
+                    match: /(?=let [^;]+\.recordQuestRequestAttempt\()/,
                     replace: "return;"
                 }
             ]
@@ -260,7 +295,7 @@ export default definePlugin({
             find: ",{progressTextAnimation:",
             predicate: () => !getQuestifySettings().disableQuestsEverything,
             replacement: {
-                match: /(let{percentComplete:.{0,115}?children:\i,useAltStyle:\i=!1}=)(\i)/,
+                match: /(let{percentComplete:[^}]+}=)(\i)/,
                 replace: "const questifyProgress=$self.getQuestPanelPercentComplete({...$2,quest:$2.children?.props?.quest});$1Object.assign({},$2,questifyProgress??{})"
             }
         },
@@ -274,7 +309,7 @@ export default definePlugin({
             }
         },
         {
-            // Formats the Orbs balance on the Quests page with locale string formatting.
+            // Formats the Orbs balance in the default balance counter on the Quests page with locale string formatting.
             find: '("BalanceCounter")',
             predicate: () => !getQuestifySettings().disableQuestsEverything,
             replacement: [
@@ -283,8 +318,39 @@ export default definePlugin({
                     replace: "$1+($2>=1e6?0.8:$2>=1e3?0.4:0)"
                 },
                 {
-                    match: /(?<=children:\i.to\(\i=>`\${\i)(.toFixed\(0\))/,
+                    match: /(?<=children:\i.to\(\i=>`\${\i).toFixed\(0\)/,
                     replace: ".toLocaleString(undefined,{maximumFractionDigits:0})"
+                }
+            ]
+        },
+        {
+            // Formats the Orbs balance in the balance popout on the Quests page with locale string formatting.
+            find: 'location:"BalanceWidgetMenu"',
+            predicate: () => !getQuestifySettings().disableQuestsEverything,
+            replacement: [
+                {
+                    match: /(?<=children:)(\i\?\?0)/,
+                    replace: "$self.renderOrbsBalance(($1).toLocaleString(undefined,{maximumFractionDigits:0}))"
+                }
+            ]
+        },
+        {
+            // Guards enrollment results across account changes and exposes native errors.
+            find: 'type:"QUESTS_ENROLL_BEGIN",',
+            group: true,
+            predicate: () => !getQuestifySettings().disableQuestsEverything,
+            replacement: [
+                {
+                    match: /\i\.\i\.dispatch\(\{type:"QUESTS_ENROLL_BEGIN",questId:\i\}\);/,
+                    replace: "const questifyEnrollmentIsCurrent=$self.createQuestEnrollmentGuard();$&"
+                },
+                {
+                    match: /(?=return \i\.\i\.dispatch\(\{type:"QUESTS_ENROLL_SUCCESS",)/,
+                    replace: 'if(!questifyEnrollmentIsCurrent())return{type:"cancelled"};'
+                },
+                {
+                    match: /catch\{(return \i\.\i\.dispatch\(\{type:"QUESTS_ENROLL_FAILURE",questId:\i\}\),\{type:"unknown_error")/,
+                    replace: 'catch(error){if(!questifyEnrollmentIsCurrent())return{type:"cancelled"};$1,error'
                 }
             ]
         },
@@ -305,29 +371,65 @@ export default definePlugin({
             ]
         },
         {
-            find: "QUEST_HOME)},[]),",
+            // Prevents video quests from pausing on lost focus or visibility.
+            find: "trackQuestVideoFocusChange:",
+            predicate: () => !getQuestifySettings().disableQuestsEverything && getQuestifySettings().preventVideoQuestsPausing,
+            replacement: {
+                match: /(?<=pauseOnLostVisibility:)!\i/,
+                replace: "false",
+            }
+        },
+        {
+            find: "removeExpiredQuests:!0",
             group: true,
             predicate: () => !getQuestifySettings().disableQuestsEverything,
             replacement: [
                 {
+                    match: /(?<=,{questHomeHero:(\i),isLoading:(\i),confirmedEmpty:(\i)}=.{0,300}?ORBS_BALANCE_MENU}\)},\[\]\);)/,
+                    replace: "const questifyVisibility=$self.useQuestHomeVisibility($1,$2,$3);({questHomeHero:$1,isLoading:$2,confirmedEmpty:$3}=questifyVisibility);"
+                },
+                {
+                    match: /(?<=banner:\i===\i.\i.ALL&&!\i&&)/,
+                    replace: "!questifyVisibility.hideBanner&&"
+                },
+                {
+                    // Share the temporary checkbox with the All Quests list.
+                    match: /(?=,GridComponent:\i\?)/,
+                    replace: ",questifyVisibility"
+                },
+                {
+                    // Render the Questify group through Discord's checkbox list.
+                    match: /(\i)(\.map\(\(\i,\i\)=>\{let \i=\i\.options\.map\((\i)=>\(\{label:)/,
+                    replace: "[...$1,$self.questifyFilterGroup]$2$3.label??"
+                },
+                {
+                    match: /(?<=,)\{onChange:(\i),selectedFilters:(\i)\}/,
+                    replace: "$self.getQuestFilterMenuProps($2,$1,questifyVisibility)"
+                },
+                {
+                    // Clear the temporary checkbox when the empty-state Clear Filters button is clicked, without clearing it during hero scrollToQuest.
+                    match: /(?<=,onClearFilters:)(\i)(?=\}\))/,
+                    replace: "()=>{questifyVisibility.setShowHiddenQuests(false);$1();}"
+                },
+                {
                     // Subscribes the Quest page sort/filter state to Questify rerenders.
-                    match: /(let \i,\i,\i,\i,\i=\i\.useRef\(null\),)/,
-                    replace: "$1questRerenderTrigger=$self.useQuestRerender(),"
+                    match: /\{(GridComponent:\i=\i,ref:\i,\.\.\.\i\}=\i,\i=\i\.useRef\(null\),)/,
+                    replace: "{questifyVisibility,$1questRerenderTrigger=$self.useQuestRerender(),"
                 },
                 {
                     // Set the initial sort method.
-                    match: /(\i.\i.SUGGESTED)/,
+                    match: /(?<=\?\?)(\i\.\i\.SUGGESTED)/,
                     replace: "$self.getLastSortChoice()??$1"
                 },
                 {
-                    // Set the initial filters and update the filters and sort method when they change.
-                    match: /(get\(\i\)\)\?\?)(\i,\[)(\i)(\]\),\i=\i.useCallback\((\i)=>{)(.{0,60}?useCallback\((\i)=>{)/,
-                    replace: "$1$self.getLastFilterChoices()??$2$3,questRerenderTrigger$4$self.setLastSortChoice($5);$6$self.setLastFilterChoices($7);$self.rerenderQuests();"
+                    // Stabilize selected filters across URL and remembered sources and update sort/filter memory when they change.
+                    match: /(useMemo\(\(\)=>)(.{0,180}?get\(\i\)\))\?\?(\i),\[(\i)\]\),(\i=\i\.useCallback\((\i)=>{)(.{0,60}?useCallback\((\i)=>{)/,
+                    replace: "$1$self.resolveFilterChoices($2,$3),[$4,questRerenderTrigger]),$5$self.setLastSortChoice($6);$7$self.setLastFilterChoices($8);$self.rerenderQuests();"
                 },
                 {
                     // Update the last used sort and filter choices when the toggle setting for either is changed.
-                    match: /(?<=ALL,\i.useMemo\(\(\)=>\()({sortMethod:(\i),filters:(\i))/,
-                    replace: "$self.setLastSortChoice($2),$self.setLastFilterChoices($3),$1"
+                    match: /\{(sortMethod:(\i),filters:(\i),removeExpiredQuests:!0\}\),\[\2,\3)/,
+                    replace: "$self.setLastSortChoice($2),$self.setLastFilterChoices($3),{showHiddenQuests:questifyVisibility.showHiddenQuests,$1,questifyVisibility.showHiddenQuests"
                 }
             ]
         },
@@ -338,90 +440,112 @@ export default definePlugin({
             replacement: [
                 {
                     // Overwrite button props for UNENROLLED Quests.
-                    match: /(?<=onClick:(\(\)=>{.[^}]+}),text:(\i),icon:\i,fullWidth:!0)/,
+                    match: /(?<=,text:\i,icon:\i,iconPosition:\i,fullWidth:!0)(?=,"aria-disabled":\i\|\|void 0)/,
                     replace: ",...($self.getQuestButtonProps(arguments[0])??{})"
                 },
                 {
                     // Overwrite button props for ENROLLED/INCOMPLETE Quests.
-                    match: /(?<=let{quest:\i,taskType:\i,surface:\i.{0,150}?size:\i}=\i;return)(.{0,300}?,size:\i,surface:\i,analyticsCtxQuestContent:\i,analyticsCtxSourceQuestContent:\i}\))/,
-                    replace: " $self.enrolledIncompleteButton(arguments[0])||($1)"
+                    match: /(case \i\.\i\.(?:ENROLLED|INCOMPLETE):return)(?=\(0,\i\.jsx\)\(\i,\{quest:(\i),taskType:\i(?:\.type)?,size:(\i),)/g,
+                    replace: "$1 $self.renderEnrolledIncompleteButton({quest:$2,size:$3})||"
                 }
             ]
         },
         {
             // Overwrite button props for Quest bar.
-            find: "QUESTS_BAR,questId",
+            find: "collapsed-with-rewards\":\"collapsed-without-rewards",
             predicate: () => !getQuestifySettings().disableQuestsEverything && hasEnabledAutoCompleteQuestTypes(),
             replacement: {
                 match: /(?<=SELECT&&!\i&&!\i,(\i)=null;)(return )(\i\?\i=\(0,\i.\i\)\(\i,{quest:(\i))/,
-                replace: "const questifyButton=$self.enrolledIncompleteButton({quest:$4,size:\"sm\"});$2questifyButton?$1=questifyButton:$3"
+                replace: "const questifyButton=$self.renderEnrolledIncompleteButton({quest:$4,size:\"sm\"});$2questifyButton?$1=questifyButton:$3"
             }
         },
         {
             // Keeps Questify completion progress visible when Discord marks the native Quest bar dismissed.
-            find: "prevIsQuestAccepted:",
+            find: "handleGameSheetOpened:",
             predicate: () => !getQuestifySettings().disableQuestsEverything && !getQuestifySettings().disableAccountPanelQuestProgress,
             replacement: {
-                match: /(?<=isLoading:\i}=\(0,\i.\i\)\(\),\i=\i\.useContext\(\i\.\i\)\|\|\i&&)(\i)/,
+                match: /(?<=isLoading:\i}=\(0,\i\.\i\)\(\),\i=\i\.useContext\(\i\.\i\),\i=\i\|\|\i&&)(\i)/,
                 replace: "($1||$self.shouldForceQuestPanelVisible(arguments[0].quest))"
             }
         },
         {
-            find: "return`quest-tile-",
+            find: "questNameHeadingId",
             group: true,
             predicate: () => !getQuestifySettings().disableQuestsEverything,
             replacement: [
                 {
-                    // Alias the selected platform dropdown state before exposing CTA buttons.
-                    match: /(?<=var \i;)(?=let \i,\i,{quest:\i,questContent:)/,
-                    replace: "let questifySelectedPlatformDropdownVisible;"
+                    // Prefer the auto-complete CTA over the console platform selector.
+                    match: /(\i===\i\.\i\.ENROLLED&&)(?=\(0,\i\.\i\)\((\i)\))/,
+                    replace: "$1!$self.canAutoCompleteQuest($2)&&"
                 },
                 {
-                    // Prevent the platform selector if the Quest is auto-completable.
-                    match: /(?<=ACCEPTED,\i=)(?=\i&&)/,
-                    replace: "!$self.canAutoCompleteQuest(arguments[0].quest)&&"
+                    // Prefer the auto-complete CTA over the desktop-only external-link row.
+                    match: /(\(\i===\i\.\i\.ENROLLED\|\|\i===\i\.\i\.INCOMPLETE\)&&)(?=\(0,\i\.\i\)\((\i)\))/,
+                    replace: "$1!$self.canAutoCompleteQuest($2)&&"
                 },
                 {
-                    // Prevent the platform selector if the Quest is auto-completable.
-                    match: /(?<=SELECT,\i=)(?=\i&&)/,
-                    replace: "questifySelectedPlatformDropdownVisible=!$self.canAutoCompleteQuest(arguments[0].quest)&&"
+                    // Let completed/claimed Quests with CTAs use the generalized CTA row.
+                    match: /(\(\i===\i\.\i\.COMPLETED\|\|\i===\i\.\i\.CLAIMED\)&&)(?=\(0,\i\.\i\)\((\i)\))/,
+                    replace: "$1!$2.config.ctaConfig&&"
                 },
                 {
-                    // Always expose the CTA button when available instead of only for videos and activities,
-                    // unless the selected platform dropdown is already taking the secondary slot.
-                    match: /(?<=wrap:!1,children:\[)(\i&&[^?]+)/,
-                    replace: "((!!arguments[0].quest.config.ctaConfig&&!questifySelectedPlatformDropdownVisible)||($1))"
-                },
-                {
-                    // Let completed/claimed expired Quests with CTAs use the CTA-aware completed branch.
-                    match: /(return\()(?=\i.enabled&&\i===\i\.\i\.EXPIRED_CLAIMABLE&&\i\.\i\.has\(\i\))/,
-                    replace: "$1!arguments[0].quest.config.ctaConfig&&"
-                },
-                {
-                    // Let completed/claimed expired Quests with CTAs use the CTA-aware completed branch.
-                    match: /(?<=\):\i\?\i=)(\i)(?=\?\(0,\i\.jsx\)\(\i,\{quest:\i,sourceQuestContent:\i,onClick:\i,text:\i\}\):)/,
-                    replace: "(arguments[0].quest.config.ctaConfig||$1)"
-                },
-                {
-                    // Force the CTA-aware complete branch.
-                    match: /(?<=analyticsCtxQuestContentRowIndex:\i}\)}\):\i&&\i)(.{0,200}?fullWidth:!0}\)}\):)(\i.enabled.{0,50}?CLAIMED\)&&\i.\i.has\(\i\))(\?\i=)(\i)/,
-                    replace: "&&false$1((arguments[0].quest.config.ctaConfig&&arguments[0].quest.userStatus?.completedAt)||($2))$3(true||$4)"
+                    // Always expose the external CTA when the Quest has one configured.
+                    match: /(?<=wrap:!1,children:\[)(\i)(?=&&\(0,\i\.jsx\)\(\i,\{quest:(\i))/,
+                    replace: "($2.config.ctaConfig||$1)"
                 }
             ]
         },
         {
-            find: "return`quest-tile-",
+            find: ".GameProfileSources.QuestEmbed,",
+            group: true,
+            predicate: () => !getQuestifySettings().disableQuestsEverything,
+            replacement: [
+                {
+                    // Subscribes each Quest message embed to Questify's manual rerender trigger.
+                    match: /(?<=function \i\(\i\){)(?=let\{quest:\i,location:\i,questContentPosition:\i,sourceQuestContent:)/,
+                    replace: "void $self.useQuestRerender();"
+                },
+                {
+                    // Overrides the progress tracking for Quest embeds.
+                    match: /(?<=\{completedRatio:\i,completedRatioDisplay:\i\}=)(\(0,\i\.\i\)\((\i)\))/,
+                    replace: "Object.assign({},$1,$self.getQuestEmbedProgress($2)??{})"
+                },
+                {
+                    // Adds Questify tile classes and inline CSS variables.
+                    match: /(?<=className:)(\i\(\)\(\i.\i,\i.\i\)(?=,onMouseEnter:\i))/,
+                    replace: "$self.getQuestTileClasses($1,arguments[0].quest),style:$self.getQuestTileStyle(arguments[0].quest)"
+                }
+            ]
+        },
+        {
+            // Show the reward claim deadline on completed, unclaimed Quest Home cards.
+            find: "questNameHeadingId",
+            group: true,
+            predicate: () => !getQuestifySettings().disableQuestsEverything,
+            replacement: [
+                {
+                    match: /(?=let{quest:\i,isHovering)/,
+                    replace: "let questifyClaimDeadline=$self.getQuestClaimDeadlineText(arguments[0].quest);"
+                },
+                {
+                    match: /(?<=gamePublisher}\)\]}\),)(\i)(.{0,80}?children:)(?=\i\.intl\.format\(\i\.\i#{intl::QUESTS_TILE_BANNER_ENDS_DATE})/,
+                    replace: "($1&&questifyClaimDeadline==null)$2questifyClaimDeadline??"
+                }
+            ]
+        },
+        {
+            find: "questNameHeadingId",
             group: true,
             predicate: () => !getQuestifySettings().disableQuestsEverything,
             replacement: [
                 {
                     // Subscribes each Quest tile to Questify's manual rerender trigger.
-                    match: /(?=return\(0,\i\.\i\)\("article",\{id:)/,
+                    match: /(?=return\(0,\i\.\i\)\(\i\.\i\.Provider,\{value:)/,
                     replace: "void $self.useQuestRerender();"
                 },
                 {
                     // Adds Questify tile classes and inline CSS variables.
-                    match: /(?<=className:)(\i\(\)\(\i\.\i,\i\))(?=,onMouseEnter)/,
+                    match: /(?<=className:)(\i\(\)\(\i\.\i,\i,.{1,40}?\))(?=,onMouseEnter)/,
                     replace: "$self.getQuestTileClasses($1,arguments[0].quest),style:$self.getQuestTileStyle(arguments[0].quest)"
                 },
                 {
@@ -443,7 +567,7 @@ export default definePlugin({
         },
         {
             // Adds the Questify sort option to Discord's Quest sort enum.
-            find: "SUGGESTED=\"suggested\",",
+            find: "EXPIRING_SOON=\"expiring_soon\"",
             predicate: () => !getQuestifySettings().disableQuestsEverything,
             replacement: {
                 match: /(?<=\(\((\i)=\{\}\))(?=\.SUGGESTED="suggested",)/,
@@ -465,29 +589,39 @@ export default definePlugin({
             predicate: () => !getQuestifySettings().disableQuestsEverything,
             replacement: [
                 {
-                    // Runs Questify sorting in the hook-safe Quest list path and tracks manual rerenders.
+                    // Applies Questify filtering and sorting before Discord's Quest list hooks.
                     match: /,(\i)=new Map\((\i)\.map/,
-                    replace: ";const questRerenderTrigger=$self.useQuestRerender();const questifySorted=$self.sortQuests($2,arguments[1]?.sortMethod!==\"questify\");let $1=new Map($2.map"
+                    replace: ";const questRerenderTrigger=$self.useQuestRerender();const questifySorted=$self.sortQuests($2,arguments[1]??{});const questifyListChanged=questifySorted!==$2;$2=questifySorted;let $1=new Map($2.map"
                 },
                 {
-                    // Replaces Discord's filtered Quest list with Questify's order only when selected.
-                    match: /(?=if\(0===(\i)\.length\)return\[\];if\(\i\.current\.length>0)/,
-                    replace: "if(arguments[1]?.sortMethod===\"questify\"){$1=questifySorted;};"
+                    // Restore expired Quests hidden by the Expired status filter when Show Hidden Quests is checked.
+                    match: /(\i)\.removeExpiredQuests&&.{0,60}?\((\i)\.userStatus\)/,
+                    replace: "$&&&!($1.showHiddenQuests&&$self.shouldRestoreExpiredQuest($2))"
                 },
                 {
-                    // Bypasses Discord's memo cache while the Questify sort is active.
-                    match: /(if\(\i\.current\.length>0&&\i\.current===\i\.length&&\i\.current===\i\.sortMethod&&\i\.current===\i\.filters)(\)return \i\.current;)/,
-                    replace: "$1&&arguments[1]?.sortMethod!==\"questify\"$2"
+                    // Keep restored status groups below the selected sort's visible results.
+                    match: /(?<=return\{quests:)(\i)(?=,excludedQuests:\i,isFetchingCurrentQuests:)/,
+                    replace: "arguments[1]?.showHiddenQuests?$self.appendHiddenQuestStatuses($1):$1"
+                },
+                {
+                    // Bypasses Discord's memo cache when Questify changes the list.
+                    match: /(?<=if\()(?=\i\.current\.length>0&&\i\.current===)/,
+                    replace: "!questifyListChanged&&"
+                },
+                {
+                    // Bypasses the claimed Quest cache when Questify changes the list.
+                    match: /(?<=if\()(?=\i\.current\.length>0&&\i\.current\.length===)/,
+                    replace: "!questifyListChanged&&"
                 },
                 {
                     // If we already applied Questify's sort, skip further sorting.
-                    match: /(?<=\{sortMethod:(\i).{0,750}?return )((\i).sort)/,
+                    match: /(?<=\{sortMethod:(\i).{0,800}?return )((\i).sort)/,
                     replace: "$1===\"questify\"?$3:$2"
                 },
                 {
                     // Recomputes Discord's Quest list memo when Questify settings or rerenders change.
-                    match: /(?<=\.id\);return \i\.current=\i,\i\.current=\i\.sortMethod,\i\.current=\i\.filters,\i\.current=\i\.length,\i\},\[)(\i,\i)(?=\]\)\))/,
-                    replace: "$1,questRerenderTrigger,questifySorted"
+                    match: /(?=]\)\),\i=\(\i=\i.useMemo\(\(\)=>\i.filter)/,
+                    replace: ",questRerenderTrigger,questifySorted"
                 }
             ]
         },
@@ -504,27 +638,15 @@ export default definePlugin({
             ]
         },
         {
-            // Adds a maxDigits prop to the LowerBadge component which allows for not truncating, or for truncating at a specific threshold.
-            find: ".INTERACTIVE_TEXT_ACTIVE.css,shape",
+            // Allow non-shareable Quests to embed in chat and to have
+            // their share URLs copyable from the embed context menu.
+            find: ".sharePolicy!==",
             group: true,
-            replacement: [
-                {
-                    // Extracts the custom maxDigits prop.
-                    match: /(=>{let{count:\i,)/,
-                    replace: "$1maxDigits,"
-                },
-                {
-                    // Passes maxDigits to the rounding function.
-                    match: /(children:\i\(\i)/,
-                    replace: "$1,maxDigits"
-                },
-                {
-                    // Makes use of the custom prop if provided by using custom logic for negatives and
-                    // truncation. If the prop is not provided, assume default behavior for native badges.
-                    match: /(?<=function \i\((\i))(\){return )(\i<1e3.{0,60}?k\+`)/,
-                    replace: ",maxDigits$2maxDigits===undefined?($3):$self.formatLowerBadge($1,maxDigits)[0]"
-                }
-            ]
+            predicate: () => !getQuestifySettings().disableQuestsEverything,
+            replacement: {
+                match: /(?<=return )(?=\i.sharePolicy!==\i.\i.NOT_SHAREABLE)/,
+                replace: "true||"
+            }
         },
     ],
 
@@ -534,36 +656,49 @@ export default definePlugin({
         QUESTS_FETCH_CURRENT_QUESTS_SUCCESS(data: { quests: Quest[]; }): void {
             setInitialQuestDataFetched(true);
             QL.log("QUESTS_FETCH_CURRENT_QUESTS_SUCCESS", data);
-            validateIgnoredQuests(data.quests);
-            resumeAutoCompletesIfReady();
+            optimisticProgressQuests.clear();
 
-            if (!getQuestifySettings().disableQuestsEverything && hasEnabledAutoCompleteQuestTypes()) {
-                for (const quest of data.quests) {
-                    if (quest.userStatus?.enrolledAt && !quest.userStatus?.completedAt) {
-                        processQuestForAutoComplete(quest, { force: false, source: "auto" });
-                    }
+            for (const quest of QuestStore.quests.values()) {
+                if (quest.userStatus && hasQuestOptimisticProgress(quest)) {
+                    optimisticProgressQuests.add(quest.id);
                 }
             }
+
+            validateIgnoredQuests(data.quests);
+            resumeAutoCompletesIfReady();
+            processAutomaticQuests(data.quests);
         },
 
         QUESTS_ENROLL_SUCCESS(data: any): void {
             QL.log("QUESTS_ENROLL_SUCCESS", data);
+            syncOptimisticProgressQuest(data?.enrolledQuestUserStatus?.questId);
             validateIgnoredQuests();
-
-            if (!getQuestifySettings().disableQuestsEverything && hasEnabledAutoCompleteQuestTypes()) {
-                const questId = data?.questId ?? data?.quest_id;
-                if (questId) {
-                    const quest = QuestStore.getQuest(questId);
-                    if (quest) {
-                        processQuestForAutoComplete(quest, { force: false, source: "auto" });
-                        rerenderQuests();
-                    }
-                }
-            }
         },
 
         QUESTS_CLAIM_REWARD_SUCCESS(data: any): void {
             QL.log("QUESTS_CLAIM_REWARD_SUCCESS", data);
+            validateIgnoredQuests();
+        },
+
+        QUESTS_SEND_HEARTBEAT_SUCCESS(data: any): void {
+            QL.log("QUESTS_SEND_HEARTBEAT_SUCCESS", data);
+            validateIgnoredQuests();
+        },
+
+        QUESTS_UPDATE_OPTIMISTIC_PROGRESS(data: { questId?: string; }): void {
+            if (syncOptimisticProgressQuest(data?.questId)) {
+                QL.log("QUESTS_UPDATE_OPTIMISTIC_PROGRESS", data);
+                validateIgnoredQuests();
+            }
+        },
+
+        QUESTS_RESET_OPTIMISTIC_PROGRESS(data: { questId?: string; }): void {
+            QL.log("QUESTS_RESET_OPTIMISTIC_PROGRESS", data);
+
+            if (data?.questId) {
+                optimisticProgressQuests.delete(data.questId);
+            }
+
             validateIgnoredQuests();
         },
 
@@ -576,31 +711,28 @@ export default definePlugin({
                 ? Date.now() - new Date(userStatus.completedAt).getTime() <= 5000
                 : false;
 
+            syncOptimisticProgressQuest(userStatus?.questId);
             validateIgnoredQuests();
 
             if (completedRecently && !claimedAt && !notifiedCompletedQuests.has(userStatus!.questId)) {
+                const questifySettings = getQuestifySettings();
+                const completedQuest = QuestStore.getQuest(userStatus!.questId);
+
+                if (!completedQuest) {
+                    return;
+                }
+
                 notifiedCompletedQuests.add(userStatus!.questId);
 
-                if (getQuestifySettings().notifyOnQuestComplete) {
-                    notifyQuestCompletion(QuestStore.getQuest(userStatus!.questId));
+                if (questifySettings.notifyOnQuestComplete) {
+                    notifyQuestCompletion(completedQuest);
                 }
 
-                if (getQuestifySettings().questCompletedAlertSound) {
+                if (questifySettings.questCompletedAlertSound) {
                     playAudio(
-                        getQuestifySettings().questCompletedAlertSound,
-                        { volume: Math.max(0, Math.min(100, getQuestifySettings().questCompletedAlertVolume)) }
+                        questifySettings.questCompletedAlertSound,
+                        { volume: Math.max(0, Math.min(100, questifySettings.questCompletedAlertVolume)) }
                     );
-                }
-            }
-
-            if (!getQuestifySettings().disableQuestsEverything && hasEnabledAutoCompleteQuestTypes()) {
-                const isNewEnrollment = userStatus?.enrolledAt && !userStatus?.completedAt && !claimedAt;
-                if (isNewEnrollment && userStatus?.questId) {
-                    const quest = QuestStore.getQuest(userStatus.questId);
-                    if (quest) {
-                        processQuestForAutoComplete(quest, { force: false, source: "auto" });
-                        rerenderQuests();
-                    }
                 }
             }
         },
@@ -614,25 +746,21 @@ export default definePlugin({
             promptToRestartIfDirty();
         },
 
-        LOGIN_SUCCESS(): void {
-            if (!isSwitchingAccount || getQuestifySettings().disableQuestsEverything) {
-                return;
-            } else {
-                isSwitchingAccount = false;
-            }
+        CONNECTION_OPEN(): void {
+            startPerAccountTasks("CONNECTION_OPEN");
+        },
 
-            setInitialQuestDataFetched(false);
-            didAttemptAutoCompleteResume = false;
+        async CURRENT_USER_UPDATE(): Promise<void> {
+            await onceReady;
+            startPerAccountTasks("CURRENT_USER_UPDATE");
+        },
+
+        LOGIN_SUCCESS(): void {
             startPerAccountTasks("LOGIN_SUCCESS");
         },
 
-        LOGOUT(data: { isSwitchingAccount?: boolean; }): void {
-            if (!data.isSwitchingAccount) {
-                return;
-            } else {
-                isSwitchingAccount = true;
-            }
-
+        LOGOUT(): void {
+            accountSessionGeneration++;
             setInitialQuestDataFetched(false);
             stopPerAccountTasks("LOGOUT");
         },
@@ -649,6 +777,8 @@ export default definePlugin({
     renderQuestifyButton: ErrorBoundary.wrap(QuestButton, { noop: true }),
 
     start() {
+        isPluginStarted = true;
+
         if (!enabledOnStartup && PlainSettings.plugins.Questify?.enabled) {
             setRestartDirty(true);
         }
@@ -660,6 +790,12 @@ export default definePlugin({
         }
 
         onceReady.then(() => {
+            if (!isPluginStarted) {
+                return;
+            }
+
+            showPendingQuestifyNotice();
+
             if (!getQuestifySettings().disableQuestsEverything) {
                 startPerAccountTasks("PLUGIN_START");
             } else {
@@ -669,14 +805,17 @@ export default definePlugin({
     },
 
     stop() {
+        isPluginStarted = false;
+
         const pluginEnabled = Settings.plugins.Questify?.enabled;
+        const userId = activeAccountUserId ?? getCurrentUserId();
 
         disposeRestartTracking();
         removeServerListElement(ServerListRenderPosition.Above, this.renderQuestifyButton);
         stopPerAccountTasks("PLUGIN_STOP", pluginEnabled);
 
-        if (!pluginEnabled) {
-            resetQuestsToResume();
+        if (!pluginEnabled && userId) {
+            resetQuestsToResume(undefined, userId);
         }
     }
 });

@@ -8,7 +8,7 @@ import "./styles.css";
 
 import { definePluginSettings } from "@api/Settings";
 import { Card } from "@components/Card";
-import { HeadingTertiary } from "@components/Heading";
+import { Heading } from "@components/Heading";
 import { ErrorBoundary } from "@components/index";
 import { Margins } from "@components/margins";
 import { EquicordDevs } from "@utils/constants";
@@ -52,7 +52,7 @@ function RegexHelper() {
 
     return (
         <Card className={cl("regex")}>
-            <HeadingTertiary className={Margins.bottom8}>Regex Helper</HeadingTertiary>
+            <Heading tag="h4" className={Margins.bottom8}>Regex Helper</Heading>
             <TextInput
                 type="text"
                 placeholder="Input to test..."
@@ -131,7 +131,7 @@ export function containsBlockedKeywords(message: Message) {
 
 export default definePlugin({
     name: "BlockKeywords",
-    get description() { return t("يحجب الرسائل التي تحتوي على كلمات مفتاحية محددة، كما لو كان المُرسِل محظوراً.", "Blocks messages containing specific user-defined keywords, as if the user sending them was blocked."); },
+    description: t("يحجب الرسائل التي تحتوي على كلمات مفتاحية محددة، كما لو كان المُرسِل محظوراً.", "Blocks messages containing specific user-defined keywords, as if the user sending them was blocked."),
     tags: ["Appearance", "Customisation", "Privacy"],
     authors: [EquicordDevs.catcraft, EquicordDevs.secp192k1],
     patches: [

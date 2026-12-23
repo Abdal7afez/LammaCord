@@ -1,4 +1,8 @@
-/* eslint-disable simple-header/header */
+/*
+ * Vencord, a Discord client mod
+ * Copyright (c) 2026 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 /*
  * Vencord, a modification for Discord's desktop app
@@ -70,17 +74,17 @@ export function Husk(props: IconProps) {
 
 const settings = definePluginSettings({
     findInServer: {
-        description: t("يبحث عن إيموجي بنفس الاسم في السيرفر قبل استخدام المعرّف من الإعدادات (مفيد بدون نيترو)", "Search for an emoji with the same name in the server before using the ID from settings (useful without Nitro)"),
+        description: t("يبحث عن إيموجي بنفس الاسم في السيرفر قبل استخدام المعرّف من الإعدادات (مفيد بدون نيترو)", "Attempt to find emoji of same name in server before using ID in settings (useful if no nitro)"),
         type: OptionType.BOOLEAN,
         default: true
     },
     emojiName: {
-        description: t("اسم الإيموجي (الافتراضي من سيرفر Vencord: husk)", "Emoji name (default from Vencord server: husk)"),
+        description: t("يبحث عن إيموجي بنفس الاسم في السيرفر قبل استخدام المعرّف من الإعدادات (مفيد بدون نيترو)", "Emoji name (default (from Vencord Server): husk)"),
         type: OptionType.STRING,
         default: "husk"
     },
     emojiID: {
-        description: t("معرّف الإيموجي (الافتراضي من سيرفر Vencord: 1026532993923293184)", "Emoji ID (default from Vencord server: 1026532993923293184)"),
+        description: t("يبحث عن إيموجي بنفس الاسم في السيرفر قبل استخدام المعرّف من الإعدادات (مفيد بدون نيترو)", "Emoji ID (default (from Vencord Server): 1026532993923293184)"),
         type: OptionType.BIGINT,
         default: 1026532993923293184n
     }
@@ -99,7 +103,7 @@ function getEmojiIdThatShouldBeUsed(guildId: string) {
 
 export default definePlugin({
     name: "Husk",
-    get description() { return t("يضيف زر Husk (راجع الإعدادات لتغيير الإيموجي المستخدم)", "Adds a Husk button (see settings to change the emoji used)"); },
+    description: t("يبحث عن إيموجي بنفس الاسم في السيرفر قبل استخدام المعرّف من الإعدادات (مفيد بدون نيترو)", "Adds Husk button (check settings to change used emoji)"),
     dependencies: ["MessagePopoverAPI"],
     tags: ["Emotes", "Fun"],
     authors: [Devs.nin0dev],

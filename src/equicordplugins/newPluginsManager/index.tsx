@@ -14,7 +14,7 @@ import { openNewPluginsModal } from "./NewPluginsModal";
 
 export default definePlugin({
     name: "NewPluginsManager",
-    get description() { return t("أداة تُنبّهك عند إضافة إضافات جديدة إلى Equicord", "A tool that notifies you when new plugins are added to Equicord"); },
+    description: t("أداة تُنبّهك عند إضافة إضافات جديدة إلى Equicord", "Utility that notifies you when new plugins are added to Equicord"),
     tags: ["Utility"],
     authors: [Devs.Sqaaakoi],
     enabledByDefault: true,

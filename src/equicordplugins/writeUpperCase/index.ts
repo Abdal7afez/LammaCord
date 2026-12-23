@@ -14,7 +14,7 @@ const settings = definePluginSettings(
     {
         blockedWords: {
             type: OptionType.STRING,
-            description: t("كلمات لا تُكبَّر (افصل بينها بفاصلة)", "Words that won't be capitalized (separate with commas)"),
+            description: t("كلمات لا تُكبَّر (افصل بينها بفاصلة)", "Strings not to capitilise (seperate with a comma)"),
             default: "http, https, ok"
         }
     }
@@ -37,7 +37,7 @@ const presendObject: MessageSendListener = (_, msg) => {
 
 export default definePlugin({
     name: "WriteUpperCase",
-    get description() { return t("يغيّر الحرف الأول من كل جملة في مدخلات الرسائل إلى حرف كبير", "Capitalizes the first letter of each sentence in message inputs"); },
+    description: t("كلمات لا تُكبَّر (افصل بينها بفاصلة)", "Changes the first Letter of each Sentence in Message Inputs to Uppercase"),
     tags: ["Appearance", "Customisation", "Chat"],
     authors: [Devs.Samwich, EquicordDevs.KrystalSkull],
     settings,

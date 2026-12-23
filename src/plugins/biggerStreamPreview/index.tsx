@@ -71,6 +71,7 @@ export const addViewStreamContext: NavContextMenuPatchCallback = (children, { us
             label="View Stream Preview"
             id="view-stream-preview"
             icon={ScreenshareIcon}
+            leadingAccessory={{ type: "icon", icon: ScreenshareIcon }}
             action={() => stream && handleViewPreview(stream)}
             disabled={!stream}
         />
@@ -89,7 +90,7 @@ export const userContextPatch: NavContextMenuPatchCallback = (children, { user }
 
 export default definePlugin({
     name: "BiggerStreamPreview",
-    get description() { return t("يتيح تكبير معاينات البث في Discord", "Allows viewing stream previews at a larger size"); },
+    description: t("يتيح تكبير معاينات البث في Discord", "This plugin allows you to enlarge stream previews"),
     tags: ["Media", "Appearance"],
     authors: [Devs.phil],
     contextMenus: {

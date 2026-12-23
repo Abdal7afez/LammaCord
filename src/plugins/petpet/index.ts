@@ -110,7 +110,7 @@ function applyPaletteTransparent(data: Uint8Array | Uint8ClampedArray, palette: 
 migratePluginSettings("PetPet", "petpet");
 export default definePlugin({
     name: "PetPet",
-    get description() { return t("يضيف أمر /petpet لإنشاء صور GIF متحركة من أي صورة", "Adds a /petpet command to create animated GIFs from any image"); },
+    description: t("يضيف أمر /petpet لإنشاء صور GIF متحركة من أي صورة", "Adds a /petpet slash command to create headpet gifs from any image"),
     dependencies: ["CommandsAPI"],
     tags: ["Fun", "Commands"],
     authors: [Devs.Ven, Devs.u32],
@@ -118,16 +118,16 @@ export default definePlugin({
         {
             inputType: ApplicationCommandInputType.BUILT_IN,
             name: "petpet",
-            description: t("إنشاء GIF petpet. يمكنك تحديد خيار صورة واحد فقط", "Create a petpet GIF. You can only specify one image option"),
+            description: t("يضيف أمر /petpet لإنشاء صور GIF متحركة من أي صورة", "Create a petpet gif. You can only specify one of the image options"),
             options: [
                 {
                     name: "delay",
-                    description: t("التأخير بين كل إطار بالمللي ثانية. يُقرَّب إلى أقرب 10 مللي ثانية. الافتراضي هو الحد الأدنى 20.", "Delay between each frame in milliseconds. Rounded to the nearest 10ms. Default is the minimum of 20."),
+                    description: t("يضيف أمر /petpet لإنشاء صور GIF متحركة من أي صورة", "The delay between each frame in ms. Rounded to nearest 10ms. Defaults to the minimum value of 20."),
                     type: ApplicationCommandOptionType.INTEGER
                 },
                 {
                     name: "resolution",
-                    description: t("دقة الـ GIF. الافتراضي 120. إذا أدخلت رقماً كبيراً جداً وتجمّد ديسكورد فأنت المسؤول.", "GIF resolution. Default is 120. If you enter a very large number and Discord freezes, that's on you."),
+                    description: t("يضيف أمر /petpet لإنشاء صور GIF متحركة من أي صورة", "Resolution for the gif. Defaults to 120. If you enter an insane number and it freezes Discord that's your fault."),
                     type: ApplicationCommandOptionType.INTEGER
                 },
                 {
@@ -137,17 +137,17 @@ export default definePlugin({
                 },
                 {
                     name: "url",
-                    description: t("رابط لجلب الصورة منه", "URL to fetch the image from"),
+                    description: t("يضيف أمر /petpet لإنشاء صور GIF متحركة من أي صورة", "URL to fetch image from"),
                     type: ApplicationCommandOptionType.STRING
                 },
                 {
                     name: "user",
-                    description: t("مستخدم لاستخدام صورته الرمزية", "A user whose avatar to use"),
+                    description: t("يضيف أمر /petpet لإنشاء صور GIF متحركة من أي صورة", "User whose avatar to use as image"),
                     type: ApplicationCommandOptionType.USER
                 },
                 {
                     name: "no-server-pfp",
-                    description: t("استخدام الصورة الرمزية العادية بدلاً من صورة السيرفر عند استخدام خيار المستخدم", "Use the global avatar instead of the server avatar when using the user option"),
+                    description: t("يضيف أمر /petpet لإنشاء صور GIF متحركة من أي صورة", "Use the normal avatar instead of the server specific one when using the 'user' option"),
                     type: ApplicationCommandOptionType.BOOLEAN
                 }
             ],

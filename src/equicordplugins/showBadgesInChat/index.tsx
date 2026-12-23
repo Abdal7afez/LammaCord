@@ -142,7 +142,7 @@ function ChatBadges({ author }: { author: User; }) {
 export default definePlugin({
     name: "ShowBadgesInChat",
     authors: [Devs.Inbestigator, EquicordDevs.KrystalSkull],
-    get description() { return t("يعرض شارات المستخدم بجانب اسمه في الشات.", "Shows user badges next to their name in chat."); },
+    description: t("يعرض شارات المستخدم بجانب اسمه في الشات.", "Shows the message author's badges beside their name in chat."),
     dependencies: ["MessageDecorationsAPI"],
     tags: ["Appearance", "Chat"],
     settings,

@@ -66,7 +66,7 @@ function ReverseMessageIcon() {
 export default definePlugin({
     name: "TalkInReverse",
     authors: [EquicordDevs.Tolgchu],
-    get description() { return t("يعكس محتوى الرسالة قبل إرسالها.", "Reverses the message content before sending it."); },
+    description: t("يعكس محتوى الرسالة قبل إرسالها.", "Reverses the message content before sending it."),
     tags: ["Chat", "Fun"],
     dependencies: ["MessageEventsAPI", "ChatInputButtonAPI"],
     chatBarButton: {

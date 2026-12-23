@@ -1,4 +1,4 @@
-// LammaCord Client Installer  v1.14.13.0
+// LammaCord Client Installer  v1.15.22.5
 // Copyright (c) 2026 LoSTSR / NRaymond. All rights reserved.
 // Build: see build.ps1
 
@@ -21,8 +21,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("LammaCord Digital Branding")]
 [assembly: AssemblyProduct("LammaCord")]
 [assembly: AssemblyCopyright("© 2026 LoSTSR / NRaymond. All rights reserved.")]
-[assembly: AssemblyVersion("1.14.13.0")]
-[assembly: AssemblyFileVersion("1.14.13.0")]
+[assembly: AssemblyVersion("1.15.22.5")]
+[assembly: AssemblyFileVersion("1.15.22.5")]
 [assembly: AssemblyTrademark("LammaCord")]
 
 // ─────────────────────────────────────────────────────────────────────
@@ -43,9 +43,9 @@ sealed class DiscordInstall
 
 static class Logic
 {
-    const string VER          = "1.14.13.1";
+    const string VER          = "1.15.22.5";
     const string RELEASE_API  = "https://api.github.com/repos/Abdal7afez/LammaCord/releases/latest";
-    const string UA           = "LammaCord-Installer/1.14.13.0 (+https://github.com/Abdal7afez/LammaCord)";
+    const string UA           = "LammaCord-Installer/1.15.22.5 (+https://github.com/Abdal7afez/LammaCord)";
     const string ASAR         = "desktop.asar";
     const string CHECKSUMS    = "checksums.txt";
     const string OPENASAR_URL = "https://github.com/GooseMod/OpenAsar/releases/download/nightly/app.asar";
@@ -438,7 +438,7 @@ sealed class InstallerForm : Form
 
     const string DISCORD_URL = "https://discord.gg/kDJYqWX3S3";
     const string GITHUB_URL  = "https://github.com/Abdal7afez/LammaCord";
-    const string VER         = "1.14.13.0";
+    const string VER         = "1.15.22.5";
 
     // ── Language ──────────────────────────────────────────────────────
     static bool _arabic = true;

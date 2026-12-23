@@ -23,7 +23,6 @@ import { Heading } from "@components/Heading";
 import { EquicordDevs } from "@utils/constants";
 import { copyWithToast } from "@utils/discord";
 import { t } from "@utils/lammaCordI18n";
-import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
 import { ChannelStore, Modal, openModal } from "@webpack/common";
 
@@ -34,8 +33,6 @@ function DecodeIcon() {
         </svg>
     );
 }
-
-const logger = new Logger("DecodeBase64");
 
 function isValidUtf8String(str) {
     try {
@@ -58,7 +55,7 @@ function decodeBase64Strings(base64Strings) {
             const decoded = atob(base64);
             return isValidUtf8String(decoded) ? decoded : null;
         } catch (e) {
-            logger.warn("Failed to decode base64 content:", e);
+            console.error("Failed to decode base64 content:", e);
             return null;
         }
     }).filter(decoded => decoded !== null);
@@ -80,7 +77,7 @@ function openDecodedBase64Modal(decodedContent) {
                 <div style={{ padding: "16px 0" }}>
                     <Heading>Decoded Content</Heading>
                     {decodedContent.map((content, index) => (
-                        <CodeBlock key={content} content={content} lang="" />
+                        <CodeBlock key={index} content={content} lang="" />
                     ))}
                 </div>
             </Modal>
@@ -90,7 +87,7 @@ function openDecodedBase64Modal(decodedContent) {
 
 const settings = definePluginSettings({
     clickMethod: {
-        description: t("تغيير زر فك تشفير محتوى Base64 في أي رسالة.", "Change the button for decoding Base64 content in any message."),
+        description: t("تغيير زر فك تشفير محتوى Base64 في أي رسالة.", "Change the button to decode base64 content of any message."),
         type: OptionType.SELECT,
         options: [
             { label: "Left Click to decode the base64 content.", value: "Left", default: true },
@@ -101,7 +98,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "DecodeBase64",
-    get description() { return t("فك تشفير محتوى Base64 في أي رسالة ونسخ المحتوى المفكوك", "Decode Base64 content in any message and copy the decoded content"); },
+    description: t("تغيير زر فك تشفير محتوى Base64 في أي رسالة.", "Decode base64 content of any message and copy the decoded content."),
     dependencies: ["MessagePopoverAPI"],
     tags: ["Appearance", "Customisation", "Chat"],
     authors: [EquicordDevs.ThePirateStoner],

@@ -14,7 +14,7 @@ import { Logger } from "@utils/Logger";
 import definePlugin, { makeRange, OptionType } from "@utils/types";
 import type { Channel, Message } from "@vencord/discord-types";
 import { ApplicationIntegrationType, MessageFlags } from "@vencord/discord-types/enums";
-import { AuthenticationStore, Constants, EditMessageStore, FluxDispatcher, MessageActions, MessageTypeSets, PermissionsBits, PermissionStore, PinActions, RestAPI, Toasts, WindowStore } from "@webpack/common";
+import { AuthenticationStore, Constants, EditMessageStore, FluxDispatcher, MessageActions, MessageTypeSets, PermissionsBits, PermissionStore, PinActions, RestAPI, showToast,WindowStore } from "@webpack/common";
 
 import { AdditionalReactEmojisSetting, MAX_ADDITIONAL_REACT_EMOJIS, ReactEmojiSetting } from "./ReactEmojiSetting";
 
@@ -145,7 +145,7 @@ export const settings = definePluginSettings({
     },
     singleClickModifier: {
         type: OptionType.SELECT,
-        description: t("المعدِّل المطلوب للنقر المفرد (رسائلك)", "Required modifier for single click (your messages)"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Modifier required for single click action (your messages)"),
         options: singleClickModifiers,
         default: "BACKSPACE"
     },
@@ -157,49 +157,49 @@ export const settings = definePluginSettings({
     },
     singleClickOthersModifier: {
         type: OptionType.SELECT,
-        description: t("المعدِّل المطلوب للنقر المفرد (رسائل الآخرين)", "Required modifier for single click (others' messages)"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Modifier required for single click action (others' messages)"),
         options: singleClickModifiers,
         default: "BACKSPACE"
     },
     doubleClickAction: {
         type: OptionType.SELECT,
-        description: t("الإجراء عند النقر المزدوج (رسائلك)", "Action on double click (your messages)"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Action on double-click (your messages)"),
         options: doubleClickOwnActions,
         default: "EDIT"
     },
     doubleClickOthersAction: {
         type: OptionType.SELECT,
-        description: t("الإجراء عند النقر المزدوج (رسائل الآخرين)", "Action on double click (others' messages)"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Action on double-click (others' messages)"),
         options: doubleClickOthersActions,
         default: "REPLY"
     },
     doubleClickModifier: {
         type: OptionType.SELECT,
-        description: t("المعدِّل المطلوب للنقر المزدوج", "Required modifier for double click"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Modifier required for double-click action"),
         options: modifiers,
         default: "NONE"
     },
     tripleClickAction: {
         type: OptionType.SELECT,
-        description: t("الإجراء عند النقر الثلاثي", "Action on triple click"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Action on triple-click"),
         options: actions,
         default: "REACT"
     },
     tripleClickModifier: {
         type: OptionType.SELECT,
-        description: t("المعدِّل المطلوب للنقر الثلاثي", "Required modifier for triple click"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Modifier required for triple-click action"),
         options: modifiers,
         default: "NONE"
     },
     reactEmoji: {
         type: OptionType.COMPONENT,
-        description: t("الإيموجي المستخدم لإجراءات التفاعل.", "The emoji used for reaction actions"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Emoji to use for react actions."),
         component: ReactEmojiSetting,
         default: "💀"
     },
     addAdditionalReacts: {
         type: OptionType.BOOLEAN,
-        description: t("إضافة إيموجيات تفاعل إضافية مخصصة أيضاً", "Also add custom additional reaction emojis"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Also add additional configured reaction emojis"),
         default: false
     },
     additionalReactEmojis: {
@@ -218,29 +218,29 @@ export const settings = definePluginSettings({
     },
     disableInSystemDms: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيل جميع إجراءات النقر في رسائل النظام", "Disable all click actions in system messages"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Disable all click actions in system DMs"),
         default: true
     },
     clickTimeout: {
         type: OptionType.NUMBER,
-        description: t("مهلة التمييز بين النقر المزدوج/الثلاثي (بالمللي ثانية)", "Timeout for distinguishing between double/triple click (in milliseconds)"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Timeout to distinguish double/triple clicks (ms)"),
         markers: makeRange(100, 500, 50),
         default: 300
     },
     doubleClickHoldThreshold: {
         type: OptionType.NUMBER,
-        description: t("أقصى مدة ضغط للنقر المزدوج (مللي ثانية). الضغط الأطول يتيح تحديد النص", "Maximum press duration for double click (milliseconds). Longer presses allow text selection"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Max hold time for double-click actions (ms). Holding longer allows text selection"),
         markers: makeRange(50, 500, 50),
         default: 150
     },
     deferDoubleClickForTriple: {
         type: OptionType.BOOLEAN,
-        description: t("تأخير النقر المزدوج للسماح بإجراءات النقر الثلاثي (تعطيل النقر الثلاثي عند الإيقاف)", "Defer double click to allow triple click actions (disables triple click when turned off)"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Delay double-click to allow triple-click actions (disables triple-click when off)"),
         default: false
     },
     selectionHoldTimeout: {
         type: OptionType.NUMBER,
-        description: t("مهلة للسماح بتحديد النص (بالمللي ثانية)", "Timeout to allow text selection (in milliseconds)"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Timeout to allow text selection (ms)"),
         markers: makeRange(100, 1000, 100),
         default: 300
     },
@@ -251,19 +251,16 @@ export const settings = definePluginSettings({
     },
     useSelectionForQuote: {
         type: OptionType.BOOLEAN,
-        description: t("عند الاقتباس، استخدام النص المحدد إن توفر", "When quoting, use the selected text if available"),
+        description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "When quoting, use selected text if available"),
         default: false
     }
 });
 
 function showWarning(message: string) {
-    Toasts.show({
-        message,
-        type: Toasts.Type.FAILURE,
-        id: Toasts.genId(),
-        options: {
-            duration: 3000
-        }
+    showToast({
+        text: message,
+        variant: "critical",
+        duration: 3000
     });
 }
 
@@ -408,7 +405,7 @@ function togglePin(channel: Channel, msg: Message) {
     }
 }
 
-function quoteMessage(channel: Channel, msg: Message) {
+function quoteMessage(channel: Channel, msg: Message, isShiftPress: boolean) {
     if (!canReply(msg)) {
         showWarning("Cannot quote this message type");
         return;
@@ -432,8 +429,12 @@ function quoteMessage(channel: Channel, msg: Message) {
             type: "CREATE_PENDING_REPLY",
             channel,
             message: msg,
-            shouldMention: false,
-            showMentionToggle: !channel.isPrivate?.()
+            shouldMention: isPluginEnabled(NoReplyMentionPlugin.name)
+                ? NoReplyMentionPlugin.shouldMention(msg, isShiftPress)
+                : false,
+            showMentionToggle: isPluginEnabled(NoReplyMentionPlugin.name)
+                ? NoReplyMentionPlugin.showMentionToggle(!channel.isPrivate?.(), channel, msg)
+                : !channel.isPrivate?.()
         });
     }
 }
@@ -454,7 +455,8 @@ async function executeAction(
     action: ClickAction,
     msg: Message,
     channel: Channel,
-    event: MouseEvent
+    event: MouseEvent,
+    triggerModifier: Modifier = "NONE"
 ) {
     const myId = AuthenticationStore.getId();
     const isMe = msg.author.id === myId;
@@ -507,7 +509,7 @@ async function executeAction(
             if (!canReply(msg)) return;
             if (!canSend(channel)) return;
 
-            const isShiftPress = event.shiftKey;
+            const isShiftPress = event.shiftKey && triggerModifier !== "SHIFT";
             const shouldMention = isPluginEnabled(NoReplyMentionPlugin.name)
                 ? NoReplyMentionPlugin.shouldMention(msg, isShiftPress)
                 : !isShiftPress;
@@ -517,7 +519,9 @@ async function executeAction(
                 channel,
                 message: msg,
                 shouldMention,
-                showMentionToggle: channel.guild_id !== null
+                showMentionToggle: isPluginEnabled(NoReplyMentionPlugin.name)
+                    ? NoReplyMentionPlugin.showMentionToggle(channel.guild_id !== null, channel, msg)
+                    : channel.guild_id !== null
             });
             event.preventDefault();
             break;
@@ -539,14 +543,16 @@ async function executeAction(
                     channel,
                     message: msg,
                     shouldMention: shouldMentionReply,
-                    showMentionToggle: channel.guild_id !== null
+                    showMentionToggle: isPluginEnabled(NoReplyMentionPlugin.name)
+                        ? NoReplyMentionPlugin.showMentionToggle(channel.guild_id !== null, channel, msg)
+                        : channel.guild_id !== null
                 });
             }
             event.preventDefault();
             break;
 
         case "QUOTE":
-            quoteMessage(channel, msg);
+            quoteMessage(channel, msg, event.shiftKey && triggerModifier !== "SHIFT");
             event.preventDefault();
             break;
 
@@ -577,7 +583,7 @@ async function executeAction(
 
 export default definePlugin({
     name: "MessageClickActions",
-    get description() { return t("يُضيف إجراءات عند النقر على الرسائل", "Adds actions when clicking on messages"); },
+    description: t("الإجراء عند النقر مرة واحدة (رسائلك)", "Customize click actions on messages."),
     tags: ["Chat", "Shortcuts"],
     authors: [Devs.Ven, EquicordDevs.keircn, EquicordDevs.ZcraftElite, EquicordDevs.omaw],
     isModified: true,
@@ -654,7 +660,7 @@ export default definePlugin({
             }
 
             if (isModifierPressed(tripleClickModifier) && tripleClickAction !== "NONE") {
-                executeAction(tripleClickAction, msg, channel, event);
+                executeAction(tripleClickAction, msg, channel, event, tripleClickModifier);
                 pressedModifiers.clear();
             }
             doubleClickFired = false;
@@ -685,7 +691,7 @@ export default definePlugin({
                 if (!canSend(channel)) return;
                 if (msg.deleted === true) return;
                 if (canDoubleClick && isQuickDoubleClick) {
-                    executeAction(doubleClickAction, msg, channel, event);
+                    executeAction(doubleClickAction, msg, channel, event, doubleClickModifier);
                     pressedModifiers.clear();
                 }
             };
@@ -717,7 +723,7 @@ export default definePlugin({
 
             const executeSingleClick = () => {
                 if (!doubleClickFired && !doubleClickDetected && isModifierPressed(singleClickModifier) && singleClickAction !== "NONE") {
-                    executeAction(singleClickAction, msg, channel, event);
+                    executeAction(singleClickAction, msg, channel, event, singleClickModifier);
                     pressedModifiers.clear();
                 }
                 resetClickState();

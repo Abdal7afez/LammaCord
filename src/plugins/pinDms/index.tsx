@@ -8,18 +8,19 @@ import "./styles.css";
 
 import { definePluginSettings } from "@api/Settings";
 import ErrorBoundary from "@components/ErrorBoundary";
+import { PinIcon } from "@components/Icons";
 import { Devs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import { classes } from "@utils/misc";
 import definePlugin, { OptionType, StartAt } from "@utils/types";
 import { Channel } from "@vencord/discord-types";
-import { findCssClassesLazy, findStoreLazy } from "@webpack";
-import { Clickable, ContextMenuApi, FluxDispatcher, Menu, React } from "@webpack/common";
+import { findComponentByCodeLazy, findCssClassesLazy } from "@webpack";
+import { ChannelStore, Clickable, ContextMenuApi, FluxDispatcher, FriendRowStore, Menu, PrivateChannelSortStore, React, RelationshipStore, SelectedChannelStore, useStateFromStores } from "@webpack/common";
 
 import { contextMenus } from "./components/contextMenu";
-import { openCategoryModal, requireSettingsModal } from "./components/CreateCategoryModal";
+import { openCategoryModal } from "./components/CreateCategoryModal";
 import { DEFAULT_CHUNK_SIZE } from "./constants";
-import { canMoveCategory, canMoveCategoryInDirection, Category, categoryLen, collapseCategory, getAllUncollapsedChannels, getCategoryByIndex, getSections, init, isPinned, moveCategory, removeCategory, usePinnedDms } from "./data";
+import { canMoveCategory, canMoveCategoryInDirection, Category, categoryLen, collapseCategory, currentUserCategories, getAllUncollapsedChannels, getCategoryByIndex, getCategoryChannels, getSections, init, isPinned, moveCategory, removeCategory, usePinnedDms } from "./data";
 
 interface ChannelComponentProps {
     children: React.ReactNode,
@@ -27,9 +28,72 @@ interface ChannelComponentProps {
     selected: boolean;
 }
 
-const headerClasses = findCssClassesLazy("privateChannelsHeaderContainer", "headerText");
+interface FriendSection {
+    key: string;
+    pinDms?: boolean;
+    collapsed?: boolean;
+    rows: { userId?: string; pinDmsChannelId?: string; }[];
+}
 
-export const PrivateChannelSortStore = findStoreLazy("PrivateChannelSortStore") as { getPrivateChannelIds: () => string[]; };
+const headerClasses = findCssClassesLazy("privateChannelsHeaderContainer", "headerText");
+const PrivateChannelRow = findComponentByCodeLazy<{ channel: Channel; selected: boolean; }>(".getAnyStreamForUser(", "recipients.some(");
+
+let lastFriendSections: { sections: FriendSection[]; order: string[] | false; result: FriendSection[]; } | null = null;
+
+const FriendSidebarChannel = ErrorBoundary.wrap(({ channelId }: { channelId: string; }) => {
+    const channel = useStateFromStores([ChannelStore], () => ChannelStore.getChannel(channelId));
+    const selected = useStateFromStores([SelectedChannelStore], () => SelectedChannelStore.getChannelId() === channelId);
+
+    return channel ? <div className="vc-pindms-sidebar-channel"><PrivateChannelRow channel={channel} selected={selected} /></div> : null;
+}, { noop: true });
+
+function openCategoryMenu(e: React.MouseEvent, category: Category) {
+    ContextMenuApi.openContextMenu(e, () => (
+        <Menu.Menu
+            navId="vc-pindms-header-menu"
+            onClose={() => FluxDispatcher.dispatch({ type: "CONTEXT_MENU_CLOSE" })}
+            color="danger"
+            aria-label="Pin DMs Category Menu"
+        >
+            <Menu.MenuItem
+                id="vc-pindms-edit-category"
+                label="Edit Category"
+                action={() => openCategoryModal(category.id, null)}
+            />
+
+            {
+                canMoveCategory(category.id) && (
+                    <>
+                        {
+                            canMoveCategoryInDirection(category.id, -1) && <Menu.MenuItem
+                                id="vc-pindms-move-category-up"
+                                label="Move Up"
+                                action={() => moveCategory(category.id, -1)}
+                            />
+                        }
+                        {
+                            canMoveCategoryInDirection(category.id, 1) && <Menu.MenuItem
+                                id="vc-pindms-move-category-down"
+                                label="Move Down"
+                                action={() => moveCategory(category.id, 1)}
+                            />
+                        }
+                    </>
+
+                )
+            }
+
+            <Menu.MenuSeparator />
+            <Menu.MenuItem
+                id="vc-pindms-delete-category"
+                color="danger"
+                label="Delete Category"
+                action={() => removeCategory(category.id)}
+            />
+
+        </Menu.Menu>
+    ));
+}
 
 export let instance: any;
 
@@ -41,33 +105,43 @@ export const enum PinOrder {
 export const settings = definePluginSettings({
     pinOrder: {
         type: OptionType.SELECT,
-        description: t("ترتيب عرض المحادثات الخاصة المثبتة", "The display order of pinned private conversations"),
+        description: t("ترتيب عرض المحادثات الخاصة المثبتة", "Which order should pinned DMs be displayed in?"),
         options: [
             { label: "Most recent message", value: PinOrder.LastMessage, default: true },
             { label: "Custom (right click channels to reorder)", value: PinOrder.Custom }
-        ]
+        ],
+        onChange: () => FluxDispatcher.dispatch({ type: "FRIENDS_LIST_TEAR_DOWN" })
     },
     canCollapseDmSection: {
         type: OptionType.BOOLEAN,
-        description: t("السماح بطي قسم الرسائل المباشرة غير المصنفة", "Allow collapsing the uncategorized DMs section"),
+        displayName: "Can Collapse DM Section",
+        description: t("ترتيب عرض المحادثات الخاصة المثبتة", "Allow uncategorised DMs section to be collapsable"),
         default: false
     },
     dmSectionCollapsed: {
         type: OptionType.BOOLEAN,
-        description: t("طي قسم الرسائل المباشرة", "Collapse the DMs section"),
+        displayName: "DM Section Collapsed",
+        description: t("ترتيب عرض المحادثات الخاصة المثبتة", "Collapse DM section"),
         default: false,
         hidden: true
+    },
+    friendsSidebarGroupDms: {
+        type: OptionType.BOOLEAN,
+        description: t("ترتيب عرض المحادثات الخاصة المثبتة", "Show pinned group DMs in the friends sidebar."),
+        default: true,
+        onChange: () => FluxDispatcher.dispatch({ type: "FRIENDS_LIST_TEAR_DOWN" })
     },
     userBasedCategoryList: {
         type: OptionType.CUSTOM,
         default: {} as Record<string, Category[]>,
-        description: "",
+        description: t("ترتيب عرض المحادثات الخاصة المثبتة", ""),
+        onChange: () => FluxDispatcher.dispatch({ type: "FRIENDS_LIST_TEAR_DOWN" })
     },
 });
 
 export default definePlugin({
     name: "PinDMs",
-    get description() { return t("يُتيح تثبيت المحادثات الخاصة في أعلى القائمة", "Allows pinning DMs to the top of the list"); },
+    description: t("ترتيب عرض المحادثات الخاصة المثبتة", "Allows you to pin private channels to the top of your DM list. To pin/unpin or re-order pins, right click DMs"),
     tags: ["Friends", "Organisation"],
     authors: [Devs.Ven, Devs.Aria],
     settings,
@@ -155,6 +229,59 @@ export default definePlugin({
                 replace: "$self.getAllUncollapsedChannels().concat($&.filter(c=>!$self.isPinned(c)))"
             }
         },
+
+        // Friends sidebar
+        {
+            find: 'displayName="FriendRowStore"',
+            replacement: [
+                {
+                    match: /(?<=getSections\(\)\{.{0,80}?,)\i(?=\})/,
+                    replace: "$self.getFriendSections($&)"
+                },
+                {
+                    // Track pinned DM recipients even if they aren't friends
+                    match: /\i\.\i\.isFriend(?=\()/g,
+                    replace: "$self.isFriendRow"
+                },
+                {
+                    match: /\i\.\i\.getFriendIDs\(\)/g,
+                    replace: "$self.getFriendRowIds($&)"
+                }
+            ]
+        },
+        {
+            find: 'location:"FriendsSidebar"',
+            replacement: [
+                {
+                    match: /(?<=\[)\i\.\i(?=\],\(\)=>\i\.\i\.getSections\(\))/g,
+                    replace: "$&,$self.PrivateChannelSortStore"
+                },
+                {
+                    match: /let (\i)=(\i\[\i\])\?\.key;return null!=\1&&(\i)\.has\(\1\)/,
+                    replace: "return $self.isFriendSectionCollapsed($2,$3)"
+                },
+                {
+                    match: /(?<=useCallback\((\i)=>\{)(?=\i\(\i=>\{let \i=new Set\(\i\);return \i\.delete\(\1\))/,
+                    replace: "if($self.toggleFriendSection($1))return;"
+                },
+                {
+                    match: /(?<=null==(\i)\|\|null==\i\?null:)(?=\i\.type===\i\.\i\.VOICE_GROUP\?)/,
+                    replace: "null!=$1.pinDmsChannelId?$self.renderFriendSidebarChannel($1):"
+                },
+                {
+                    match: /(?<=\i=(\i)\.key,\i=\i\.useCallback\(\(\)=>\i\(\i\).{0,800}?"aria-label":\i,onClick:\i,)/,
+                    replace: "onContextMenu:e=>$self.openFriendSectionMenu(e,$1),"
+                },
+                {
+                    match: /(?<=\{let\{section:(\i)\}=\i;)(?=switch\(\i\.type\))/,
+                    replace: "if($1.pinDms)return $self.renderFriendSectionIcon($1);"
+                },
+                {
+                    match: /(?<=\{let\{section:(\i)\}=\i;)(?=return \i\.type===\i\.\i\.GAME\?)/,
+                    replace: "if($1.pinDms)return $self.renderFriendSectionLabel($1);"
+                }
+            ]
+        },
     ],
 
     sections: null as number[] | null,
@@ -175,7 +302,6 @@ export default definePlugin({
     categoryLen,
     getSections,
     getAllUncollapsedChannels,
-    requireSettingsMenu: requireSettingsModal,
 
     makeProps(instance, { sections }: { sections: number[]; }) {
         this._instance = instance;
@@ -211,7 +337,7 @@ export default definePlugin({
         const sectionHeaderSizePx = sections.length * 40;
         // (header heights + DM heights + DEFAULT_CHUNK_SIZE) * 1.5
         // we multiply everything by 1.5 so it only gets unmounted after the entire list is off screen
-        return (sectionHeaderSizePx + sections.reduce((acc, v) => acc += v + 44, 0) + DEFAULT_CHUNK_SIZE) * 1.5;
+        return (sectionHeaderSizePx + sections.reduce((acc, v) => acc += v * 44, 0) + DEFAULT_CHUNK_SIZE) * 1.5;
     },
 
     isCategoryIndex(sectionIndex: number) {
@@ -242,18 +368,98 @@ export default definePlugin({
         const category = getCategoryByIndex(categoryIndex - 1);
         if (!category) return false;
 
-        return category.collapsed && this.instance.props.selectedChannelId !== this.getCategoryChannels(category)[channelIndex];
+        return category.collapsed && this.instance.props.selectedChannelId !== getCategoryChannels(category)[channelIndex];
     },
 
     getScrollOffset(channelId: string, rowHeight: number, padding: number, preRenderedChildren: number, originalOffset: number) {
+        const channels = this.getAllUncollapsedChannels();
+
         if (!isPinned(channelId))
             return (
                 (rowHeight + padding) * 2 // header
-                + rowHeight * this.getAllUncollapsedChannels().length // pins
+                + rowHeight * channels.length // pins
                 + originalOffset // original pin offset minus pins
             );
 
-        return rowHeight * (this.getAllUncollapsedChannels().indexOf(channelId) + preRenderedChildren) + padding;
+        return rowHeight * (channels.indexOf(channelId) + preRenderedChildren) + padding;
+    },
+
+    get PrivateChannelSortStore() {
+        return PrivateChannelSortStore;
+    },
+
+    isFriendRow(userId: string) {
+        const channelId = ChannelStore.getDMFromUserId(userId);
+        return RelationshipStore.isFriend(userId) || channelId != null && isPinned(channelId);
+    },
+
+    getFriendRowIds(friendIds: string[]) {
+        return [...friendIds, ...currentUserCategories.flatMap(c => c.channels).flatMap(id => {
+            const channel = ChannelStore.getChannel(id);
+            return channel?.isDM() ? channel.getRecipientId() ?? [] : [];
+        })];
+    },
+
+    getFriendSections(sections: FriendSection[]) {
+        const order = settings.store.pinOrder === PinOrder.LastMessage && PrivateChannelSortStore.getPrivateChannelIds();
+        if (lastFriendSections?.sections === sections && lastFriendSections.order === order) return lastFriendSections.result;
+
+        const pinned = currentUserCategories.map(category => ({
+            key: `vc-pindms-${category.id}`,
+            label: category.name,
+            color: category.color,
+            collapsed: category.collapsed,
+            pinDms: true,
+            rows: getCategoryChannels(category).flatMap<FriendSection["rows"][number]>(id => {
+                const channel = ChannelStore.getChannel(id);
+                if (channel?.isGroupDM()) return settings.store.friendsSidebarGroupDms ? [{ pinDmsChannelId: id }] : [];
+
+                const recipientId = channel?.isDM() && channel.getRecipientId();
+                const row = recipientId && FriendRowStore.getRow(recipientId);
+                return row ? [row] : [];
+            })
+        })).filter(s => s.rows.length);
+
+        const pinnedIds = new Set(pinned.flatMap(s => s.rows.map(r => r.userId)));
+        const result = [
+            ...pinned,
+            ...sections
+                .map(s => ({ ...s, rows: s.rows.filter(r => !pinnedIds.has(r.userId)) }))
+                .filter(s => s.rows.length)
+        ];
+
+        lastFriendSections = { sections, order, result };
+        return result;
+    },
+
+    isFriendSectionCollapsed(section: FriendSection | undefined, collapsed: Set<string>) {
+        if (section?.pinDms) return !!section.collapsed;
+        return section != null && collapsed.has(section.key);
+    },
+
+    toggleFriendSection(key: string) {
+        const category = currentUserCategories.find(c => `vc-pindms-${c.id}` === key);
+        if (!category) return false;
+
+        collapseCategory(category.id, !category.collapsed);
+        return true;
+    },
+
+    openFriendSectionMenu(e: React.MouseEvent, section: FriendSection) {
+        const category = currentUserCategories.find(c => `vc-pindms-${c.id}` === section.key);
+        if (category) openCategoryMenu(e, category);
+    },
+
+    renderFriendSidebarChannel({ pinDmsChannelId }: { pinDmsChannelId: string; }) {
+        return <FriendSidebarChannel key={pinDmsChannelId} channelId={pinDmsChannelId} />;
+    },
+
+    renderFriendSectionIcon({ color }: { color: number; }) {
+        return <PinIcon width={16} height={16} fill={`#${color.toString(16).padStart(6, "0")}`} />;
+    },
+
+    renderFriendSectionLabel({ label, color }: { label: string; color: number; }) {
+        return <span style={{ color: `#${color.toString(16).padStart(6, "0")}` }}>{label}</span>;
     },
 
     renderCategory: ErrorBoundary.wrap(({ section }: { section: number; }) => {
@@ -263,53 +469,7 @@ export default definePlugin({
         return (
             <Clickable
                 onClick={() => collapseCategory(category.id, !category.collapsed)}
-                onContextMenu={e => {
-                    ContextMenuApi.openContextMenu(e, () => (
-                        <Menu.Menu
-                            navId="vc-pindms-header-menu"
-                            onClose={() => FluxDispatcher.dispatch({ type: "CONTEXT_MENU_CLOSE" })}
-                            color="danger"
-                            aria-label="Pin DMs Category Menu"
-                        >
-                            <Menu.MenuItem
-                                id="vc-pindms-edit-category"
-                                label="Edit Category"
-                                action={() => openCategoryModal(category.id, null)}
-                            />
-
-                            {
-                                canMoveCategory(category.id) && (
-                                    <>
-                                        {
-                                            canMoveCategoryInDirection(category.id, -1) && <Menu.MenuItem
-                                                id="vc-pindms-move-category-up"
-                                                label="Move Up"
-                                                action={() => moveCategory(category.id, -1)}
-                                            />
-                                        }
-                                        {
-                                            canMoveCategoryInDirection(category.id, 1) && <Menu.MenuItem
-                                                id="vc-pindms-move-category-down"
-                                                label="Move Down"
-                                                action={() => moveCategory(category.id, 1)}
-                                            />
-                                        }
-                                    </>
-
-                                )
-                            }
-
-                            <Menu.MenuSeparator />
-                            <Menu.MenuItem
-                                id="vc-pindms-delete-category"
-                                color="danger"
-                                label="Delete Category"
-                                action={() => removeCategory(category.id)}
-                            />
-
-                        </Menu.Menu>
-                    ));
-                }}
+                onContextMenu={e => openCategoryMenu(e, category)}
             >
                 <h2
                     className={classes(headerClasses.privateChannelsHeaderContainer, "vc-pindms-section-container", category.collapsed ? "vc-pindms-collapsed" : "")}
@@ -348,18 +508,12 @@ export default definePlugin({
         const category = getCategoryByIndex(sectionIndex - 1);
         if (!category) return { channel: null, category: null };
 
-        const channelId = this.getCategoryChannels(category)[index];
+        const channelId = getCategoryChannels(category)[index];
 
         return { channel: channels[channelId], category };
     },
 
     getCategoryChannels(category: Category) {
-        if (category.channels.length === 0) return [];
-
-        if (settings.store.pinOrder === PinOrder.LastMessage) {
-            return PrivateChannelSortStore.getPrivateChannelIds().filter(c => category.channels.includes(c));
-        }
-
-        return category?.channels ?? [];
+        return getCategoryChannels(category);
     }
 });

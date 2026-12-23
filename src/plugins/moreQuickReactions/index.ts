@@ -13,37 +13,40 @@ import definePlugin, { makeRange, OptionType } from "@utils/types";
 
 const settings = definePluginSettings({
     reactionCount: {
-        description: t("عدد التفاعلات السريعة (0-42)", "Number of quick reactions (0-42)"),
+        description: t("عدد التفاعلات السريعة (0-42)", "Number of reactions (0-42)"),
         type: OptionType.NUMBER,
-        default: 5
+        restartNeeded: true,
+        default: 5,
+        min: 0,
+        max: 42
     },
     frequentEmojis: {
-        description: t("استخدام الإيموجي الأكثر استخداماً بدلاً من المفضلة", "Use the most frequently used emojis instead of favorites"),
+        description: t("عدد التفاعلات السريعة (0-42)", "Use frequently used emojis instead of favorite emojis"),
         type: OptionType.BOOLEAN,
         restartNeeded: true,
         default: true
     },
     rows: {
-        description: t("عدد صفوف التفاعلات السريعة للعرض", "Number of quick reaction rows to display"),
+        description: t("عدد التفاعلات السريعة (0-42)", "Rows of quick reactions to display"),
         type: OptionType.SLIDER,
         default: 2,
         markers: makeRange(1, 16, 1),
         stickToMarkers: true
     },
     columns: {
-        description: t("عدد أعمدة التفاعلات السريعة للعرض", "Number of quick reaction columns to display"),
+        description: t("عدد التفاعلات السريعة (0-42)", "Columns of quick reactions to display"),
         type: OptionType.SLIDER,
         default: 4,
         markers: makeRange(1, 12, 1),
         stickToMarkers: true
     },
     compactMode: {
-        description: t("تصغير الأزرار إلى 75% من حجمها الأصلي مع تكبير الإيموجي الداخلي إلى 125%. ستكون الإيموجي 93.75% من حجمها الأصلي. يُنصح بوجود 5 أعمدة على الأقل", "Shrink buttons to 75% of their original size while scaling up the inner emoji to 125%. Emojis will be 93.75% of their original size. At least 5 columns recommended"),
+        description: t("عدد التفاعلات السريعة (0-42)", "Scales the buttons to 75% of their original scale, whilst increasing the inner emoji to 125% scale. Emojis will be 93.75% of the original size. Recommended to have a minimum of 5 columns"),
         type: OptionType.BOOLEAN,
         default: false
     },
     scroll: {
-        description: t("تفعيل التمرير في قائمة الإيموجي", "Enable scrolling in the emoji list"),
+        description: t("عدد التفاعلات السريعة (0-42)", "Enable scrolling the list of emojis"),
         type: OptionType.BOOLEAN,
         default: true
     }
@@ -52,7 +55,7 @@ const settings = definePluginSettings({
 migratePluginSettings("MoreQuickReactions", "BetterQuickReact");
 export default definePlugin({
     name: "MoreQuickReactions",
-    get description() { return t("يُضيف المزيد من ردود الفعل السريعة", "Adds more quick reactions"); },
+    description: t("عدد التفاعلات السريعة (0-42)", "Improves the quick react buttons in the message context menu."),
     tags: ["Emotes", "Reactions", "Customisation", "Shortcuts"],
     authors: [Devs.Ven, Devs.Sqaaakoi, Devs.iamme],
     isModified: true,
@@ -60,13 +63,13 @@ export default definePlugin({
 
     patches: [
         {
-            find: "#{intl::MESSAGE_UTILITIES_A11Y_LABEL}",
+            find: "#{intl::MESSAGE_UTILITIES_A11Y_LABEL}),children",
             replacement: {
                 match: /(?<=length>=3\?.{0,40})\.slice\(0,3\)/,
                 replace: ".slice(0,$self.reactionCount)"
             }
         },
-        // Remove favourite emojis from being inserted at the start of the reaction list
+        // Remove favorite emojis from being inserted at the start of the reaction list
         {
             find: "this.favoriteEmojisWithoutFetchingLatest.concat",
             replacement: {
@@ -85,8 +88,8 @@ export default definePlugin({
                 },
                 // Override limit of emojis to display with offset hook.
                 {
-                    match: /"MessageContextMenu"\},\{autoTrackExposure.{0,5}\}\),/,
-                    replace: "$&[moreQuickReactionsScrollValue,setMoreQuickReactionsScrollValue]=Vencord.Webpack.Common.React.useState(0),"
+                    match: /\i=\(\(\i=\(0,\i\.\i\)\(\i\.guild_id\)\.filter\(/,
+                    replace: "[moreQuickReactionsScrollValue,setMoreQuickReactionsScrollValue]=Vencord.Webpack.Common.React.useState(0),$&"
                 },
                 {
                     match: /\.length>4&&\(\i\.length=4\)/,

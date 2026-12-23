@@ -7,7 +7,7 @@
 import { ChatBarButton, ChatBarButtonFactory } from "@api/ChatButtons";
 import { addMessagePreSendListener, removeMessagePreSendListener } from "@api/MessageEvents";
 import { definePluginSettings } from "@api/Settings";
-import { EquicordDevs } from "@utils/constants";
+import { Devs, EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { React } from "@webpack/common";
@@ -27,7 +27,7 @@ const settings = definePluginSettings({
     isEnabled: {
         type: OptionType.BOOLEAN,
         default: true,
-        description: t("تفعيل أو تعطيل Ingtoninator", "Enable or disable Ingtoninator")
+        description: t("إظهار زر لتشغيل/إيقاف إضافة Ingtoninator", "Enable or disable the Ingtoninator")
     }
 });
 
@@ -146,10 +146,10 @@ function disabledIcon() {
 
 export default definePlugin({
     name: "Ingtoninator",
-    get description() { return t("يُضيف 'ington' لاحقةً لكلمة عشوائية في رسالتك", "Adds 'ington' as a suffix to a random word in your message"); },
+    description: t("إظهار زر لتشغيل/إيقاف إضافة Ingtoninator", "Suffixes 'ington' to a random word in your message"),
     dependencies: ["ChatInputButtonAPI"],
     tags: ["Fun"],
-    authors: [EquicordDevs.zyqunix, EquicordDevs.BioTomateDE],
+    authors: [EquicordDevs.zyqunix, Devs.BioTomateDE],
     settings,
     chatBarButton: {
         icon: disabledIcon,

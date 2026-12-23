@@ -16,13 +16,12 @@ import { Devs, EquicordDevs, IS_MAC } from "@utils/constants";
 import { classNameFactory } from "@utils/css";
 import { t } from "@utils/lammaCordI18n";
 import definePlugin, { makeRange, OptionType } from "@utils/types";
-import type { Channel, VoiceState } from "@vencord/discord-types";
-import { findByCodeLazy, findByPropsLazy } from "@webpack";
-import { ChannelActions, ChannelRouter, ChannelStore, ContextMenuApi, FluxDispatcher, GuildStore, MediaEngineStore, Menu, PermissionsBits, PermissionStore, React, RelationshipStore, SelectedChannelStore, Toasts, useEffect, UserStore, useState, VoiceActions, VoiceStateStore } from "@webpack/common";
+import type { Channel, ToastVariant, VoiceState } from "@vencord/discord-types";
+import { findByCodeLazy } from "@webpack";
+import { ChannelActions, ChannelRouter, ChannelStore, ContextMenuApi, FluxDispatcher, GuildStore, MediaEngineStore, Menu, PermissionsBits, PermissionStore, React, RelationshipStore, SelectedChannelStore, showToast as originalShowToast, useEffect, UserStore, useState, VoiceActions, VoiceStateStore } from "@webpack/common";
 
 const startStream = findByCodeLazy('type:"STREAM_START"');
 const getDesktopSources = findByCodeLazy("desktop sources");
-const { isVideoEnabled } = findByPropsLazy("isVideoEnabled");
 const NO_SERVERS = "__NONE__";
 const DEFAULT_KEYBIND = IS_MAC ? ["Meta", "Shift", "R"] : ["Control", "Shift", "R"];
 const MODIFIER_KEYS = new Set(["control", "ctrl", "shift", "alt", "option", "meta", "cmd", "command", "mod"]);
@@ -239,13 +238,13 @@ const settings = definePluginSettings({
         component: ErrorBoundary.wrap(RandomVoiceKeybindSettings),
     },
     keybindEnabled: {
-        description: "Show the random voice keybind controls",
+        description: t("اختر عملية لعدد المستخدمين", "Show the random voice keybind controls"),
         type: OptionType.BOOLEAN,
         default: false,
         hidden: true,
     },
     UserAmountOperation: {
-        description: t("اختر عملية لعدد المستخدمين", "Select an operation for user count"),
+        description: t("اختر عملية لعدد المستخدمين", "Select an operation for the amounts of users"),
         type: OptionType.SELECT,
         options: [
             { label: "More than", value: "<", default: true },
@@ -254,14 +253,14 @@ const settings = definePluginSettings({
         ],
     },
     UserAmount: {
-        description: t("اختر عدد المستخدمين", "Select user count"),
+        description: t("اختر عملية لعدد المستخدمين", "Select amount of users"),
         type: OptionType.SLIDER,
         markers: makeRange(0, 15, 1),
         default: 3,
         stickToMarkers: true,
     },
     spacesLeftOperation: {
-        description: t("اختر عملية للحد الأقصى من عدد المستخدمين", "Select an operation for max user count"),
+        description: t("اختر عملية لعدد المستخدمين", "Select an operation for the maximum amounts of users"),
         type: OptionType.SELECT,
         options: [
             { label: "More than", value: "<", default: true },
@@ -270,14 +269,14 @@ const settings = definePluginSettings({
         ],
     },
     spacesLeft: {
-        description: t("اختر الحد الأقصى لعدد المستخدمين", "Select max user count"),
+        description: t("اختر عملية لعدد المستخدمين", "Select amount of max users"),
         type: OptionType.SLIDER,
         markers: makeRange(0, 15, 1),
         default: 3,
         stickToMarkers: true,
     },
     vcLimitOperation: {
-        description: t("اختر عملية للقناة الصوتية.", "Select an operation for the voice channel."),
+        description: t("اختر عملية لعدد المستخدمين", "Select an operation for the voice-channel."),
         type: OptionType.SELECT,
         options: [
             { label: "More than", value: "<", default: true },
@@ -286,80 +285,80 @@ const settings = definePluginSettings({
         ],
     },
     vcLimit: {
-        description: t("اختر حد للقناة الصوتية", "Select a limit for the voice channel"),
+        description: t("اختر عملية لعدد المستخدمين", "Select a voice-channel limit"),
         type: OptionType.SLIDER,
         markers: makeRange(1, 15, 1),
         default: 5,
         stickToMarkers: true,
     },
     Servers: {
-        description: t("السيرفرات المضمّنة", "Included servers"),
+        description: t("اختر عملية لعدد المستخدمين", "Servers that are included"),
         type: OptionType.STRING,
         default: "",
     },
     autoNavigate: {
         type: OptionType.BOOLEAN,
-        description: t("الانتقال تلقائياً إلى القناة الصوتية.", "Automatically navigate to the voice channel."),
+        description: t("اختر عملية لعدد المستخدمين", "Automatically navigates to the voice-channel."),
         default: false,
     },
     autoCamera: {
         type: OptionType.BOOLEAN,
-        description: t("تشغيل الكاميرا تلقائياً", "Automatically enable camera"),
+        description: t("اختر عملية لعدد المستخدمين", "Automatically turns on camera"),
         default: false,
     },
     autoStream: {
         type: OptionType.BOOLEAN,
-        description: t("تشغيل البث تلقائياً", "Automatically start streaming"),
+        description: t("اختر عملية لعدد المستخدمين", "Automatically turns on stream"),
         default: false,
     },
     selfMute: {
         type: OptionType.BOOLEAN,
-        description: t("كتم الميكروفون تلقائياً عند الانضمام للقناة الصوتية.", "Automatically mute microphone when joining a voice channel."),
+        description: t("اختر عملية لعدد المستخدمين", "Automatically mutes your mic when joining voice-channel."),
         default: false,
     },
     selfDeafen: {
         type: OptionType.BOOLEAN,
-        description: t("تعطيم الصوت تلقائياً عند الانضمام للقناة الصوتية.", "Automatically deafen when joining a voice channel."),
+        description: t("اختر عملية لعدد المستخدمين", "Automatically deafems your mic when joining voice-channel."),
         default: false,
     },
     leaveEmpty: {
         type: OptionType.BOOLEAN,
-        description: t("البحث عن مكالمة عشوائية عندما تكون القناة الصوتية فارغة.", "Find a random call when the voice channel is empty."),
+        description: t("اختر عملية لعدد المستخدمين", "Finds a random-call, when the voice chat is empty."),
         default: false,
     },
     prioritizeFriends: {
         type: OptionType.BOOLEAN,
-        description: t("تفضيل القنوات التي يتواجد فيها أصدقاؤك عند الإمكان.", "Prefer channels where your friends are when possible."),
+        description: t("اختر عملية لعدد المستخدمين", "Prefer channels with your friends in them when possible."),
         default: false,
     },
     avoidStages: {
         type: OptionType.BOOLEAN,
-        description: t("تجنب الانضمام إلى قنوات المسرح الصوتي.", "Avoid joining stage voice channels."),
+        description: t("اختر عملية لعدد المستخدمين", "Avoids joining stage voice-channels."),
         default: false,
     },
     avoidAfk: {
         type: OptionType.BOOLEAN,
-        description: t("تجنب الانضمام إلى قنوات AFK الصوتية.", "Avoid joining AFK voice channels."),
+        description: t("اختر عملية لعدد المستخدمين", "Avoids joining AFK voice-channels."),
         default: false,
     },
     video: {
         type: OptionType.BOOLEAN,
-        description: t("البحث عن مستخدمين لديهم الكاميرا مفتوحة", "Find users with camera on"),
+        description: t("اختر عملية لعدد المستخدمين", "Searches for users with their video on"),
         default: false,
     },
     stream: {
         type: OptionType.BOOLEAN,
-        description: t("البحث عن مستخدمين يقومون بالبث", "Find users who are streaming"),
+        description: t("اختر عملية لعدد المستخدمين", "Searches for users who are streaming"),
         default: false,
     },
     mute: {
         type: OptionType.BOOLEAN,
-        description: t("البحث عن مستخدمين مكتوم صوتهم", "Find users who are muted"),
+        description: t("اختر عملية لعدد المستخدمين", "Searches for users who are muted"),
         default: false,
     },
     deafen: {
         type: OptionType.BOOLEAN,
-        description: t("البحث عن مستخدمين معطّم صوتهم", "Find users who are deafened"),
+        description: t("اختر عملية لعدد المستخدمين", "Searches for users who are deafened"),
         default: false,
     },
     includeStates: {
@@ -374,13 +373,8 @@ const settings = definePluginSettings({
     },
 });
 
-function showToast(message: string, type: (typeof Toasts.Type)[keyof typeof Toasts.Type]) {
-    Toasts.show({
-        message,
-        type,
-        id: Toasts.genId(),
-        options: { position: Toasts.Position.BOTTOM },
-    });
+function showToast(text: string, variant?: ToastVariant) {
+    originalShowToast({ text, variant, position: "bottom" });
 }
 
 function RandomVoiceIcon({ className }: { className?: string; }) {
@@ -547,7 +541,7 @@ function pickRandomChannel(store = settings.store) {
 }
 
 async function enableCamera() {
-    if (isVideoEnabled()) return;
+    if (MediaEngineStore.isVideoEnabled()) return;
 
     FluxDispatcher.dispatch({
         type: "MEDIA_ENGINE_SET_VIDEO_ENABLED",
@@ -596,34 +590,33 @@ function runAfterVoiceJoin(channelId: string, callbacks: PostJoinAction[]) {
 async function joinRandomVoice() {
     const channelId = pickRandomChannel();
     if (!channelId) {
-        showToast("Failed to find a voice channel.", Toasts.Type.MESSAGE);
+        showToast("Failed to find a voice channel.");
         return;
     }
 
     const channel = ChannelStore.getChannel(channelId);
     if (!channel) {
-        showToast("Voice channel is unavailable.", Toasts.Type.FAILURE);
+        showToast("Voice channel is unavailable.", "critical");
         return;
     }
 
-    const { store } = settings;
     ChannelActions.selectVoiceChannel(channelId);
 
-    if (store.autoNavigate) {
+    if (settings.store.autoNavigate) {
         ChannelRouter.transitionToChannel(channelId);
     }
 
     const postJoinActions: PostJoinAction[] = [];
-    if (store.selfMute && !MediaEngineStore.isSelfMute()) {
+    if (settings.store.selfMute && !MediaEngineStore.isSelfMute()) {
         postJoinActions.push(() => VoiceActions.toggleSelfMute());
     }
-    if (store.selfDeafen && !MediaEngineStore.isSelfDeaf()) {
+    if (settings.store.selfDeafen && !MediaEngineStore.isSelfDeaf()) {
         postJoinActions.push(() => VoiceActions.toggleSelfDeaf());
     }
-    if (store.autoCamera) {
+    if (settings.store.autoCamera) {
         postJoinActions.push(enableCamera);
     }
-    if (store.autoStream) {
+    if (settings.store.autoStream) {
         postJoinActions.push(() => startChannelStream(channel));
     }
 
@@ -647,16 +640,15 @@ function RandomVoiceButton({ iconForeground, hideTooltips, nameplate }: UserArea
 
 function RandomVoiceMenu({ onClose }: { onClose(): void; }) {
     const [, rerender] = React.useReducer(value => value + 1, 0);
-    const { store } = settings;
     const guilds = getRenderableGuilds();
     const allServerIds = guilds.map(guild => guild.id);
-    const selectedServerIds = getSelectedServerIds(store) ?? allServerIds;
+    const selectedServerIds = getSelectedServerIds(settings.store) ?? allServerIds;
 
-    const update = <K extends keyof typeof store>(key: K, value: typeof store[K]) => {
-        store[key] = value;
+    const update = <K extends keyof typeof settings.store>(key: K, value: typeof settings.store[K]) => {
+        settings.store[key] = value;
         rerender();
     };
-    const toggle = <K extends SelfSettingKey | StateFilterKey | "includeStates" | "avoidStates">(key: K) => update(key, !store[key]);
+    const toggle = <K extends SelfSettingKey | StateFilterKey | "includeStates" | "avoidStates">(key: K) => update(key, !settings.store[key]);
     const selectAllServers = () => {
         setServerIds(guilds.map(guild => guild.id));
         rerender();
@@ -676,7 +668,7 @@ function RandomVoiceMenu({ onClose }: { onClose(): void; }) {
 
     const setSlider = <K extends "UserAmount" | "spacesLeft" | "vcLimit">(key: K) =>
         debounce((value: number) => {
-            store[key] = Math.round(value);
+            settings.store[key] = Math.round(value);
             rerender();
         }, 50);
 
@@ -718,7 +710,7 @@ function RandomVoiceMenu({ onClose }: { onClose(): void; }) {
                             key={key}
                             id={`random-voice-filter-${key}`}
                             label={label}
-                            checked={store[key]}
+                            checked={settings.store[key]}
                             action={() => toggle(key)}
                         />
                     ))}
@@ -726,15 +718,15 @@ function RandomVoiceMenu({ onClose }: { onClose(): void; }) {
                     <Menu.MenuCheckboxItem
                         id="random-voice-include-states"
                         label="Include Filters"
-                        checked={store.includeStates}
-                        disabled={store.avoidStates || !hasStateFilters(store)}
+                        checked={settings.store.includeStates}
+                        disabled={settings.store.avoidStates || !hasStateFilters(settings.store)}
                         action={() => toggle("includeStates")}
                     />
                     <Menu.MenuCheckboxItem
                         id="random-voice-avoid-states"
                         label="Avoid Filters"
-                        checked={store.avoidStates}
-                        disabled={store.includeStates || !hasStateFilters(store)}
+                        checked={settings.store.avoidStates}
+                        disabled={settings.store.includeStates || !hasStateFilters(settings.store)}
                         action={() => toggle("avoidStates")}
                     />
                 </>
@@ -747,8 +739,8 @@ function RandomVoiceMenu({ onClose }: { onClose(): void; }) {
                 label: "User Amount",
                 sliderKey: "UserAmount",
                 operationKey: "UserAmountOperation",
-                sliderValue: store.UserAmount,
-                operationValue: store.UserAmountOperation,
+                sliderValue: settings.store.UserAmount,
+                operationValue: settings.store.UserAmountOperation,
                 onOperationChange: value => update("UserAmountOperation", value),
                 onSliderChange: setSlider("UserAmount"),
             })}
@@ -760,8 +752,8 @@ function RandomVoiceMenu({ onClose }: { onClose(): void; }) {
                 label: "Spaces Left",
                 sliderKey: "spacesLeft",
                 operationKey: "spacesLeftOperation",
-                sliderValue: store.spacesLeft,
-                operationValue: store.spacesLeftOperation,
+                sliderValue: settings.store.spacesLeft,
+                operationValue: settings.store.spacesLeftOperation,
                 onOperationChange: value => update("spacesLeftOperation", value),
                 onSliderChange: setSlider("spacesLeft"),
             })}
@@ -773,8 +765,8 @@ function RandomVoiceMenu({ onClose }: { onClose(): void; }) {
                 label: "Voice Limit",
                 sliderKey: "vcLimit",
                 operationKey: "vcLimitOperation",
-                sliderValue: store.vcLimit,
-                operationValue: store.vcLimitOperation,
+                sliderValue: settings.store.vcLimit,
+                operationValue: settings.store.vcLimitOperation,
                 onOperationChange: value => update("vcLimitOperation", value),
                 onSliderChange: setSlider("vcLimit"),
             })}
@@ -788,7 +780,7 @@ function RandomVoiceMenu({ onClose }: { onClose(): void; }) {
                             key={key}
                             id={`random-voice-setting-${key}`}
                             label={label}
-                            checked={store[key]}
+                            checked={settings.store[key]}
                             action={() => toggle(key)}
                         />
                     ))}
@@ -854,7 +846,7 @@ function renderOperationGroup({
 
 export default definePlugin({
     name: "RandomVoice",
-    get description() { return t("يضيف زراً بجانب زر الكتم للانضمام إلى قناة صوتية عشوائية.", "Adds a button next to the mute button to join a random voice channel."); },
+    description: t("اختر عملية لعدد المستخدمين", "Adds a button near mute to join a random voice channel."),
     dependencies: ["UserAreaAPI"],
     tags: ["Fun", "Voice"],
     authors: [EquicordDevs.xijexo, EquicordDevs.omaw, Devs.thororen],

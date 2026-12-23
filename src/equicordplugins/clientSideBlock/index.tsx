@@ -5,6 +5,7 @@
  */
 
 import { definePluginSettings } from "@api/Settings";
+import ErrorBoundary from "@components/ErrorBoundary";
 import { Paragraph } from "@components/Paragraph";
 import { Devs, EquicordDevs } from "@utils/constants";
 import { t } from "@utils/lammaCordI18n";
@@ -15,37 +16,37 @@ import { ChannelStore, GuildMemberStore, GuildRoleStore, React, RelationshipStor
 const settings = definePluginSettings({
     hideVc: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "Hide voice channels that contain blocked users"),
+        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "Hide voice channels containing blocked users."),
         default: false,
         restartNeeded: true
     },
     usersToBlock: {
         type: OptionType.STRING,
-        description: t("معرّفات المستخدمين مفصولة بفاصلة ومسافة", "Comma-separated user IDs to block"),
+        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "User IDs seperated by a comma and a space"),
         restartNeeded: true,
         default: ""
     },
     hideBlockedUsers: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء المستخدمين المحجوبين في كل مكان", "Hide blocked users everywhere"),
+        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "Should blocked users should also be hidden everywhere"),
         default: true,
         restartNeeded: true
     },
     hideBlockedMessages: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء رسائل المستخدمين المحجوبين بالكامل (مشابه لإضافة noblockedmessages القديمة)", "Completely hide blocked users' messages (similar to the old noblockedmessages plugin)"),
+        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "Should messages from blocked users should be hidden fully (same as the old noblockedmessages plugin)"),
         default: true,
         restartNeeded: true
     },
     hideEmptyRoles: {
         type: OptionType.BOOLEAN,
-        description: t("إخفاء عناوين الرتب إذا كان جميع أعضائها محجوبين", "Hide role headers if all their members are blocked"),
+        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "Should role headers be hidden if all of their members are blocked"),
         restartNeeded: true,
         default: true
     },
     blockedReplyDisplay: {
         type: OptionType.SELECT,
-        description: t("ما الذي يُعرض بدلاً من الرسالة عند الرد على مستخدم مخفي", "What to show instead of the message when replying to a hidden user"),
+        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "What should display instead of the message when someone replies to someone you have hidden"),
         restartNeeded: true,
         options: [
             { value: "displayText", label: t("عرض نص يشير إلى وجود رد على رسالة مخفية", "Display text saying a hidden message was replied to"), default: true },
@@ -54,13 +55,13 @@ const settings = definePluginSettings({
     },
     guildBlackList: {
         type: OptionType.STRING,
-        description: t("معرّفات السيرفرات لتعطيل الإضافة فيها", "Server IDs to disable the plugin in"),
+        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "Guild ids to disable functionality in"),
         restartNeeded: true,
         default: ""
     },
     guildWhiteList: {
         type: OptionType.STRING,
-        description: t("معرّفات السيرفرات لتفعيل الإضافة فيها فقط", "Server IDs to only enable the plugin in"),
+        description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "Guild ids to enable functionality in"),
         restartNeeded: true,
         default: ""
     }
@@ -96,14 +97,16 @@ function isRoleAllBlockedMembers(roleId, guildId) {
     return membersWithRole.every(member => shouldHideUser(member.userId) && !(UserStore.getUser(member.userId).desktop || UserStore.getUser(member.userId).mobile));
 }
 
-function hiddenReplyComponent() {
+function renderHiddenReply() {
     switch (settings.store.blockedReplyDisplay) {
         case "displayText":
-            return <Paragraph style={{ marginTop: "0px", marginBottom: "0px" }}>
-                <i>
-                    ↓ Replying to blocked message
-                </i>
-            </Paragraph>;
+            return <ErrorBoundary noop>
+                <Paragraph style={{ marginTop: "0px", marginBottom: "0px" }}>
+                    <i>
+                        ↓ Replying to blocked message
+                    </i>
+                </Paragraph>
+            </ErrorBoundary>;
         case "hideReply":
             return null;
     }
@@ -142,30 +145,30 @@ function activeNowView(cards) {
 
 export default definePlugin({
     name: "ClientSideBlock",
-    get description() { return t("يتيح لك إخفاء تقريباً جميع محتوى أي مستخدم محلياً", "Lets you locally hide almost all content from any user"); },
+    description: t("إخفاء قنوات الصوت التي تحتوي مستخدمين محجوبين.", "Allows you to locally hide almost all content from any user"),
     tags: ["Utility"],
     searchTerms: ["blocked", "block", "hide", "hidden", "noblockedmessages"],
     authors: [Devs.Samwich, EquicordDevs.KamiRu],
     settings,
     activeNowView,
     shouldHideUser,
-    hiddenReplyComponent,
+    renderHiddenReply,
     isRoleAllBlockedMembers,
     patches: [
         // message
         {
             find: ".NITRO_NOTIFICATION,[",
             replacement: {
-                match: /renderContentOnly:\i}=\i;/,
-                replace: "$&if($self.shouldHideUser(arguments[0].message.author.id, arguments[0].message.channel_id)) return null; "
+                match: /\i\(\)\(\i\.type.{0,40}Message must not be a thread starter message/,
+                replace: "if($self.shouldHideUser(arguments[0].message.author.id, arguments[0].message.channel_id)) return null;$&"
             }
         },
         // friends list (should work with all tabs)
         {
             find: "peopleListItemRef.current.componentWillLeave",
             replacement: {
-                match: /\i}=this.state;/,
-                replace: "$&if($self.shouldHideUser(this.props.user.id)) return null; "
+                match: /return \i===\i\.\i\.FRIEND_ANNIVERSARY/,
+                replace: "if($self.shouldHideUser(this.props.user.id)) return null;$&"
             }
         },
         // member list
@@ -199,7 +202,7 @@ export default definePlugin({
             replacement: [
                 {
                     match: /(?=let \i,\{repliedAuthor:)/,
-                    replace: "if(arguments[0]?.referencedMessage?.message && $self.shouldHideUser(arguments[0].referencedMessage.message.author.id, arguments[0].baseMessage.messageReference.channel_id)) { return $self.hiddenReplyComponent(); }"
+                    replace: "if(arguments[0]?.referencedMessage?.message && $self.shouldHideUser(arguments[0].referencedMessage.message.author.id, arguments[0].baseMessage.messageReference.channel_id)) { return $self.renderHiddenReply(); }"
                 }
             ]
         },

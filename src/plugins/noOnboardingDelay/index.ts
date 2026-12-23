@@ -22,7 +22,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NoOnboardingDelay",
-    get description() { return t("يتخطى تأخير الإعداد الأولي البطيء والمزعج", "Skips the slow and annoying onboarding delay"); },
+    description: t("يتخطى تأخير الإعداد الأولي البطيء والمزعج", "Skips the slow and annoying onboarding delay"),
     tags: ["Utility", "Servers"],
     authors: [Devs.nekohaxx],
     patches: [

@@ -10,7 +10,7 @@ import definePlugin from "@utils/types";
 
 export default definePlugin({
     name: "NoRPC",
-    get description() { return t("يعطّل خادم RPC الخاص بـ Discord.", "Disables Discord's RPC server."); },
+    description: t("يعطّل خادم RPC الخاص بـ Discord.", "Disables Discord's RPC server."),
     tags: ["Privacy", "Servers"],
     authors: [Devs.Cyn],
     patches: [

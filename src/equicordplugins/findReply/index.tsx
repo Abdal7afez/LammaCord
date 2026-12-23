@@ -23,7 +23,7 @@ import { t } from "@utils/lammaCordI18n";
 import definePlugin, { OptionType } from "@utils/types";
 import { Message } from "@vencord/discord-types";
 import { findByPropsLazy } from "@webpack";
-import { ChannelStore, createRoot, MessageStore, Toasts } from "@webpack/common";
+import { ChannelStore, createRoot, MessageStore, showToast } from "@webpack/common";
 import { Root } from "react-dom/client";
 
 import ReplyNavigator from "./ReplyNavigator";
@@ -46,18 +46,19 @@ function findReplies(message: Message) {
     }> = [...MessageStore.getMessages(message.channel_id)?._array ?? []].filter(m => !m.deleted).sort((a, b) => {
         return a.timestamp.toString().localeCompare(b.timestamp.toString());
     }); // Need to deep copy Message array when sorting
-    const messageMap = new Map(messages.map(m => [m.id, m]));
     const found: Message[] = [];
-    const { includePings, includeAuthor } = settings.store;
     for (const other of messages) {
         if (other.timestamp.toString().localeCompare(message.timestamp.toString()) <= 0) continue;
         if (other.messageReference?.message_id === message.id) {
             found.push(other);
-        } else if (includePings && other.content?.includes(`<@${message.author.id}>`)) {
-            found.push(other);
-        } else if (includeAuthor) {
-            const refId = other.messageReference?.message_id;
-            if (refId && messageMap.get(refId)?.author.id === message.author.id) {
+        }
+        if (settings.store.includePings) {
+            if (other.content?.includes(`<@${message.author.id}>`)) {
+                found.push(other);
+            }
+        }
+        if (settings.store.includeAuthor) {
+            if (messages.find(m => m.id === other.messageReference?.message_id)?.author.id === message.author.id) {
                 found.push(other);
             }
         }
@@ -68,19 +69,19 @@ function findReplies(message: Message) {
 const settings = definePluginSettings({
     includePings: {
         type: OptionType.BOOLEAN,
-        get description() { return t("يبحث أيضاً في الرسائل التي تذكر الكاتب مباشرةً بـ @", "Also searches messages that mention the author directly with @"); },
+        description: t("يبحث أيضاً في الرسائل التي تذكر الكاتب مباشرةً بـ @", "Will also search for messages that @ the author directly"),
         default: false,
         restartNeeded: false
     },
     includeAuthor: {
         type: OptionType.BOOLEAN,
-        get description() { return t("يبحث أيضاً في الرسائل التي ترد على الكاتب بشكل عام، لا على تلك الرسالة بالتحديد", "Also searches messages that reply to the author in general, not just to that specific message"); },
+        description: t("يبحث أيضاً في الرسائل التي تذكر الكاتب مباشرةً بـ @", "Will also search for messages that reply to the author in general, not just that exact message"),
         default: false,
         restartNeeded: false
     },
     hideButtonIfNoReply: {
         type: OptionType.BOOLEAN,
-        get description() { return t("إخفاء الزر إذا لم تكن هناك ردود على الرسالة", "Hide the button if there are no replies to the message"); },
+        description: t("يبحث أيضاً في الرسائل التي تذكر الكاتب مباشرةً بـ @", "Hides the button if there are no replies to the message"),
         default: true,
         restartNeeded: true
     }
@@ -88,7 +89,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "FindReply",
-    get description() { return t("ينتقل إلى أقدم رد على رسالة في قناة (يتيح لك متابعة المحادثات القديمة بسهولة).", "Jumps to the earliest reply to a message in a channel (lets you follow old conversations easily)."); },
+    description: t("يبحث أيضاً في الرسائل التي تذكر الكاتب مباشرةً بـ @", "Jumps to the earliest reply to a message in a channel (lets you follow past conversations more easily)."),
     dependencies: ["MessagePopoverAPI"],
     tags: ["Chat", "Shortcuts"],
     authors: [Devs.newwares],
@@ -115,18 +116,10 @@ export default definePlugin({
                             jumpType: "INSTANT"
                         });
                         if (replies.length > 1) {
-                            Toasts.show({
-                                id: Toasts.genId(),
-                                message: "Use the bottom panel to navigate between replies.",
-                                type: Toasts.Type.MESSAGE
-                            });
+                            showToast({ text: "Use the bottom panel to navigate between replies." });
                             const container = document.querySelector("[class*=channelBottomBarArea_]");
                             if (!container) {
-                                Toasts.show({
-                                    id: Toasts.genId(),
-                                    message: "Couldn't find the container element.",
-                                    type: Toasts.Type.FAILURE
-                                });
+                                showToast({ text: "Couldn't find the container element.", variant: "critical" });
                                 return;
                             }
 
@@ -139,11 +132,7 @@ export default definePlugin({
                             root!.render(<ReplyNavigator replies={replies} />);
                         }
                     } else {
-                        Toasts.show({
-                            id: Toasts.genId(),
-                            message: "Couldn't find a reply.",
-                            type: Toasts.Type.FAILURE
-                        });
+                        showToast({ text: "Couldn't find a reply.", variant: "critical" });
                     }
                 }
             };
