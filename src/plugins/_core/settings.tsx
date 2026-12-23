@@ -98,7 +98,7 @@ const settings = definePluginSettings({
     },
     settingsLocation: {
         type: OptionType.SELECT,
-        description: t("مكان عرض قسم إعدادات Equicord", "Where to put the Equicord settings section"),
+        description: t("مكان عرض قسم إعدادات LammaCord", "Where to put the LammaCord settings section"),
         options: [
             { label: "At the very top", value: "top" },
             { label: "Above Billing section", value: "aboveNitro", default: true },
@@ -117,7 +117,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "Settings",
-    description: t("مكان عرض قسم إعدادات Equicord", "Adds Settings UI and debug info"),
+    description: t("إضافة إعدادات LammaCord ومعلومات التصحيح", "Adds LammaCord settings UI and debug info"),
     authors: [Devs.Ven, Devs.Megu],
     tags: ["Utility"],
     required: true,
@@ -192,8 +192,8 @@ export default definePlugin({
         const equicordEntries: SettingsLayoutNode[] = [
             buildEntry({
                 key: "equicord_main",
-                title: "Equicord",
-                panelTitle: "Equicord Settings",
+                title: "LammaCord",
+                panelTitle: "LammaCord Settings",
                 Component: VencordTab,
                 Icon: MainSettingsIcon
             }),
@@ -247,7 +247,7 @@ export default definePlugin({
         const equicordSection: SettingsLayoutNode = {
             key: "equicord_section",
             type: LayoutTypes.SECTION,
-            useTitle: () => "Equicord Settings",
+            useTitle: () => "LammaCord Settings",
             buildLayout: () => equicordEntries
         };
 
